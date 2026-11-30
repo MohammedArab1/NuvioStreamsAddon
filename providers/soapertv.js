@@ -1,3 +1,12 @@
+/**
+ * SoaperTV provider.
+ *
+ * Upstream status (2026-11-30): the service shut down. soaper.cc, soaper.tv,
+ * soaper.live, and soapermovies.tv are parked or for sale, and no working
+ * official mirror was found. The code is retained in case a genuine mirror
+ * returns; ENABLE_SOAPERTV_PROVIDER defaults to false in .env.example.
+ */
+
 const fetch = require('node-fetch'); // As per original script: npm install node-fetch@2
 const cheerio = require('cheerio'); // As per original script: npm install cheerio
 const { URLSearchParams } = require('url'); // For form data

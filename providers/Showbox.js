@@ -1,75 +1,76 @@
 require('dotenv').config();
 const axios = require('axios');
+const cheerio = require('cheerio');
+const fs = require('fs');
+const path = require('path');
+const stringSimilarity = require('string-similarity');
 
 // TMDB API Configuration (for convertImdbToTmdb helper)
 const TMDB_API_KEY = process.env.TMDB_API_KEY || '439c478a771f35c05022f9feabcca01c';
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 
-// API Base URL
-const FEBAPI_BASE_URL = 'https://febapi.nuvioapp.space/api/media';
+const SHOWBOX_ORIGIN = 'https://www.showbox.media';
+const FEBBOX_ORIGIN = 'https://www.febbox.com';
+const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
+const REQUEST_TIMEOUT_MS = 20000;
+const MAX_RECURSION_DEPTH = 4;
+const REQUEST_SPACING_MS = 150;
+const MIN_MATCH_SCORE = 0.72;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Parse quality from label string
+ * Parse quality from label string.
  */
 const parseQualityFromLabel = (label) => {
-    if (!label) return "ORG";
+    if (!label) return 'ORG';
 
     const labelLower = String(label).toLowerCase();
 
-    if (labelLower.includes('1080p') || labelLower.includes('1080')) {
-        return "1080p";
-    } else if (labelLower.includes('720p') || labelLower.includes('720')) {
-        return "720p";
-    } else if (labelLower.includes('480p') || labelLower.includes('480')) {
-        return "480p";
-    } else if (labelLower.includes('360p') || labelLower.includes('360')) {
-        return "360p";
-    } else if (labelLower.includes('2160p') || labelLower.includes('2160') ||
+    if (labelLower.includes('2160p') || labelLower.includes('2160') ||
         labelLower.includes('4k') || labelLower.includes('uhd')) {
-        return "2160p";
-    } else if (labelLower.includes('hd')) {
-        return "720p"; // Assuming HD is 720p
-    } else if (labelLower.includes('sd')) {
-        return "480p"; // Assuming SD is 480p
+        return '2160p';
     }
+    if (labelLower.includes('1080p') || labelLower.includes('1080')) return '1080p';
+    if (labelLower.includes('720p') || labelLower.includes('720')) return '720p';
+    if (labelLower.includes('480p') || labelLower.includes('480')) return '480p';
+    if (labelLower.includes('360p') || labelLower.includes('360')) return '360p';
+    if (labelLower.includes('hd')) return '720p';
+    if (labelLower.includes('sd')) return '480p';
 
-    // Use ORG (original) label for unknown quality
-    return "ORG";
+    return 'ORG';
 };
 
 /**
- * Extract codec details from filename/text
+ * Extract codec details from filename/text.
  */
 const extractCodecDetails = (text) => {
     if (!text || typeof text !== 'string') return [];
     const details = new Set();
     const lowerText = text.toLowerCase();
 
-    // Video Codecs & Technologies
     if (lowerText.includes('dolby vision') || lowerText.includes('dovi') || lowerText.includes('.dv.')) details.add('DV');
     if (lowerText.includes('hdr10+') || lowerText.includes('hdr10plus')) details.add('HDR10+');
-    else if (lowerText.includes('hdr')) details.add('HDR'); // General HDR if not HDR10+
+    else if (lowerText.includes('hdr')) details.add('HDR');
     if (lowerText.includes('sdr')) details.add('SDR');
 
     if (lowerText.includes('av1')) details.add('AV1');
     else if (lowerText.includes('h265') || lowerText.includes('x265') || lowerText.includes('hevc')) details.add('H.265');
     else if (lowerText.includes('h264') || lowerText.includes('x264') || lowerText.includes('avc')) details.add('H.264');
 
-    // Audio Codecs
     if (lowerText.includes('atmos')) details.add('Atmos');
     if (lowerText.includes('truehd') || lowerText.includes('true-hd')) details.add('TrueHD');
     if (lowerText.includes('dts-hd ma') || lowerText.includes('dtshdma') || lowerText.includes('dts-hdhr')) details.add('DTS-HD MA');
-    else if (lowerText.includes('dts-hd')) details.add('DTS-HD'); // General DTS-HD if not MA/HR
-    else if (lowerText.includes('dts') && !lowerText.includes('dts-hd')) details.add('DTS'); // Plain DTS
+    else if (lowerText.includes('dts-hd')) details.add('DTS-HD');
+    else if (lowerText.includes('dts')) details.add('DTS');
 
     if (lowerText.includes('eac3') || lowerText.includes('e-ac-3') || lowerText.includes('dd+') || lowerText.includes('ddplus')) details.add('EAC3');
-    else if (lowerText.includes('ac3') || (lowerText.includes('dd') && !lowerText.includes('dd+') && !lowerText.includes('ddp'))) details.add('AC3'); // Plain AC3/DD
+    else if (lowerText.includes('ac3') || (lowerText.includes('dd') && !lowerText.includes('dd+') && !lowerText.includes('ddp'))) details.add('AC3');
 
     if (lowerText.includes('aac')) details.add('AAC');
     if (lowerText.includes('opus')) details.add('Opus');
     if (lowerText.includes('mp3')) details.add('MP3');
 
-    // Bit depth (less common but useful)
     if (lowerText.includes('10bit') || lowerText.includes('10-bit')) details.add('10-bit');
     else if (lowerText.includes('8bit') || lowerText.includes('8-bit')) details.add('8-bit');
 
@@ -77,15 +78,14 @@ const extractCodecDetails = (text) => {
 };
 
 /**
- * Helper function to parse size string to bytes
+ * Parse size string to bytes.
  */
 const parseSizeToBytes = (sizeString) => {
     if (!sizeString || typeof sizeString !== 'string') return Number.MAX_SAFE_INTEGER;
 
     const sizeLower = sizeString.toLowerCase();
-
     if (sizeLower.includes('unknown') || sizeLower.includes('n/a')) {
-        return Number.MAX_SAFE_INTEGER; // Sort unknown/NA sizes last
+        return Number.MAX_SAFE_INTEGER;
     }
 
     const units = {
@@ -103,344 +103,671 @@ const parseSizeToBytes = (sizeString) => {
             return Math.floor(value * units[unit]);
         }
     }
-    return Number.MAX_SAFE_INTEGER; // Fallback for unparsed strings
+    return Number.MAX_SAFE_INTEGER;
 };
 
 /**
- * Utility function to sort streams by quality in order of resolution
+ * Sort streams by quality and size.
  */
 const sortStreamsByQuality = (streams) => {
-    // Since Stremio displays streams from bottom to top,
-    // we need to sort in reverse order to what we want to show
     const qualityOrder = {
-        "ORG": 1,     // ORG will show at the top (since it's at the bottom of the list)
-        "2160p": 2,
-        "1080p": 3,
-        "720p": 4,
-        "480p": 5,
-        "360p": 6     // 360p will show at the bottom
+        ORG: 1,
+        '2160p': 2,
+        '1080p': 3,
+        '720p': 4,
+        '480p': 5,
+        '360p': 6
     };
 
-    // Provider sort order: lower number means earlier in array (lower in Stremio UI for same quality/size)
     const providerSortKeys = {
-        'ShowBox': 1,
+        ShowBox: 1,
         'Xprime.tv': 2,
-        'HollyMovieHD': 3,
+        HollyMovieHD: 3,
         'Soaper TV': 4,
-        // Default for unknown providers
         default: 99
     };
 
     return [...streams].sort((a, b) => {
-        const qualityA = a.quality || "ORG";
-        const qualityB = b.quality || "ORG";
-
+        const qualityA = a.quality || 'ORG';
+        const qualityB = b.quality || 'ORG';
         const orderA = qualityOrder[qualityA] || 10;
         const orderB = qualityOrder[qualityB] || 10;
 
-        // First, compare by quality order
-        if (orderA !== orderB) {
-            return orderA - orderB;
-        }
+        if (orderA !== orderB) return orderA - orderB;
 
-        // If qualities are the same, compare by size (descending - larger sizes first means earlier in array)
         const sizeAInBytes = parseSizeToBytes(a.size);
         const sizeBInBytes = parseSizeToBytes(b.size);
+        if (sizeAInBytes !== sizeBInBytes) return sizeBInBytes - sizeAInBytes;
 
-        if (sizeAInBytes !== sizeBInBytes) {
-            return sizeBInBytes - sizeAInBytes;
-        }
-
-        // If quality AND size are the same, compare by provider
         const providerA = a.provider || 'default';
         const providerB = b.provider || 'default';
-
-        const providerOrderA = providerSortKeys[providerA] || providerSortKeys.default;
-        const providerOrderB = providerSortKeys[providerB] || providerSortKeys.default;
-
-        return providerOrderA - providerOrderB;
+        return (providerSortKeys[providerA] || providerSortKeys.default) -
+            (providerSortKeys[providerB] || providerSortKeys.default);
     });
 };
 
 /**
- * Convert IMDb ID to TMDB ID
- * Used by addon.js for IMDb ID resolution
+ * Convert IMDb ID to TMDB ID (used by addon.js).
  */
 const convertImdbToTmdb = async (imdbId, regionPreference = null, expectedType = null) => {
-    console.time(`convertImdbToTmdb_total_${imdbId}`);
     if (!imdbId || !imdbId.startsWith('tt')) {
-        console.log('  Invalid IMDb ID format provided for conversion.', imdbId);
-        console.timeEnd(`convertImdbToTmdb_total_${imdbId}`);
         return null;
     }
-    console.log(`  Attempting to convert IMDb ID: ${imdbId} to TMDB ID${expectedType ? ` (expected type: ${expectedType})` : ''}.`);
-
-    const findApiUrl = `${TMDB_BASE_URL}/find/${imdbId}?api_key=${TMDB_API_KEY}&external_source=imdb_id`;
-    console.log(`    Fetching from TMDB find API: ${findApiUrl}`);
-    console.time(`convertImdbToTmdb_apiCall_${imdbId}`);
 
     try {
-        const response = await axios.get(findApiUrl, { timeout: 10000 });
-        console.timeEnd(`convertImdbToTmdb_apiCall_${imdbId}`);
-        const findResults = response.data;
+        const response = await axios.get(
+            `${TMDB_BASE_URL}/find/${imdbId}?api_key=${TMDB_API_KEY}&external_source=imdb_id`,
+            { timeout: 10000 }
+        );
+        const findResults = response.data || {};
 
-        if (findResults) {
-            let result = null;
+        const pick = (result, type) => ({
+            tmdbId: String(result.id),
+            tmdbType: type,
+            title: type === 'tv'
+                ? result.name || result.original_name
+                : result.title || result.original_title
+        });
 
-            // Context-aware prioritization based on expected type
-            if (expectedType === 'tv' || expectedType === 'series') {
-                // For series requests, prioritize TV results
-                if (findResults.tv_results && findResults.tv_results.length > 0) {
-                    result = { tmdbId: String(findResults.tv_results[0].id), tmdbType: 'tv', title: findResults.tv_results[0].name || findResults.tv_results[0].original_name };
-                    console.log(`    Prioritized TV result for series request: ${result.title}`);
-                } else if (findResults.movie_results && findResults.movie_results.length > 0) {
-                    result = { tmdbId: String(findResults.movie_results[0].id), tmdbType: 'movie', title: findResults.movie_results[0].title || findResults.movie_results[0].original_title };
-                    console.log(`    Fallback to movie result for series request: ${result.title}`);
-                }
-            } else if (expectedType === 'movie') {
-                // For movie requests, prioritize movie results
-                if (findResults.movie_results && findResults.movie_results.length > 0) {
-                    result = { tmdbId: String(findResults.movie_results[0].id), tmdbType: 'movie', title: findResults.movie_results[0].title || findResults.movie_results[0].original_title };
-                    console.log(`    Prioritized movie result for movie request: ${result.title}`);
-                } else if (findResults.tv_results && findResults.tv_results.length > 0) {
-                    result = { tmdbId: String(findResults.tv_results[0].id), tmdbType: 'tv', title: findResults.tv_results[0].name || findResults.tv_results[0].original_name };
-                    console.log(`    Fallback to TV result for movie request: ${result.title}`);
-                }
-            } else {
-                // Default behavior: prioritize movie results, then tv results (backward compatibility)
-                if (findResults.movie_results && findResults.movie_results.length > 0) {
-                    result = { tmdbId: String(findResults.movie_results[0].id), tmdbType: 'movie', title: findResults.movie_results[0].title || findResults.movie_results[0].original_title };
-                } else if (findResults.tv_results && findResults.tv_results.length > 0) {
-                    result = { tmdbId: String(findResults.tv_results[0].id), tmdbType: 'tv', title: findResults.tv_results[0].name || findResults.tv_results[0].original_name };
-                }
+        if (expectedType === 'tv' || expectedType === 'series') {
+            if (findResults.tv_results && findResults.tv_results.length > 0) {
+                return pick(findResults.tv_results[0], 'tv');
             }
-
-            if (findResults.person_results && findResults.person_results.length > 0 && !result) {
-                // Could handle other types if necessary, e.g. person, but for streams, movie/tv are key
-                console.log(`    IMDb ID ${imdbId} resolved to a person, not a movie or TV show on TMDB.`);
-            } else if (!result) {
-                console.log(`    No movie or TV results found on TMDB for IMDb ID ${imdbId}. Response:`, JSON.stringify(findResults).substring(0, 200));
+            if (findResults.movie_results && findResults.movie_results.length > 0) {
+                return pick(findResults.movie_results[0], 'movie');
             }
-
-            if (result && result.tmdbId && result.tmdbType) {
-                console.log(`    Successfully converted IMDb ID ${imdbId} to TMDB ${result.tmdbType} ID ${result.tmdbId} (${result.title})`);
-                console.timeEnd(`convertImdbToTmdb_total_${imdbId}`);
-                return result;
-            } else {
-                console.log(`    Could not convert IMDb ID ${imdbId} to a usable TMDB movie/tv ID.`);
+        } else if (expectedType === 'movie') {
+            if (findResults.movie_results && findResults.movie_results.length > 0) {
+                return pick(findResults.movie_results[0], 'movie');
+            }
+            if (findResults.tv_results && findResults.tv_results.length > 0) {
+                return pick(findResults.tv_results[0], 'tv');
+            }
+        } else {
+            if (findResults.movie_results && findResults.movie_results.length > 0) {
+                return pick(findResults.movie_results[0], 'movie');
+            }
+            if (findResults.tv_results && findResults.tv_results.length > 0) {
+                return pick(findResults.tv_results[0], 'tv');
             }
         }
     } catch (error) {
-        if (console.timeEnd && typeof console.timeEnd === 'function') console.timeEnd(`convertImdbToTmdb_apiCall_${imdbId}`); // Ensure timer ends on error
-        const errorMessage = error.response ? `${error.message} (Status: ${error.response.status})` : error.message;
-        console.log(`    Error during TMDB find API call for IMDb ID ${imdbId}: ${errorMessage}`);
+        console.log(`[ShowBox] TMDB lookup failed: ${error.message}`);
     }
-    console.timeEnd(`convertImdbToTmdb_total_${imdbId}`);
+
     return null;
 };
 
-/**
- * Check quota for a cookie and return remaining MB
- * Returns { ok: boolean, remainingMB: number, cookie: string }
- */
-const checkCookieQuota = async (cookie) => {
+// ---------------------------------------------------------------------------
+// Cookie handling
+// ---------------------------------------------------------------------------
+
+function normalizeCookie(value) {
+    let cookie = String(value || '').trim();
+    if (cookie.toLowerCase().startsWith('ui=')) cookie = cookie.slice(3);
+    return cookie.trim();
+}
+
+function loadCookiesFromFile() {
     try {
-        const headers = {
-            'Cookie': cookie.startsWith('ui=') ? cookie : `ui=${cookie}`,
-            'Accept': 'application/json, text/javascript, */*; q=0.01',
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-        };
-        const resp = await axios.get('https://www.febbox.com/console/user_cards', {
-            headers,
-            timeout: 8000,
+        const file = path.join(__dirname, '..', 'cookies.txt');
+        if (!fs.existsSync(file)) return [];
+        return fs.readFileSync(file, 'utf8')
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter((line) => line && !line.startsWith('#'));
+    } catch (error) {
+        console.log(`[ShowBox] Could not read cookies.txt: ${error.message}`);
+        return [];
+    }
+}
+
+function collectCookies(passedCookies) {
+    const raw = [];
+
+    const append = (value) => {
+        if (Array.isArray(value)) value.forEach(append);
+        else if (value) raw.push(value);
+    };
+
+    append(passedCookies);
+    append(process.env.FEBBOX_UI_COOKIE);
+    append(process.env.FEBBOX_UI_COOKIES ? process.env.FEBBOX_UI_COOKIES.split(/[\n,;]+/) : null);
+    append(loadCookiesFromFile());
+
+    return [...new Set(raw.map(normalizeCookie).filter(Boolean))];
+}
+
+function febboxHeaders(cookie, shareKey = null) {
+    return {
+        'User-Agent': USER_AGENT,
+        'X-Requested-With': 'XMLHttpRequest',
+        Accept: 'application/json, text/javascript, */*; q=0.01',
+        Cookie: `ui=${normalizeCookie(cookie)}`,
+        ...(shareKey ? { Referer: `${FEBBOX_ORIGIN}/share/${shareKey}` } : {})
+    };
+}
+
+async function getCookieQuota(cookie) {
+    try {
+        const response = await axios.get(`${FEBBOX_ORIGIN}/console/user_cards`, {
+            headers: febboxHeaders(cookie),
+            timeout: 12000,
             validateStatus: () => true
         });
-        if (resp.status === 200 && resp.data && resp.data.data && resp.data.data.flow) {
-            const flow = resp.data.data.flow;
-            const remaining = (Number(flow.traffic_limit_mb) || 0) - (Number(flow.traffic_usage_mb) || 0);
-            return { ok: true, remainingMB: remaining, cookie };
+        const data = response.data;
+        const flow = data && data.data && data.data.flow;
+        if (!data || data.code !== 1 || !flow) return null;
+
+        const limitMB = Number(flow.traffic_limit_mb) || 0;
+        const usageMB = Number(flow.traffic_usage_mb) || 0;
+        return {
+            cookie,
+            remainingMB: limitMB - usageMB,
+            limitMB,
+            usageMB,
+            isVip: Boolean(flow.is_vip)
+        };
+    } catch (error) {
+        return null;
+    }
+}
+
+function hasCookieConfigured() {
+    if (normalizeCookie(process.env.FEBBOX_UI_COOKIE)) return true;
+    if (normalizeCookie(process.env.FEBBOX_UI_COOKIES)) return true;
+    return loadCookiesFromFile().length > 0;
+}
+
+async function selectBestCookie(cookies) {
+    const candidates = collectCookies(cookies);
+    if (candidates.length === 0) {
+        console.log('[ShowBox] No FebBox cookie configured. Add a ui token to cookies.txt or install with ?cookie=...');
+        return null;
+    }
+
+    const checks = await Promise.all(candidates.map(getCookieQuota));
+    const valid = checks.filter(Boolean);
+    if (valid.length === 0) {
+        console.log(`[ShowBox] ${candidates.length} FebBox cookie(s) found, but all are expired or unauthorized.`);
+        return null;
+    }
+
+    valid.sort((a, b) => b.remainingMB - a.remainingMB);
+    console.log(`[ShowBox] Using FebBox cookie with ${valid[0].remainingMB} MB remaining.`);
+    return valid[0];
+}
+
+// ---------------------------------------------------------------------------
+// ShowBox catalog discovery
+// ---------------------------------------------------------------------------
+
+function normalizeTitle(value) {
+    return String(value || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+}
+
+function parseSearchResults(html) {
+    const $ = cheerio.load(html);
+    const results = [];
+    const seen = new Map();
+
+    $('a[href^="/movie/"], a[href^="/tv/"]').each((index, element) => {
+        const href = ($(element).attr('href') || '').split('?')[0].replace(/\/+$/, '');
+        const match = href.match(/^\/(movie|tv)\/(?:m|t)-(.+?)-(\d{4})$/);
+        if (!match) return;
+
+        const [, kind, slug, year] = match;
+        const text = $(element).text().replace(/\s+/g, ' ').trim();
+        const existing = seen.get(href);
+
+        if (existing) {
+            if (!existing.title && text) existing.title = text;
+            return;
         }
-    } catch (e) {
-        console.log(`[ShowBox] Quota check failed for cookie: ${e.message}`);
-    }
-    // Return ok: false but still include the cookie so we can use it as fallback
-    return { ok: false, remainingMB: -1, cookie };
-};
 
-/**
- * Select the best cookie from an array of cookies
- * Tries to check quota for each, picks the one with highest remaining quota
- * Falls back to any cookie if quota checks fail
- * @param {string|string[]} cookies - Single cookie string or array of cookies
- * @returns {Promise<{cookie: string|null, remainingMB: number}>}
- */
-const selectBestCookie = async (cookies) => {
-    // Normalize to array
-    let cookieArray = [];
-    if (typeof cookies === 'string' && cookies.trim()) {
-        cookieArray = [cookies.trim()];
-    } else if (Array.isArray(cookies)) {
-        cookieArray = cookies.filter(c => c && typeof c === 'string' && c.trim()).map(c => c.trim());
-    }
+        const result = {
+            title: text,
+            year: Number(year) || null,
+            tmdbType: kind === 'tv' ? 'tv' : 'movie',
+            path: href,
+            slug
+        };
+        seen.set(href, result);
+        results.push(result);
+    });
 
-    if (cookieArray.length === 0) {
-        return { cookie: null, remainingMB: -1 };
-    }
+    return results.map(({ slug, ...result }) => ({
+        ...result,
+        title: result.title || slug.replace(/-/g, ' ')
+    }));
+}
 
-    // If only one cookie, use it directly (optionally check quota)
-    if (cookieArray.length === 1) {
-        const quotaResult = await checkCookieQuota(cookieArray[0]);
-        // global.currentRequestUserCookie = quotaResult.cookie; // REMOVED: Thread-unsafe
-        // global.currentRequestUserCookieRemainingMB = quotaResult.ok ? quotaResult.remainingMB : undefined; // REMOVED: Thread-unsafe
-        console.log(`[ShowBox] Using single cookie${quotaResult.ok ? ` (${quotaResult.remainingMB} MB remaining)` : ' (quota check skipped/failed)'}`);
-        return { cookie: quotaResult.cookie, remainingMB: quotaResult.remainingMB };
+function scoreMatch(candidate, target) {
+    const targetTitle = normalizeTitle(target.title);
+    const candidateTitle = normalizeTitle(candidate.title);
+    if (!targetTitle || !candidateTitle) return 0;
+
+    let score = stringSimilarity.compareTwoStrings(targetTitle, candidateTitle);
+
+    if (target.year && candidate.year) {
+        const diff = Math.abs(Number(candidate.year) - Number(target.year));
+        if (diff === 0) score += 0.15;
+        else if (diff === 1) score -= 0.05;
+        else score -= 0.35;
     }
 
-    // Multiple cookies - try to check quota for all in parallel
-    console.log(`[ShowBox] Checking quota for ${cookieArray.length} cookies...`);
-    const quotaPromises = cookieArray.map(c => checkCookieQuota(c));
-    const results = await Promise.all(quotaPromises);
+    return score;
+}
 
-    // Separate successful quota checks from failed ones
-    const successfulChecks = results.filter(r => r.ok);
-    const failedChecks = results.filter(r => !r.ok);
+function pickBestMatch(results, target) {
+    const wantType = target.tmdbType === 'tv' ? 'tv' : 'movie';
+    const ranked = results
+        .filter((result) => result.tmdbType === wantType)
+        .map((candidate) => ({ candidate, score: scoreMatch(candidate, target) }))
+        .filter((entry) => entry.score >= MIN_MATCH_SCORE)
+        .sort((a, b) => b.score - a.score);
 
-    if (successfulChecks.length > 0) {
-        // Sort by remaining quota descending and pick the best
-        successfulChecks.sort((a, b) => b.remainingMB - a.remainingMB);
-        const best = successfulChecks[0];
-        // global.currentRequestUserCookie = best.cookie; // REMOVED: Thread-unsafe
-        // global.currentRequestUserCookieRemainingMB = best.remainingMB; // REMOVED: Thread-unsafe
-        console.log(`[ShowBox] Selected best cookie by quota: ${best.remainingMB} MB remaining (out of ${successfulChecks.length} valid cookies)`);
-        return { cookie: best.cookie, remainingMB: best.remainingMB };
+    return ranked.length > 0 ? ranked[0].candidate : null;
+}
+
+async function searchShowBox(title) {
+    try {
+        const response = await axios.get(`${SHOWBOX_ORIGIN}/search`, {
+            params: { keyword: title },
+            headers: { 'User-Agent': USER_AGENT },
+            timeout: REQUEST_TIMEOUT_MS,
+            validateStatus: () => true
+        });
+
+        if (response.status !== 200 || typeof response.data !== 'string') return [];
+        return parseSearchResults(response.data);
+    } catch (error) {
+        console.log(`[ShowBox] Search failed for "${title}": ${error.message}`);
+        return [];
+    }
+}
+
+function extractShareLinkParams(html) {
+    const match = String(html || '').match(
+        /url:\s*['"]\/index\/share_link['"][\s\S]{0,200}?data:\s*\{\s*['"]id['"]:\s*(\d+)\s*,\s*['"]type['"]:\s*(\d)\s*\}/
+    );
+    if (!match) return null;
+    return { id: match[1], type: Number(match[2]) };
+}
+
+async function getFebBoxShareKey(pathname) {
+    try {
+        const detail = await axios.get(`${SHOWBOX_ORIGIN}${pathname}`, {
+            headers: { 'User-Agent': USER_AGENT },
+            timeout: REQUEST_TIMEOUT_MS,
+            validateStatus: () => true
+        });
+        if (detail.status !== 200 || typeof detail.data !== 'string') return null;
+
+        const params = extractShareLinkParams(detail.data);
+        if (!params) return null;
+
+        const share = await axios.get(`${SHOWBOX_ORIGIN}/index/share_link`, {
+            params: { id: params.id, type: params.type },
+            headers: { 'User-Agent': USER_AGENT, 'X-Requested-With': 'XMLHttpRequest' },
+            timeout: REQUEST_TIMEOUT_MS,
+            validateStatus: () => true
+        });
+
+        const data = share.data;
+        if (!data || data.code !== 1) return null;
+        const link = data.data && data.data.link;
+        if (!link || typeof link !== 'string') return null;
+
+        return link.split('/').filter(Boolean).pop() || null;
+    } catch (error) {
+        console.log(`[ShowBox] Share lookup failed: ${error.message}`);
+        return null;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// FebBox resolver
+// ---------------------------------------------------------------------------
+
+function isLikelyVideo(name) {
+    return /\.(mp4|mkv|avi|mov|webm|m3u8|ts)$/i.test(String(name || ''));
+}
+
+function matchesEpisode(filename, season, episode) {
+    if (!filename || season == null || episode == null) return false;
+    const s = String(season).padStart(2, '0');
+    const e = String(episode).padStart(2, '0');
+
+    const patterns = [
+        new RegExp(`s${s}[\\s._-]*e${e}`, 'i'),
+        new RegExp(`season\\s*0?${Number(season)}[\\s._-]*episode\\s*0?${Number(episode)}`, 'i'),
+        new RegExp(`\\b${Number(season)}x${e}\\b`, 'i')
+    ];
+
+    return patterns.some((pattern) => pattern.test(filename));
+}
+
+async function listShareFiles(shareKey, parentId, cookie) {
+    const response = await axios.get(`${FEBBOX_ORIGIN}/file/file_share_list`, {
+        params: { share_key: shareKey, pwd: '', parent_id: parentId, is_html: 0 },
+        headers: febboxHeaders(cookie, shareKey),
+        timeout: REQUEST_TIMEOUT_MS,
+        validateStatus: () => true
+    });
+
+    const data = response.data;
+    if (!data || data.code !== 1) {
+        if (data && data.login_required) {
+            throw new Error('FebBox login required');
+        }
+        throw new Error(data && data.msg ? data.msg : 'FebBox file list failed');
     }
 
-    // All quota checks failed - use the first cookie anyway (fallback)
-    const fallbackCookie = cookieArray[0];
-    // global.currentRequestUserCookie = fallbackCookie; // REMOVED: Thread-unsafe
-    // global.currentRequestUserCookieRemainingMB = undefined; // REMOVED: Thread-unsafe
-    console.log(`[ShowBox] All quota checks failed, using first cookie as fallback`);
-    return { cookie: fallbackCookie, remainingMB: -1 };
-};
+    return data.data && Array.isArray(data.data.file_list) ? data.data.file_list : [];
+}
 
-/**
- * Main function to get streams from TMDB ID using the new API
- * @param {string} tmdbType - 'movie' or 'tv'
- * @param {string} tmdbId - TMDB ID
- * @param {number|null} seasonNum - Season number (for TV)
- * @param {number|null} episodeNum - Episode number (for TV)
- * @param {string|null} regionPreference - OSS region (e.g., 'USA7', 'IN1')
- * @param {string|string[]|null} cookies - Single cookie string or array of cookies
- * @param {string|null} userScraperApiKey - Not used in new implementation
- */
+async function listAllFiles(shareKey, parentId, cookie, depth = 0) {
+    if (depth > MAX_RECURSION_DEPTH) return [];
+
+    const entries = await listShareFiles(shareKey, parentId, cookie);
+    let files = [];
+
+    for (const entry of entries) {
+        const isDir = Boolean(entry.is_dir) || entry.type === 'folder';
+        if (isDir) {
+            await sleep(REQUEST_SPACING_MS);
+            files = files.concat(await listAllFiles(shareKey, entry.fid, cookie, depth + 1));
+        } else {
+            files.push({
+                fid: String(entry.fid),
+                name: entry.file_name || entry.name || '',
+                size: entry.file_size || entry.size || '',
+                isDir: false
+            });
+        }
+    }
+
+    return files;
+}
+
+async function findSeasonFolder(shareKey, season, cookie) {
+    const entries = await listShareFiles(shareKey, 0, cookie);
+    return entries.find((entry) => {
+        if (!entry.is_dir) return false;
+        const match = String(entry.file_name || '').match(/season[^0-9]{0,3}0*(\d+)\b/i);
+        return match && Number(match[1]) === Number(season);
+    }) || null;
+}
+
+function parseQualityListHtml(html) {
+    if (!html || typeof html !== 'string') return [];
+    const $ = cheerio.load(html);
+    const links = [];
+
+    $('.file_quality').each((index, element) => {
+        const rawUrl = $(element).attr('data-url');
+        if (!rawUrl) return;
+
+        let url = rawUrl;
+        try {
+            url = new URL(rawUrl, FEBBOX_ORIGIN).href;
+        } catch (_) {
+            return;
+        }
+
+        links.push({
+            url,
+            quality: parseQualityFromLabel($(element).attr('data-quality') || $(element).find('.name').text()),
+            name: $(element).find('.name').text().trim(),
+            size: $(element).find('.size').text().trim()
+        });
+    });
+
+    return links;
+}
+
+async function getQualityLinks(shareKey, fid, cookie) {
+    const response = await axios.get(`${FEBBOX_ORIGIN}/console/video_quality_list`, {
+        params: { fid },
+        headers: febboxHeaders(cookie, shareKey),
+        timeout: REQUEST_TIMEOUT_MS,
+        validateStatus: () => true
+    });
+
+    const data = response.data;
+    if (!data || data.code !== 1 || typeof data.html !== 'string') {
+        if (data && data.login_required) {
+            throw new Error('FebBox login required');
+        }
+        throw new Error(data && data.msg ? data.msg : 'FebBox quality list failed');
+    }
+
+    return parseQualityListHtml(data.html);
+}
+
+function isAllowedFebBoxHost(hostname) {
+    const host = String(hostname || '').toLowerCase();
+    return host === 'febbox.com' || host.endsWith('.febbox.com') ||
+        host === 'shegu.net' || host.endsWith('.shegu.net');
+}
+
+function hasVideoExtension(url) {
+    try {
+        return /\.(mp4|m4v|webm|mkv)(?:$|\?)/i.test(new URL(url).pathname);
+    } catch (_) {
+        return false;
+    }
+}
+
+function looksLikeVideoContentType(contentType) {
+    const type = String(contentType || '').toLowerCase();
+    return type.startsWith('video/') || type === 'application/octet-stream';
+}
+
+async function validateDirectUrl(url) {
+    let parsed;
+    try {
+        parsed = new URL(url);
+    } catch (_) {
+        return false;
+    }
+
+    if (parsed.protocol !== 'https:' || !isAllowedFebBoxHost(parsed.hostname) || !hasVideoExtension(url)) {
+        return false;
+    }
+
+    const options = {
+        timeout: 8000,
+        maxRedirects: 5,
+        validateStatus: () => true,
+        headers: { 'User-Agent': USER_AGENT }
+    };
+
+    try {
+        let response = await axios.head(url, options);
+        if (response.status === 405 || response.status === 501 || response.status >= 400) {
+            response = await axios.get(url, {
+                ...options,
+                headers: { ...options.headers, Range: 'bytes=0-1023' }
+            });
+        }
+
+        if (response.status < 200 || response.status >= 400) return false;
+
+        const finalUrl = response.request && response.request.res && response.request.res.responseUrl;
+        if (finalUrl && !isAllowedFebBoxHost(new URL(finalUrl).hostname)) return false;
+
+        return looksLikeVideoContentType(response.headers && response.headers['content-type']);
+    } catch (_) {
+        return false;
+    }
+}
+
+async function resolveFileStreams(shareKey, file, cookie) {
+    const links = await getQualityLinks(shareKey, file.fid, cookie);
+    const direct = links.filter((link) => !/\.m3u8(?:\?|$)/i.test(link.url));
+    const hls = links.filter((link) => /\.m3u8(?:\?|$)/i.test(link.url));
+
+    const streams = [];
+    for (const link of direct) {
+        if (await validateDirectUrl(link.url)) {
+            streams.push({
+                name: `ShowBox - ${link.quality || parseQualityFromLabel(file.name)}`,
+                title: `${file.name}${link.size || file.size ? `\n${link.size || file.size}` : ''}`,
+                url: link.url,
+                quality: link.quality || parseQualityFromLabel(file.name),
+                size: link.size || file.size,
+                codecs: extractCodecDetails(file.name),
+                provider: 'ShowBox'
+            });
+        }
+    }
+
+    if (streams.length === 0) {
+        for (const link of hls) {
+            streams.push({
+                name: `ShowBox - ${link.quality || parseQualityFromLabel(file.name)}`,
+                title: `${file.name}${link.size || file.size ? `\n${link.size || file.size}` : ''}\nHLS`,
+                url: link.url,
+                quality: link.quality || parseQualityFromLabel(file.name),
+                size: link.size || file.size,
+                codecs: extractCodecDetails(file.name),
+                provider: 'ShowBox'
+            });
+        }
+    }
+
+    return streams;
+}
+
+async function resolveShare(shareKey, tmdbType, seasonNum, episodeNum, cookie) {
+    let files;
+
+    if (tmdbType === 'tv' || tmdbType === 'series') {
+        const seasonFolder = await findSeasonFolder(shareKey, seasonNum, cookie);
+        files = seasonFolder
+            ? await listAllFiles(shareKey, seasonFolder.fid, cookie, 1)
+            : await listAllFiles(shareKey, 0, cookie);
+        files = files.filter((file) => isLikelyVideo(file.name) && matchesEpisode(file.name, seasonNum, episodeNum));
+    } else {
+        files = await listAllFiles(shareKey, 0, cookie);
+        files = files.filter((file) => isLikelyVideo(file.name));
+    }
+
+    if (files.length === 0) {
+        console.log(`[ShowBox] No matching video files in FebBox share ${shareKey}`);
+        return [];
+    }
+
+    files.sort((a, b) => parseSizeToBytes(b.size) - parseSizeToBytes(a.size));
+    const candidates = tmdbType === 'tv' || tmdbType === 'series' ? files : files.slice(0, 4);
+
+    const streams = [];
+    for (const file of candidates) {
+        try {
+            streams.push(...await resolveFileStreams(shareKey, file, cookie));
+        } catch (error) {
+            console.log(`[ShowBox] Could not resolve ${file.name}: ${error.message}`);
+        }
+        await sleep(REQUEST_SPACING_MS);
+    }
+
+    return sortStreamsByQuality(streams);
+}
+
+// ---------------------------------------------------------------------------
+// Main provider entry point
+// ---------------------------------------------------------------------------
+
 const getStreamsFromTmdbId = async (tmdbType, tmdbId, seasonNum = null, episodeNum = null, regionPreference = null, cookies = null, userScraperApiKey = null) => {
-    const mainTimerLabel = `getStreamsFromTmdbId_total_${tmdbType}_${tmdbId}` + (seasonNum ? `_s${seasonNum}` : '') + (episodeNum ? `_e${episodeNum}` : '');
-    console.time(mainTimerLabel);
+    const timerLabel = `getStreamsFromTmdbId_total_${tmdbType}_${tmdbId}` +
+        (seasonNum ? `_s${seasonNum}` : '') + (episodeNum ? `_e${episodeNum}` : '');
+    console.time(timerLabel);
     console.log(`[ShowBox] Getting streams for TMDB ${tmdbType}/${tmdbId}${seasonNum !== null ? `, Season ${seasonNum}` : ''}${episodeNum !== null ? `, Episode ${episodeNum}` : ''}`);
 
     try {
-        // Select the best cookie from available cookies (single or array)
-        const { cookie: selectedCookie, remainingMB } = await selectBestCookie(cookies);
-
-        // Build API URL
-        let apiUrl;
-        const oss = regionPreference || 'USA7'; // Default to USA7 if no region preference
-
-        if (tmdbType === 'tv' || tmdbType === 'series') {
-            if (seasonNum === null || episodeNum === null) {
-                console.log(`[ShowBox] TV show requires both season and episode numbers`);
-                console.timeEnd(mainTimerLabel);
-                return [];
-            }
-            apiUrl = `${FEBAPI_BASE_URL}/tv/${tmdbId}/oss=${oss}/${seasonNum}/${episodeNum}`;
-        } else if (tmdbType === 'movie') {
-            apiUrl = `${FEBAPI_BASE_URL}/movie/${tmdbId}/oss=${oss}`;
-        } else {
-            console.log(`[ShowBox] Unsupported media type: ${tmdbType}`);
-            console.timeEnd(mainTimerLabel);
+        if ((tmdbType === 'tv' || tmdbType === 'series') && (seasonNum === null || episodeNum === null)) {
+            console.log('[ShowBox] TV show requires both season and episode numbers');
             return [];
         }
 
-        // Add cookie as query parameter if available
-        if (selectedCookie) {
-            apiUrl += `?cookie=${encodeURIComponent(selectedCookie)}`;
-        }
-
-        console.log(`[ShowBox] Making request to: ${apiUrl.replace(/\?cookie=.*/, '?cookie=***')}`); // Hide cookie in logs
-
-        // Make API request
-        const response = await axios.get(apiUrl, {
-            timeout: 30000,
-            headers: {
-                'User-Agent': 'NuvioStreamsAddon/1.0'
-            }
-        });
-
-        if (!response.data || !response.data.success) {
-            console.log(`[ShowBox] API returned unsuccessful response`);
-            console.timeEnd(mainTimerLabel);
+        const selectedCookie = await selectBestCookie(cookies);
+        if (!selectedCookie) {
+            console.log('[ShowBox] A FebBox ui cookie is required for playback. See PROVIDERS.md.');
             return [];
         }
 
-        const apiData = response.data;
-        const streams = [];
+        const type = tmdbType === 'tv' || tmdbType === 'series' ? 'tv' : 'movie';
+        const details = await axios.get(
+            `${TMDB_BASE_URL}/${type}/${tmdbId}?api_key=${TMDB_API_KEY}&language=en-US`,
+            { timeout: 10000 }
+        );
 
-        // Process versions array
-        if (apiData.versions && Array.isArray(apiData.versions)) {
-            for (const version of apiData.versions) {
-                const versionName = version.name || 'Unknown';
-                const versionSize = version.size || 'Unknown size';
+        const title = type === 'tv' ? details.data.name : details.data.title;
+        const originalTitle = type === 'tv' ? details.data.original_name : details.data.original_title;
+        const releaseDate = type === 'tv' ? details.data.first_air_date : details.data.release_date;
+        const year = Number(String(releaseDate || '').slice(0, 4)) || null;
 
-                // Process links array for each version
-                if (version.links && Array.isArray(version.links)) {
-                    for (const link of version.links) {
-                        if (!link.url) {
-                            continue; // Skip links without URL
-                        }
-
-                        const streamName = link.name || 'Auto';
-                        const streamTitle = versionName;
-                        const streamUrl = link.url;
-                        const streamQuality = parseQualityFromLabel(link.quality || link.name);
-                        const streamSize = link.size || versionSize;
-                        const streamCodecs = extractCodecDetails(versionName);
-
-                        streams.push({
-                            name: streamName,
-                            title: streamTitle,
-                            url: streamUrl,
-                            quality: streamQuality,
-                            codecs: streamCodecs,
-                            size: streamSize,
-                            provider: 'ShowBox'
-                        });
-                    }
-                }
-            }
+        if (!title) {
+            console.log(`[ShowBox] TMDB did not return a title for ${type}/${tmdbId}`);
+            return [];
         }
 
-        console.log(`[ShowBox] Successfully parsed ${streams.length} streams from API response`);
+        const searchTitles = [...new Set([title, originalTitle].filter(Boolean))];
+        const candidates = [];
 
-        // Sort streams by quality before returning
-        const sortedStreams = sortStreamsByQuality(streams);
-        console.timeEnd(mainTimerLabel);
-        return sortedStreams;
+        for (const searchTitle of searchTitles) {
+            const results = await searchShowBox(searchTitle);
+            candidates.push(...results);
+        }
 
+        const uniqueCandidates = [...new Map(candidates.map((item) => [item.path, item])).values()];
+        const best = pickBestMatch(uniqueCandidates, { title, year, tmdbType: type });
+
+        if (!best) {
+            console.log(`[ShowBox] No confident ShowBox match for "${title}" (${year})`);
+            return [];
+        }
+
+        console.log(`[ShowBox] Best match: ${best.title} (${best.year || 'unknown'}) -> ${best.path}`);
+        const shareKey = await getFebBoxShareKey(best.path);
+        if (!shareKey) {
+            console.log('[ShowBox] ShowBox did not return a FebBox share key');
+            return [];
+        }
+
+        console.log(`[ShowBox] Resolving FebBox share ${shareKey}`);
+        const streams = await resolveShare(shareKey, type, seasonNum, episodeNum, selectedCookie.cookie);
+        console.log(`[ShowBox] Returning ${streams.length} streams`);
+        return streams;
     } catch (error) {
-        const errorMessage = error.response ? `${error.message} (Status: ${error.response.status})` : error.message;
-        console.error(`[ShowBox] Error fetching streams: ${errorMessage}`);
-        if (error.response && error.response.data) {
-            console.error(`[ShowBox] Response data:`, JSON.stringify(error.response.data).substring(0, 500));
-        }
-        console.timeEnd(mainTimerLabel);
+        console.error(`[ShowBox] Error fetching streams: ${error.message}`);
         return [];
+    } finally {
+        console.timeEnd(timerLabel);
     }
 };
 
-// Export required functions
 module.exports = {
     getStreamsFromTmdbId,
     parseQualityFromLabel,
     convertImdbToTmdb,
-    sortStreamsByQuality
+    sortStreamsByQuality,
+    _collectCookies: collectCookies,
+    _extractShareLinkParams: extractShareLinkParams,
+    _findSeasonFolder: findSeasonFolder,
+    _getFebBoxShareKey: getFebBoxShareKey,
+    _listAllFiles: listAllFiles,
+    hasCookieConfigured,
+    _listShareFiles: listShareFiles,
+    _matchesEpisode: matchesEpisode,
+    _parseQualityListHtml: parseQualityListHtml,
+    _parseSearchResults: parseSearchResults,
+    _pickBestMatch: pickBestMatch,
+    _searchShowBox: searchShowBox,
+    _validateDirectUrl: validateDirectUrl
 };

@@ -1,126 +1,112 @@
 /**
- * Vixsrc streaming provider integration for Stremio
- * React Native compatible version - Standalone (no external dependencies)
- * Converted to Promise-based syntax for sandbox compatibility
+ * Vixsrc streaming provider integration for Stremio.
+ *
+ * Vixsrc was rewritten as a Next.js app, so the old static-HTML scraping no
+ * longer works. The current flow is:
+ *
+ *   1. GET /api/movie/{tmdbId} or /api/tv/{tmdbId}/{season}/{episode}
+ *      -> { src: "/embed/{id}?token=..." }
+ *   2. GET the embed page and read window.masterPlaylist (token/expires/url)
+ *   3. GET the tokenized master playlist and return it to Stremio
+ *
+ * The master playlist includes video renditions, audio tracks, and subtitles,
+ * so it is returned as a single "Auto" stream (same UX as the old provider).
  */
 
-// Constants
-const TMDB_API_KEY = "68e094699525b18a70bab2f86b1fa706";
 const BASE_URL = 'https://vixsrc.to';
+const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+const REQUEST_TIMEOUT_MS = 15000;
 
-// Helper function to make HTTP requests with default headers
-function makeRequest(url, options = {}) {
-    const defaultHeaders = {
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': 'application/json,*/*',
-        'Accept-Language': 'en-US,en;q=0.5',
-        'Accept-Encoding': 'gzip, deflate',
-        'Connection': 'keep-alive',
-        ...options.headers
-    };
+function maskUrl(url) {
+    return String(url).replace(/([?&]token=)[^&]+/g, '$1***');
+}
 
-    return fetch(url, {
-        method: options.method || 'GET',
-        headers: defaultHeaders,
-        ...options
-    })
-    .then(response => {
+async function fetchText(url, options = {}) {
+    const timeoutMs = options.timeoutMs || REQUEST_TIMEOUT_MS;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+        const response = await fetch(url, {
+            method: 'GET',
+            redirect: 'follow',
+            signal: controller.signal,
+            headers: {
+                'User-Agent': USER_AGENT,
+                'Accept': options.accept || '*/*',
+                'Accept-Language': 'en-US,en;q=0.9',
+                ...(options.referer ? { Referer: options.referer } : {})
+            }
+        });
+
         if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            throw new Error(`HTTP ${response.status} ${response.statusText} for ${maskUrl(url)}`);
         }
-        return response;
-    })
-    .catch(error => {
-        console.error(`[Vixsrc] Request failed for ${url}: ${error.message}`);
+
+        return await response.text();
+    } catch (error) {
+        if (error.name === 'AbortError') {
+            throw new Error(`Request timed out after ${timeoutMs}ms for ${maskUrl(url)}`);
+        }
         throw error;
-    });
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
-// Helper function to get TMDB info
-function getTmdbInfo(tmdbId, mediaType) {
-    const url = `https://api.themoviedb.org/3/${mediaType === 'tv' ? 'tv' : 'movie'}/${tmdbId}?api_key=${TMDB_API_KEY}`;
-    
-    return makeRequest(url)
-    .then(response => response.json())
-    .then(data => {
-        const title = mediaType === 'tv' ? data.name : data.title;
-        const year = mediaType === 'tv' ? data.first_air_date?.substring(0, 4) : data.release_date?.substring(0, 4);
-        
-        if (!title) {
-            throw new Error('Could not extract title from TMDB response');
-        }
-        
-        console.log(`[Vixsrc] TMDB Info: "${title}" (${year})`);
-        return { title, year, data };
-    });
-}
-
-// Helper function to parse M3U8 playlist
-function parseM3U8Playlist(content, baseUrl) {
-    const streams = [];
-    const audioTracks = [];
-    const lines = content.split('\n');
-
-    let currentStream = null;
-
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i].trim();
-
-        // Parse video streams
-        if (line.startsWith('#EXT-X-STREAM-INF:')) {
-            // Parse stream info
-            const bandwidthMatch = line.match(/BANDWIDTH=(\d+)/);
-            const resolutionMatch = line.match(/RESOLUTION=(\d+x\d+)/);
-            const nameMatch = line.match(/NAME="([^"]+)"/) || line.match(/NAME=([^,]+)/);
-
-            if (bandwidthMatch) {
-                currentStream = {
-                    bandwidth: parseInt(bandwidthMatch[1]),
-                    resolution: resolutionMatch ? resolutionMatch[1] : 'Unknown',
-                    quality: nameMatch ? nameMatch[1] : getQualityFromResolution(resolutionMatch ? resolutionMatch[1] : 'Unknown'),
-                    url: ''
-                };
-            }
-        } 
-        // Parse audio tracks
-        else if (line.startsWith('#EXT-X-MEDIA:')) {
-            const typeMatch = line.match(/TYPE=([^,]+)/);
-            const nameMatch = line.match(/NAME="([^"]+)"/);
-            const groupIdMatch = line.match(/GROUP-ID="([^"]+)"/);
-            const languageMatch = line.match(/LANGUAGE="([^"]+)"/);
-            const uriMatch = line.match(/URI="([^"]+)"/);
-
-            if (typeMatch && typeMatch[1] === 'AUDIO') {
-                const audioTrack = {
-                    type: 'audio',
-                    name: nameMatch ? nameMatch[1] : 'Unknown Audio',
-                    groupId: groupIdMatch ? groupIdMatch[1] : 'unknown',
-                    language: languageMatch ? languageMatch[1] : 'unknown',
-                    url: uriMatch ? resolveUrl(uriMatch[1], baseUrl) : null
-                };
-                audioTracks.push(audioTrack);
-            }
-        }
-        // Handle URLs for video streams
-        else if (line.startsWith('http') && currentStream) {
-            // This is the URL for the current video stream
-            currentStream.url = line.startsWith('http') ? line : resolveUrl(line, baseUrl);
-            streams.push(currentStream);
-            currentStream = null;
-        }
+function buildApiUrl(tmdbId, mediaType, seasonNum, episodeNum) {
+    if (mediaType === 'movie') {
+        return `${BASE_URL}/api/movie/${encodeURIComponent(tmdbId)}`;
     }
 
-    console.log(`[Vixsrc] Found ${audioTracks.length} audio tracks:`);
-    audioTracks.forEach((track, index) => {
-        console.log(`   ${index + 1}. ${track.name} (${track.language}) - ${track.url ? 'Available' : 'No URL'}`);
-    });
+    if (mediaType !== 'tv') {
+        throw new Error(`Unsupported media type: ${mediaType}`);
+    }
 
-    return { streams, audioTracks };
+    if (seasonNum === null || seasonNum === undefined || episodeNum === null || episodeNum === undefined) {
+        throw new Error('Season and episode numbers are required for TV streams');
+    }
+
+    return `${BASE_URL}/api/tv/${encodeURIComponent(tmdbId)}/${encodeURIComponent(seasonNum)}/${encodeURIComponent(episodeNum)}`;
 }
 
-// Helper function to get quality from resolution
+function extractEmbedData(html) {
+    if (!html || !html.includes('window.masterPlaylist')) {
+        return null;
+    }
+
+    const start = html.indexOf('window.masterPlaylist');
+    const scriptEnd = html.indexOf('</script>', start);
+    const section = html.slice(start, scriptEnd > start ? scriptEnd : start + 2000);
+
+    const tokenMatch = section.match(/['"]?token['"]?\s*:\s*['"]([^'"]+)['"]/);
+    const expiresMatch = section.match(/['"]?expires['"]?\s*:\s*['"]([^'"]+)['"]/);
+    const urlMatch = section.match(/['"]?url['"]?\s*:\s*['"]([^'"]+)['"]/);
+
+    if (!tokenMatch || !expiresMatch || !urlMatch) {
+        return null;
+    }
+
+    return {
+        token: tokenMatch[1],
+        expires: expiresMatch[1],
+        url: urlMatch[1]
+    };
+}
+
+function buildPlaylistUrl(embedData) {
+    const playlistUrl = new URL(embedData.url, BASE_URL);
+    playlistUrl.searchParams.set('token', embedData.token);
+    playlistUrl.searchParams.set('expires', embedData.expires);
+    return playlistUrl.toString();
+}
+
 function getQualityFromResolution(resolution) {
-    if (resolution.includes('1920x1080') || resolution.includes('1080')) {
+    if (!resolution) return 'Unknown';
+
+    if (resolution.includes('2160') || resolution.includes('3840x2160')) {
+        return '2160p';
+    } else if (resolution.includes('1920x1080') || resolution.includes('1080')) {
         return '1080p';
     } else if (resolution.includes('1280x720') || resolution.includes('720')) {
         return '720p';
@@ -128,193 +114,142 @@ function getQualityFromResolution(resolution) {
         return '480p';
     } else if (resolution.includes('640x360') || resolution.includes('360')) {
         return '360p';
-    } else {
-        return resolution;
     }
+
+    return resolution;
 }
 
-// Helper function to resolve URLs
 function resolveUrl(url, baseUrl) {
-    if (url.startsWith('http')) {
-        return url;
-    }
-
-    // Handle relative URLs
-    const baseUrlObj = new URL(baseUrl);
-    if (url.startsWith('/')) {
-        return `${baseUrlObj.protocol}//${baseUrlObj.host}${url}`;
-    } else {
-        const basePath = baseUrlObj.pathname.substring(0, baseUrlObj.pathname.lastIndexOf('/') + 1);
-        return `${baseUrlObj.protocol}//${baseUrlObj.host}${basePath}${url}`;
-    }
+    return new URL(url, baseUrl).toString();
 }
 
-// Helper function to extract stream URL from Vixsrc page
-function extractStreamFromPage(url, contentType, contentId, seasonNum, episodeNum) {
-    let vixsrcUrl;
-    let subtitleApiUrl;
+/**
+ * Parse a master HLS playlist. Exported for offline fixture tests.
+ */
+function parseM3U8Playlist(content, baseUrl) {
+    const streams = [];
+    const audioTracks = [];
+    const lines = content.split('\n');
 
-    if (contentType === 'movie') {
-        vixsrcUrl = `${BASE_URL}/movie/${contentId}`;
-        subtitleApiUrl = `https://sub.wyzie.ru/search?id=${contentId}`;
-    } else {
-        vixsrcUrl = `${BASE_URL}/tv/${contentId}/${seasonNum}/${episodeNum}`;
-        subtitleApiUrl = `https://sub.wyzie.ru/search?id=${contentId}&season=${seasonNum}&episode=${episodeNum}`;
+    let currentStream = null;
+
+    for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        if (line.startsWith('#EXT-X-STREAM-INF:')) {
+            const bandwidthMatch = line.match(/BANDWIDTH=(\d+)/);
+            const resolutionMatch = line.match(/RESOLUTION=(\d+x\d+)/);
+
+            currentStream = {
+                bandwidth: bandwidthMatch ? parseInt(bandwidthMatch[1], 10) : 0,
+                resolution: resolutionMatch ? resolutionMatch[1] : 'Unknown',
+                quality: getQualityFromResolution(resolutionMatch ? resolutionMatch[1] : 'Unknown'),
+                url: ''
+            };
+        } else if (line.startsWith('#EXT-X-MEDIA:')) {
+            const typeMatch = line.match(/TYPE=([^,]+)/);
+            const nameMatch = line.match(/NAME="([^"]+)"/);
+            const groupIdMatch = line.match(/GROUP-ID="([^"]+)"/);
+            const languageMatch = line.match(/LANGUAGE="([^"]+)"/);
+            const uriMatch = line.match(/URI="([^"]+)"/);
+
+            if (typeMatch && typeMatch[1] === 'AUDIO') {
+                audioTracks.push({
+                    name: nameMatch ? nameMatch[1] : 'Unknown Audio',
+                    groupId: groupIdMatch ? groupIdMatch[1] : 'unknown',
+                    language: languageMatch ? languageMatch[1] : 'unknown',
+                    url: uriMatch ? resolveUrl(uriMatch[1], baseUrl) : null
+                });
+            }
+        } else if (!line.startsWith('#') && currentStream) {
+            currentStream.url = resolveUrl(line, baseUrl);
+            streams.push(currentStream);
+            currentStream = null;
+        }
     }
 
-    console.log(`[Vixsrc] Fetching: ${vixsrcUrl}`);
-
-    return makeRequest(vixsrcUrl, {
-        headers: {
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-        }
-    })
-    .then(response => response.text())
-    .then(html => {
-        console.log(`[Vixsrc] HTML length: ${html.length} characters`);
-
-        let masterPlaylistUrl = null;
-
-        // Method 1: Look for window.masterPlaylist (primary method)
-        if (html.includes('window.masterPlaylist')) {
-            console.log('[Vixsrc] Found window.masterPlaylist');
-
-            const urlMatch = html.match(/url:\s*['"]([^'"]+)['"]/);
-            const tokenMatch = html.match(/['"]?token['"]?\s*:\s*['"]([^'"]+)['"]/);
-            const expiresMatch = html.match(/['"]?expires['"]?\s*:\s*['"]([^'"]+)['"]/);
-
-            if (urlMatch && tokenMatch && expiresMatch) {
-                const baseUrl = urlMatch[1];
-                const token = tokenMatch[1];
-                const expires = expiresMatch[1];
-
-                console.log('[Vixsrc] Extracted tokens:');
-                console.log(`  - Base URL: ${baseUrl}`);
-                console.log(`  - Token: ${token.substring(0, 20)}...`);
-                console.log(`  - Expires: ${expires}`);
-
-                // Construct the master playlist URL
-                if (baseUrl.includes('?b=1')) {
-                    masterPlaylistUrl = `${baseUrl}&token=${token}&expires=${expires}&h=1&lang=en`;
-                } else {
-                    masterPlaylistUrl = `${baseUrl}?token=${token}&expires=${expires}&h=1&lang=en`;
-                }
-
-                console.log(`[Vixsrc] Constructed master playlist URL: ${masterPlaylistUrl}`);
-            }
-        }
-
-        // Method 2: Look for direct .m3u8 URLs
-        if (!masterPlaylistUrl) {
-            const m3u8Match = html.match(/(https?:\/\/[^'"\s]+\.m3u8[^'"\s]*)/);
-            if (m3u8Match) {
-                masterPlaylistUrl = m3u8Match[1];
-                console.log('[Vixsrc] Found direct .m3u8 URL:', masterPlaylistUrl);
-            }
-        }
-
-        // Method 3: Look for stream URLs in script tags
-        if (!masterPlaylistUrl) {
-            const scriptMatches = html.match(/<script[^>]*>(.*?)<\/script>/gs);
-            if (scriptMatches) {
-                for (const script of scriptMatches) {
-                    const streamMatch = script.match(/['"]?(https?:\/\/[^'"\s]+(?:\.m3u8|playlist)[^'"\s]*)/);
-                    if (streamMatch) {
-                        masterPlaylistUrl = streamMatch[1];
-                        console.log('[Vixsrc] Found stream in script:', masterPlaylistUrl);
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (!masterPlaylistUrl) {
-            console.log('[Vixsrc] No master playlist URL found');
-            return null;
-        }
-
-        return { masterPlaylistUrl, subtitleApiUrl };
-    });
+    return { streams, audioTracks };
 }
 
-// Helper function to get subtitles
-function getSubtitles(subtitleApiUrl) {
-    return makeRequest(subtitleApiUrl)
-    .then(response => response.json())
-    .then(subtitleData => {
-        // Find English subtitle track (same logic as original)
-        let subtitleTrack = subtitleData.find(track =>
-            track.display.includes('English') && (track.encoding === 'ASCII' || track.encoding === 'UTF-8')
+async function getVixsrcStreams(tmdbId, mediaType = 'movie', seasonNum = null, episodeNum = null) {
+    console.log(`[Vixsrc] Fetching streams for TMDB ID: ${tmdbId}, Type: ${mediaType}`);
+
+    try {
+        const apiUrl = buildApiUrl(tmdbId, mediaType, seasonNum, episodeNum);
+        console.log(`[Vixsrc] Fetching API: ${apiUrl}`);
+
+        const apiBody = await fetchText(apiUrl, {
+            referer: `${BASE_URL}/`,
+            accept: 'application/json,text/plain,*/*'
+        });
+
+        let apiData;
+        try {
+            apiData = JSON.parse(apiBody);
+        } catch (error) {
+            throw new Error('Vixsrc API returned non-JSON data (possible block or redirect)');
+        }
+
+        if (!apiData || !apiData.src) {
+            throw new Error('Vixsrc API response did not contain a src field');
+        }
+
+        const embedUrl = new URL(apiData.src, BASE_URL).toString();
+        console.log(`[Vixsrc] Fetching embed page: ${maskUrl(embedUrl)}`);
+
+        const embedHtml = await fetchText(embedUrl, {
+            referer: `${BASE_URL}/`,
+            accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+        });
+
+        const embedData = extractEmbedData(embedHtml);
+        if (!embedData) {
+            throw new Error('Could not find window.masterPlaylist in the embed page');
+        }
+
+        const playlistUrl = buildPlaylistUrl(embedData);
+        console.log(`[Vixsrc] Fetching master playlist: ${maskUrl(playlistUrl)}`);
+
+        const playlist = await fetchText(playlistUrl, {
+            referer: embedUrl,
+            accept: 'application/vnd.apple.mpegurl,application/x-mpegURL,*/*'
+        });
+
+        if (!playlist.startsWith('#EXTM3U')) {
+            throw new Error('Master playlist response was not a valid M3U8 playlist');
+        }
+
+        const { streams: renditions, audioTracks } = parseM3U8Playlist(playlist, playlistUrl);
+        if (renditions.length === 0) {
+            throw new Error('Master playlist did not contain any video renditions');
+        }
+
+        const qualities = [...new Set(renditions.map((rendition) => rendition.quality))];
+        console.log(
+            `[Vixsrc] Found ${renditions.length} renditions (${qualities.join(', ')}) ` +
+            `and ${audioTracks.length} audio tracks`
         );
 
-        if (!subtitleTrack) {
-            subtitleTrack = subtitleData.find(track => track.display.includes('English') && track.encoding === 'CP1252');
-        }
-
-        if (!subtitleTrack) {
-            subtitleTrack = subtitleData.find(track => track.display.includes('English') && track.encoding === 'CP1250');
-        }
-
-        if (!subtitleTrack) {
-            subtitleTrack = subtitleData.find(track => track.display.includes('English') && track.encoding === 'CP850');
-        }
-
-        const subtitles = subtitleTrack ? subtitleTrack.url : '';
-        console.log(subtitles ? `[Vixsrc] Found subtitles: ${subtitles}` : '[Vixsrc] No English subtitles found');
-        return subtitles;
-    })
-    .catch(error => {
-        console.log('[Vixsrc] Subtitle fetch failed:', error.message);
-        return '';
-    });
-}
-
-// Main function to get streams - adapted for Nuvio provider format
-function getVixsrcStreams(tmdbId, mediaType = 'movie', seasonNum = null, episodeNum = null) {
-    console.log(`[Vixsrc] Fetching streams for TMDB ID: ${tmdbId}, Type: ${mediaType}`);
-    
-    return getTmdbInfo(tmdbId, mediaType)
-    .then(tmdbInfo => {
-        const { title, year } = tmdbInfo;
-        
-        // Extract stream from Vixsrc page
-        return extractStreamFromPage(null, mediaType, tmdbId, seasonNum, episodeNum);
-    })
-    .then(streamData => {
-        if (!streamData) {
-            console.log('[Vixsrc] No stream data found');
-            return [];
-        }
-
-        const { masterPlaylistUrl, subtitleApiUrl } = streamData;
-
-        // Return single master playlist with Auto quality
-        console.log('[Vixsrc] Returning master playlist with Auto quality...');
-        
-        // Get subtitles
-        return getSubtitles(subtitleApiUrl)
-        .then(subtitles => {
-            // Return single stream with master playlist
-            const nuvioStreams = [{
-                name: "Vixsrc",
-                title: "Auto Quality Stream",
-                url: masterPlaylistUrl,
-                quality: 'Auto',
-                type: 'direct',
-                headers: {
-                    'Referer': BASE_URL,
-                    'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36'
-                }
-            }];
-
-            console.log('[Vixsrc] Successfully processed 1 stream with Auto quality');
-            return nuvioStreams;
-        });
-    })
-    .catch(error => {
-        console.error(`[Vixsrc] Error in getVixsrcStreams: ${error.message}`);
+        return [{
+            name: 'Vixsrc',
+            title: `Auto Quality (${qualities.join(', ')})`,
+            url: playlistUrl,
+            quality: 'Auto',
+            provider: 'Vixsrc',
+            behaviorHints: {
+                notWebReady: true
+            }
+        }];
+    } catch (error) {
+        console.error(`[Vixsrc] Error: ${error.message}`);
         return [];
-    });
+    }
 }
 
-module.exports = { getVixsrcStreams };
+module.exports = {
+    getVixsrcStreams,
+    _buildPlaylistUrl: buildPlaylistUrl,
+    _extractEmbedData: extractEmbedData,
+    _parseM3U8Playlist: parseM3U8Playlist
+};

@@ -1,3 +1,13 @@
+/**
+ * TopMovies provider.
+ *
+ * Upstream status (2026-11-30): search and matching work via /?s=, but every
+ * download link is now routed through a Leechpro -> thenaukriadda ad/SID gate.
+ * Following it reaches driveseed, whose "Instant Download" CDN URLs return
+ * 400 {"error":"Invalid or expired link"}. The provider is disabled by default
+ * until the download chain is usable again.
+ */
+
 const axios = require('axios');
 const fs = require('fs').promises;
 const path = require('path');
@@ -86,7 +96,9 @@ const axiosInstance = axios.create({
 async function searchMovies(query) {
     try {
         const baseUrl = await getTopMoviesDomain();
-        const searchUrl = `${baseUrl}/search/${encodeURIComponent(query)}`;
+        // This WordPress theme only exposes its static search results at ?s=;
+        // /search/<query> renders a "no results" page.
+        const searchUrl = `${baseUrl}/?s=${encodeURIComponent(query)}`;
         console.log(`Searching: ${searchUrl}`);
         
         const { data } = await makeRequest(searchUrl);

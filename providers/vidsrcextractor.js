@@ -1,418 +1,464 @@
 #!/usr/bin/env node
+/**
+ * VidSrc provider.
+ *
+ * Upstream flow (2026-11-30):
+ *   https://vidsrc.sh/embed/{movie,tv}/...
+ *     -> #player_iframe[data-api] -> /vs_src.php JSON
+ *     -> stellarconductornexus.com player page -> window.CONFIG
+ *     -> https://data.vidsrc.sh/api.php?...&stream_urls&api_token=...
+ *     -> encrypted stream_urls (ChaCha20 WASM) -> /pl/<P> HLS playlists
+ *     -> <stream-host>/generate.php token -> signed HLS proxy
+ *
+ * The old vidsrc.xyz/cloudnestra.com chain is gone. HLS child requests need
+ * both the per-viewer token and the player-origin Referer, so playback always
+ * goes through the signed /proxy/vidsrc route.
+ */
+
 const cheerio = require('cheerio');
-// --- Constants ---
-const VIDSRC_PROXY_URL = process.env.VIDSRC_PROXY_URL;
-let BASEDOM = "https://cloudnestra.com"; // This can be updated by serversLoad
-const SOURCE_URL = "https://vidsrc.xyz/embed";
-// --- Helper: Conditional Proxied Fetch ---
-// This function wraps the native fetch. If VIDSRC_PROXY_URL is set in the environment,
-// it routes requests through the proxy. Otherwise, it makes a direct request.
-async function fetchWrapper(url, options) {
-    if (VIDSRC_PROXY_URL) {
-        const proxiedUrl = `${VIDSRC_PROXY_URL}${encodeURIComponent(url)}`;
-        console.log(`[VidSrc Proxy] Fetching: ${url} via proxy`);
-        // Note: The proxy will handle the actual fetching, so we send the request to the proxy URL.
-        // We pass the original headers in the options, the proxy should forward them.
-        return fetch(proxiedUrl, options);
-    }
-    // If no proxy is set, fetch directly.
-    console.log(`[VidSrc Direct] Fetching: ${url}`);
-    return fetch(url, options);
+const hlsProxy = require('../utils/hlsProxy');
+
+const BASE_URL = (process.env.VIDSRC_BASE_URL || 'https://vidsrc.sh').replace(/\/+$/, '');
+const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
+const REQUEST_TIMEOUT_MS = 20000;
+
+function log(message) {
+    console.log(`[VidSrc] ${message}`);
 }
-// --- Helper Functions (copied and adapted from src/extractor.ts) ---
-async function serversLoad(html) {
-    const $ = cheerio.load(html);
-    const servers = [];
-    const title = $("title").text() ?? "";
-    const baseFrameSrc = $("iframe").attr("src") ?? "";
-    if (baseFrameSrc) {
-        try {
-            const fullUrl = baseFrameSrc.startsWith("//") ? "https:" + baseFrameSrc : baseFrameSrc;
-            BASEDOM = new URL(fullUrl).origin;
-        }
-        catch (e) {
-            console.warn(`(Attempt 1) Failed to parse base URL from iframe src: ${baseFrameSrc} using new URL(), error: ${e.message}`);
-            // Attempt 2: Regex fallback for origin
-            const originMatch = (baseFrameSrc.startsWith("//") ? "https:" + baseFrameSrc : baseFrameSrc).match(/^(https?:\/\/[^/]+)/);
-            if (originMatch && originMatch[1]) {
-                BASEDOM = originMatch[1];
-                console.log(`(Attempt 2) Successfully extracted origin using regex: ${BASEDOM}`);
-            } else {
-                console.error(`(Attempt 2) Failed to extract origin using regex from: ${baseFrameSrc}. Using default: ${BASEDOM}`);
-                // Keep the default BASEDOM = "https://cloudnestra.com" if all fails
-            }
-        }
-    }
-    $(".serversList .server").each((index, element) => {
-        const server = $(element);
-        servers.push({
-            name: server.text().trim(),
-            dataHash: server.attr("data-hash") ?? null,
-        });
-    });
-    return {
-        servers: servers,
-        title: title,
-    };
-}
-async function parseMasterM3U8(m3u8Content, masterM3U8Url) {
-    const lines = m3u8Content.split('\n').map(line => line.trim());
-    const streams = [];
-    for (let i = 0; i < lines.length; i++) {
-        if (lines[i].startsWith("#EXT-X-STREAM-INF:")) {
-            const infoLine = lines[i];
-            let quality = "unknown";
-            const resolutionMatch = infoLine.match(/RESOLUTION=(\d+x\d+)/);
-            if (resolutionMatch && resolutionMatch[1]) {
-                quality = resolutionMatch[1];
-            }
-            else {
-                const bandwidthMatch = infoLine.match(/BANDWIDTH=(\d+)/);
-                if (bandwidthMatch && bandwidthMatch[1]) {
-                    quality = `${Math.round(parseInt(bandwidthMatch[1]) / 1000)}kbps`;
-                }
-            }
-            if (i + 1 < lines.length && lines[i + 1] && !lines[i + 1].startsWith("#")) {
-                const streamUrlPart = lines[i + 1];
-                try {
-                    const fullStreamUrl = new URL(streamUrlPart, masterM3U8Url).href;
-                    streams.push({ quality: quality, url: fullStreamUrl });
-                }
-                catch (e) {
-                    console.error(`Error constructing URL for stream part: ${streamUrlPart} with base: ${masterM3U8Url}`, e);
-                    streams.push({ quality: quality, url: streamUrlPart }); // Store partial URL as a fallback
-                }
-                i++;
-            }
-        }
-    }
-    
-    // Sort streams by quality (highest first)
-    streams.sort((a, b) => {
-        // Extract resolution height from quality (e.g., "1280x720" -> 720)
-        const getHeight = (quality) => {
-            const match = quality.match(/(\d+)x(\d+)/);
-            return match ? parseInt(match[2], 10) : 0;
+
+async function fetchText(url, options = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+        const headers = {
+            'User-Agent': USER_AGENT,
+            'Accept': '*/*',
+            ...(options.headers || {})
         };
-        
-        const heightA = getHeight(a.quality);
-        const heightB = getHeight(b.quality);
-        
-        // Higher resolution comes first
-        return heightB - heightA;
-    });
-    
-    return streams;
-}
-async function PRORCPhandler(prorcp) {
-    try {
-        const prorcpUrl = `${BASEDOM}/prorcp/${prorcp}`;
-        const prorcpFetch = await fetchWrapper(prorcpUrl, {
-            headers: {
-                "accept": "*/*", "accept-language": "en-US,en;q=0.9", "priority": "u=1",
-                "sec-ch-ua": "\"Chromium\";v=\"128\", \"Not;A=Brand\";v=\"24\", \"Google Chrome\";v=\"128\"",
-                "sec-ch-ua-mobile": "?0", "sec-ch-ua-platform": "\"Windows\"",
-                "sec-fetch-dest": "script", "sec-fetch-mode": "no-cors", "sec-fetch-site": "same-origin",
-                'Sec-Fetch-Dest': 'iframe', "Referer": `${BASEDOM}/`, "Referrer-Policy": "origin",
-            },
-            timeout: 10000
-        });
-        if (!prorcpFetch.ok) {
-            console.error(`Failed to fetch prorcp: ${prorcpUrl}, status: ${prorcpFetch.status}`);
-            return null;
-        }
-        const prorcpResponse = await prorcpFetch.text();
-        const regex = /file:\s*'([^']*)'/gm;
-        const match = regex.exec(prorcpResponse);
-        if (match && match[1]) {
-            const masterM3U8Url = match[1];
-            const m3u8FileFetch = await fetchWrapper(masterM3U8Url, {
-                headers: { "Referer": prorcpUrl, "Accept": "*/*" },
-                timeout: 10000
-            });
-            if (!m3u8FileFetch.ok) {
-                console.error(`Failed to fetch master M3U8: ${masterM3U8Url}, status: ${m3u8FileFetch.status}`);
-                return null;
-            }
-            const m3u8Content = await m3u8FileFetch.text();
-            return parseMasterM3U8(m3u8Content, masterM3U8Url);
-        }
-        console.warn("No master M3U8 URL found in prorcp response for:", prorcpUrl);
-        return null;
-    }
-    catch (error) {
-        console.error(`Error in PRORCPhandler for ${BASEDOM}/prorcp/${prorcp}:`, error);
-        return null;
-    }
-}
-async function SRCRCPhandler(srcrcpPath, refererForSrcrcp) {
-    try {
-        const srcrcpUrl = BASEDOM + srcrcpPath;
-        console.log(`[VidSrc - SRCRCP] Fetching: ${srcrcpUrl} (Referer: ${refererForSrcrcp})`);
-        const response = await fetchWrapper(srcrcpUrl, {
-            headers: {
-                "accept": "*/*",
-                "accept-language": "en-US,en;q=0.9",
-                "sec-ch-ua": "\"Chromium\";v=\"128\", \"Not;A=Brand\";v=\"24\", \"Google Chrome\";v=\"128\"",
-                "sec-ch-ua-mobile": "?0",
-                "sec-ch-ua-platform": "\"Windows\"",
-                "sec-fetch-dest": "iframe",
-                "sec-fetch-mode": "navigate",
-                "sec-fetch-site": "same-origin", // This might need to be 'cross-site' if BASEDOM's origin differs from srcrcp link's origin
-                "Referer": refererForSrcrcp,
-                "Referrer-Policy": "origin",
-            },
-            timeout: 10000
+        if (options.referer) headers.Referer = options.referer;
+
+        const response = await fetch(url, {
+            headers,
+            redirect: 'follow',
+            signal: controller.signal
         });
 
         if (!response.ok) {
-            console.error(`[VidSrc - SRCRCP] Failed to fetch ${srcrcpUrl}, status: ${response.status}`);
-            return null;
+            throw new Error(`HTTP ${response.status} for ${url}`);
         }
 
-        const responseText = await response.text();
-        console.log(`[VidSrc - SRCRCP] Response from ${srcrcpUrl} (first 500 chars): ${responseText.substring(0, 500)}`);
+        return await response.text();
+    } finally {
+        clearTimeout(timer);
+    }
+}
 
-        // Attempt 1: Check for "file: '...'" like in PRORCP
-        const fileRegex = /file:\s*'([^']*)'/gm;
-        const fileMatch = fileRegex.exec(responseText);
-        if (fileMatch && fileMatch[1]) {
-            const masterM3U8Url = fileMatch[1];
-            console.log(`[VidSrc - SRCRCP] Found M3U8 URL (via fileMatch): ${masterM3U8Url}`);
-            const m3u8FileFetch = await fetchWrapper(masterM3U8Url, {
-                headers: { "Referer": srcrcpUrl, "Accept": "*/*" },
-                timeout: 10000
-            });
-            if (!m3u8FileFetch.ok) {
-                console.error(`[VidSrc - SRCRCP] Failed to fetch master M3U8: ${masterM3U8Url}, status: ${m3u8FileFetch.status}`);
-                return null;
-            }
-            const m3u8Content = await m3u8FileFetch.text();
-            return parseMasterM3U8(m3u8Content, masterM3U8Url);
+async function fetchJson(url, options = {}) {
+    const text = await fetchText(url, {
+        ...options,
+        headers: {
+            Accept: 'application/json',
+            ...(options.headers || {})
         }
+    });
 
-        // Attempt 2: Check if the responseText itself is an M3U8 playlist
-        if (responseText.trim().startsWith("#EXTM3U")) {
-            console.log(`[VidSrc - SRCRCP] Response from ${srcrcpUrl} appears to be an M3U8 playlist directly.`);
-            return parseMasterM3U8(responseText, srcrcpUrl);
-        }
-        
-        // Attempt 3: Look for sources = [...] or sources: [...] in script tags or in JSON-like structures
-        const $ = cheerio.load(responseText);
-        let sourcesFound = null;
-        $('script').each((i, script) => {
-            const scriptContent = $(script).html();
-            if (scriptContent) {
-                // Regex for various ways sources might be defined
-                const sourcesRegexes = [
-                    /sources\s*[:=]\s*(\[[^\]]*\{(?:\s*|.*?)file\s*:\s*['"]([^'"]+)['"](?:\s*|.*?)\}[^\]]*\])/si, // extracts the URL from sources: [{file: "URL"}]
-                    /playerInstance\.setup\s*\(\s*\{\s*sources\s*:\s*(\[[^\]]*\{(?:\s*|.*?)file\s*:\s*['"]([^'"]+)['"](?:\s*|.*?)\}[^\]]*\])/si, // for playerInstance.setup({sources: [{file: "URL"}]})
-                    /file\s*:\s*['"]([^'"]+\.m3u8[^'"]*)['"]/i, // Direct M3U8 link in a var or object e.g. file: "URL.m3u8"
-                    /src\s*:\s*['"]([^'"]+\.m3u8[^'"]*)['"]/i, // Direct M3U8 link e.g. src: "URL.m3u8"
-                    /loadSource\(['"]([^'"]+\.m3u8[^'"]*)['"]\)/i, // For .loadSource("URL.m3u8")
-                    /new\s+Player\([^)]*\{\s*src\s*:\s*['"]([^'"]+)['"]\s*\}\s*\)/i // For new Player({src: "URL"})
-                ];
-                for (const regex of sourcesRegexes) {
-                    const sourcesMatch = scriptContent.match(regex);
-                    // For regexes that capture a JSON array-like structure in group 1 and then the URL in group 2 (first two regexes)
-                    if (regex.source.includes('file\\s*:\\s*[\'\"]([\'\"]+)[\'\"]')) { // Heuristic to identify these complex regexes
-                        if (sourcesMatch && sourcesMatch[2]) { // URL is in group 2
-                            console.log(`[VidSrc - SRCRCP] Found M3U8 URL (script complex): ${sourcesMatch[2]}`);
-                            sourcesFound = [{ quality: 'default', url: sourcesMatch[2] }];
-                            return false; // break cheerio loop
-                        }
-                    } 
-                    // For simpler regexes where URL is in group 1
-                    else if (sourcesMatch && sourcesMatch[1]) {
-                        console.log(`[VidSrc - SRCRCP] Found M3U8 URL (script simple): ${sourcesMatch[1]}`);
-                        sourcesFound = [{ quality: 'default', url: sourcesMatch[1] }];
-                        return false; // break cheerio loop
-                    }
-                }
-                 // Fallback: Look for any absolute .m3u8 URL within the script tag
-                 if (!sourcesFound) {
-                    const m3u8GenericMatch = scriptContent.match(/['"](https?:\/\/[^'"\s]+\.m3u8[^'"\s]*)['"]/i);
-                    if (m3u8GenericMatch && m3u8GenericMatch[1]) {
-                        console.log(`[VidSrc - SRCRCP] Found M3U8 URL (script generic fallback): ${m3u8GenericMatch[1]}`);
-                        sourcesFound = [{ quality: 'default', url: m3u8GenericMatch[1] }];
-                        return false; // break cheerio loop
-                    }
-                }
-            }
-        });
-
-        if (sourcesFound && sourcesFound.length > 0) {
-            // Process the first valid M3U8 URL found, or return direct links
-            const m3u8Source = sourcesFound.find(s => s.url && s.url.includes('.m3u8'));
-            if (m3u8Source) {
-                 console.log(`[VidSrc - SRCRCP] First M3U8 source from script: ${m3u8Source.url}`);
-                 // Ensure URL is absolute
-                 const absoluteM3u8Url = m3u8Source.url.startsWith('http') ? m3u8Source.url : new URL(m3u8Source.url, srcrcpUrl).href;
-                 const m3u8FileFetch = await fetchWrapper(absoluteM3u8Url, {
-                    headers: { "Referer": srcrcpUrl, "Accept": "*/*" },
-                    timeout: 10000
-                 });
-                 if (!m3u8FileFetch.ok) {
-                     console.error(`[VidSrc - SRCRCP] Failed to fetch M3U8 from script source: ${absoluteM3u8Url}, status: ${m3u8FileFetch.status}`);
-                     return null;
-                 }
-                 const m3u8Content = await m3u8FileFetch.text();
-                 return parseMasterM3U8(m3u8Content, absoluteM3u8Url);
-            } else {
-                // Assuming direct links if no .m3u8 found in the sources array
-                console.log(`[VidSrc - SRCRCP] Assuming direct links from script sources:`, sourcesFound);
-                return sourcesFound.map(s => ({
-                    quality: s.quality || s.label || 'auto',
-                    url: s.url.startsWith('http') ? s.url : new URL(s.url, srcrcpUrl).href
-                }));
-            }
-        }
-
-        console.warn(`[VidSrc - SRCRCP] No stream extraction method succeeded for ${srcrcpUrl}`);
-        return null;
+    try {
+        return JSON.parse(text);
     } catch (error) {
-        console.error(`[VidSrc - SRCRCP] Error in SRCRCPhandler for ${srcrcpPath}:`, error);
-        return null;
+        throw new Error(`Invalid JSON from ${url}: ${error.message}`);
     }
 }
-async function rcpGrabber(html) {
-    const regex = /src:\s*'([^']*)'/;
-    const match = html.match(regex);
-    if (!match || !match[1])
-        return null;
-    return { metadata: { image: "" }, data: match[1] };
-}
-function getObject(id) {
-    const arr = id.split(':');
-    return { id: arr[0], season: arr[1], episode: arr[2] };
-}
-function getUrl(id, type) {
-    if (type === "movie") {
-        return `${SOURCE_URL}/movie/${id}`;
-    }
-    else {
-        const obj = getObject(id);
-        return `${SOURCE_URL}/tv/${obj.id}/${obj.season}-${obj.episode}`;
-    }
-}
-async function getStreamContent(id, type) {
-    const url = getUrl(id, type);
-    const embedRes = await fetchWrapper(url, { headers: { "Referer": SOURCE_URL } });
-    if (!embedRes.ok) {
-        console.error(`Failed to fetch embed page ${url}: ${embedRes.status}`);
-        return [];
-    }
-    const embedResp = await embedRes.text();
-    const { servers, title } = await serversLoad(embedResp);
-    const apiResponse = [];
 
-    // MODIFIED: Process servers in parallel
-    const serverPromises = servers.map(async (server) => {
-        if (!server.dataHash) return null; // Skip servers without dataHash
+function parseId(id, type) {
+    const parts = String(id || '').split(':');
+    const imdbId = parts[0];
+
+    if (!/^tt\d+$/.test(imdbId)) {
+        throw new Error(`Invalid IMDb ID: ${id}`);
+    }
+
+    if (type === 'series' || type === 'tv') {
+        const season = parseInt(parts[1], 10);
+        const episode = parseInt(parts[2], 10);
+        if (!Number.isFinite(season) || !Number.isFinite(episode)) {
+            throw new Error(`TV requests need season and episode: ${id}`);
+        }
+        return { imdbId, season, episode };
+    }
+
+    return { imdbId };
+}
+
+function buildEmbedUrl(id, type) {
+    const parsed = typeof id === 'string' ? parseId(id, type) : id;
+    if (type === 'series' || type === 'tv') {
+        return `${BASE_URL}/embed/tv/${parsed.imdbId}/${parsed.season}-${parsed.episode}`;
+    }
+    return `${BASE_URL}/embed/movie/${parsed.imdbId}`;
+}
+
+function appendQuery(url, name, value) {
+    const parsed = new URL(url);
+    parsed.searchParams.set(name, value);
+    return parsed.toString();
+}
+
+function extractBalancedJson(text, marker) {
+    const markerIndex = text.indexOf(marker);
+    if (markerIndex < 0) return null;
+
+    const start = text.indexOf('{', markerIndex + marker.length);
+    if (start < 0) return null;
+
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+
+    for (let index = start; index < text.length; index++) {
+        const char = text[index];
+
+        if (inString) {
+            if (escaped) escaped = false;
+            else if (char === '\\') escaped = true;
+            else if (char === '"') inString = false;
+            continue;
+        }
+
+        if (char === '"') {
+            inString = true;
+        } else if (char === '{') {
+            depth++;
+        } else if (char === '}') {
+            depth--;
+            if (depth === 0) return text.slice(start, index + 1);
+        }
+    }
+
+    return null;
+}
+
+function parseWindowConfig(html, marker) {
+    const $ = cheerio.load(html);
+    let config = null;
+
+    $('script').each((index, element) => {
+        if (config) return;
+        const content = $(element).html() || '';
+        if (!content.includes(marker)) return;
+
+        const raw = extractBalancedJson(content, marker);
+        if (!raw) return;
 
         try {
-            const rcpUrl = `${BASEDOM}/rcp/${server.dataHash}`;
-            const rcpRes = await fetchWrapper(rcpUrl, {
-                headers: { 'Sec-Fetch-Dest': 'iframe', "Referer": url }
-            });
-            if (!rcpRes.ok) {
-                console.warn(`RCP fetch failed for server ${server.name}: ${rcpRes.status}`);
-                return null; // Failed to fetch RCP
-            }
-            const rcpHtml = await rcpRes.text();
-            const rcpData = await rcpGrabber(rcpHtml);
-
-            if (!rcpData || !rcpData.data) {
-                console.warn(`Skipping server ${server.name} due to missing rcp data.`);
-                return null; // Missing RCP data
-            }
-
-            let streamDetails = null;
-            if (rcpData.data.startsWith("/prorcp/")) {
-                streamDetails = await PRORCPhandler(rcpData.data.replace("/prorcp/", ""));
-            } else if (rcpData.data.startsWith("/srcrcp/")) {
-                if (server.name === "Superembed" || server.name === "2Embed") {
-                    console.warn(`[VidSrc] Skipping SRCRCP for known problematic server: ${server.name}`);
-                    return null; 
-                }
-                streamDetails = await SRCRCPhandler(rcpData.data, rcpUrl); // Pass rcpUrl as referer
-            } else {
-                console.warn(`Unhandled rcp data type for server ${server.name}: ${rcpData.data.substring(0, 50)}`);
-                return null; // Unhandled type
-            }
-
-            if (streamDetails && streamDetails.length > 0) {
-                return {
-                    name: title,
-                    image: rcpData.metadata.image,
-                    mediaId: id,
-                    streams: streamDetails,
-                    referer: BASEDOM,
-                };
-            } else {
-                console.warn(`No stream details from handler for server ${server.name} (${rcpData.data})`);
-                return null; // No stream details found by the handler
-            }
-        } catch (e) {
-            console.error(`Error processing server ${server.name} (${server.dataHash}):`, e);
-            return null; // Error during server processing
+            config = JSON.parse(raw);
+        } catch (error) {
+            log(`Could not parse ${marker}: ${error.message}`);
         }
     });
 
-    const results = await Promise.all(serverPromises);
-    // Filter out null results (failed servers or no streams) and add valid results to apiResponse
-    results.forEach(result => {
-        if (result) {
-            apiResponse.push(result);
-        }
-    });
-    // END MODIFICATION
-
-    return apiResponse;
+    return config;
 }
-// --- Main execution logic (conditional) ---
+
+function buildStreamApiUrl(config, parsed) {
+    let url = config.api;
+
+    if (!url && config.streamBase) {
+        url = config.streamBase;
+        if (parsed.season != null && parsed.episode != null) {
+            url = appendQuery(appendQuery(url, 'season', parsed.season), 'episode', parsed.episode);
+        }
+    }
+
+    if (!url) {
+        throw new Error('Player config did not expose a stream API URL');
+    }
+
+    if (!/[?&]stream_urls(?:[=&]|$)/.test(url)) {
+        url = appendQuery(url, 'stream_urls', '1');
+    }
+
+    return url;
+}
+
+function parseTokenText(text) {
+    const trimmed = String(text || '').trim();
+    if (!trimmed) return '';
+
+    try {
+        const parsed = JSON.parse(trimmed);
+        if (typeof parsed === 'string') return parsed;
+        if (parsed && typeof parsed === 'object') {
+            return parsed.token || parsed.data || parsed.string || parsed.result || '';
+        }
+    } catch (_) {
+        // Plain-text token response.
+    }
+
+    return trimmed.replace(/^["']|["']$/g, '');
+}
+
+function formatQuality(height) {
+    const value = Number(height) || 0;
+    if (value >= 2000) return '2160p';
+    if (value >= 1000) return '1080p';
+    if (value >= 700) return '720p';
+    if (value >= 400) return '480p';
+    if (value >= 300) return '360p';
+    return 'Auto';
+}
+
+function parseMasterPlaylist(playlist, baseUrl) {
+    const lines = String(playlist || '').split(/\r?\n/);
+    const variants = [];
+
+    for (let index = 0; index < lines.length; index++) {
+        const line = lines[index].trim();
+        if (!line.startsWith('#EXT-X-STREAM-INF')) continue;
+
+        const resolution = line.match(/RESOLUTION=(\d+)x(\d+)/i);
+        const height = resolution ? parseInt(resolution[2], 10) : 0;
+
+        let next = index + 1;
+        while (next < lines.length) {
+            const candidate = lines[next].trim();
+            if (candidate && !candidate.startsWith('#')) break;
+            next++;
+        }
+
+        if (next >= lines.length) break;
+
+        try {
+            variants.push({
+                height,
+                quality: formatQuality(height),
+                url: new URL(lines[next].trim(), baseUrl).toString()
+            });
+        } catch (_) {
+            // Ignore malformed variant URIs.
+        }
+
+        index = next;
+    }
+
+    variants.sort((a, b) => b.height - a.height);
+    return variants;
+}
+
+function toBase64Bytes(value) {
+    return Buffer.from(String(value || ''), 'base64');
+}
+
+async function decryptStreamUrls(raw, vs) {
+    if (Array.isArray(raw)) return raw.filter(Boolean);
+    if (typeof raw !== 'string' || !raw) return [];
+
+    // Some responses already contain a plain JSON array.
+    if (raw.trim().startsWith('[')) {
+        try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed.filter(Boolean);
+        } catch (_) {
+            // Fall through to WASM decryption.
+        }
+    }
+
+    if (!vs) return [];
+
+    let wasmBytes;
+    if (vs.wasm_url) {
+        const response = await fetch(vs.wasm_url, {
+            headers: { 'User-Agent': USER_AGENT }
+        });
+        if (!response.ok) {
+            throw new Error(`Could not fetch stream decryptor: HTTP ${response.status}`);
+        }
+        wasmBytes = Buffer.from(await response.arrayBuffer());
+    } else if (vs.wasm) {
+        wasmBytes = toBase64Bytes(vs.wasm);
+    } else {
+        return [];
+    }
+
+    const { instance } = await WebAssembly.instantiate(wasmBytes, {});
+    const exports = instance.exports;
+    if (!exports.alloc || !exports.decrypt || !exports.memory) {
+        throw new Error('Stream decryptor has an unexpected shape');
+    }
+
+    const encrypted = toBase64Bytes(raw);
+    const pointer = exports.alloc(encrypted.length);
+    new Uint8Array(exports.memory.buffer, pointer, encrypted.length).set(encrypted);
+
+    const outputLength = exports.decrypt(pointer, encrypted.length);
+    if (!outputLength) return [];
+
+    // The WASM payload starts with a 12-byte nonce.
+    const output = new TextDecoder().decode(
+        new Uint8Array(exports.memory.buffer, pointer + 12, outputLength)
+    );
+
+    return output.split('\n').map(line => line.trim()).filter(Boolean);
+}
+
+function getProxyOrigin() {
+    if (global.getRequestOrigin) return global.getRequestOrigin();
+    return `http://localhost:${process.env.PORT || 7777}`;
+}
+
+async function getPlaylistToken(playlistUrl, apiToken, referer) {
+    const origin = new URL(playlistUrl).origin;
+    const tokenUrl = `${origin}/generate.php?api_token=${encodeURIComponent(apiToken)}`;
+    const tokenText = await fetchText(tokenUrl, { referer });
+    const token = parseTokenText(tokenText);
+
+    if (!token) {
+        throw new Error(`No segment token from ${origin}/generate.php`);
+    }
+
+    return token;
+}
+
+async function getStreamContent(id, type) {
+    const parsed = parseId(id, type);
+    const embedUrl = buildEmbedUrl(parsed, type);
+
+    log(`Fetching embed: ${embedUrl}`);
+    const embedHtml = await fetchText(embedUrl, { referer: `${BASE_URL}/` });
+    const $ = cheerio.load(embedHtml);
+    const dataApi = $('#player_iframe').attr('data-api');
+
+    if (!dataApi) {
+        throw new Error('VidSrc embed did not expose a data-api endpoint');
+    }
+
+    const sourceData = await fetchJson(new URL(dataApi, BASE_URL).href, { referer: embedUrl });
+    if (!sourceData || !sourceData.src) {
+        throw new Error('VidSrc did not return a player URL');
+    }
+
+    // The host page carries window.CFG, which points at the actual player.
+    const hostUrl = new URL(sourceData.src, BASE_URL).href;
+    const hostHtml = await fetchText(hostUrl, { referer: `${BASE_URL}/` });
+    const hostConfig = parseWindowConfig(hostHtml, 'window.CFG');
+    if (!hostConfig || !hostConfig.playerUrl) {
+        throw new Error('VidSrc host page did not expose a player URL');
+    }
+
+    const playerUrl = new URL(hostConfig.playerUrl, hostUrl).href;
+    const playerHtml = await fetchText(playerUrl, { referer: hostUrl });
+    const config = parseWindowConfig(playerHtml, 'window.CONFIG');
+
+    if (!config || !config.apiToken) {
+        throw new Error('VidSrc player did not expose an API token');
+    }
+
+    const streamApiUrl = appendQuery(
+        buildStreamApiUrl(config, parsed),
+        'api_token',
+        config.apiToken
+    );
+
+    const streamData = await fetchJson(streamApiUrl, {
+        referer: playerUrl,
+        headers: { Accept: 'application/json' }
+    });
+
+    if (!streamData || !streamData.data) {
+        throw new Error('VidSrc stream API returned no data');
+    }
+    if (streamData.status_code && String(streamData.status_code) !== '200') {
+        throw new Error(`VidSrc stream API status ${streamData.status_code}`);
+    }
+
+    const playlists = await decryptStreamUrls(streamData.data.stream_urls, streamData.vs);
+    if (!playlists.length) {
+        throw new Error('VidSrc returned an empty stream list');
+    }
+
+    const playerOrigin = new URL(playerUrl).origin;
+    const proxyOrigin = getProxyOrigin();
+    const results = [];
+
+    for (let index = 0; index < playlists.length; index++) {
+        const playlistUrl = playlists[index];
+
+        try {
+            const token = await getPlaylistToken(playlistUrl, config.apiToken, `${playerOrigin}/`);
+            const masterUrl = appendQuery(playlistUrl, 'token', token);
+            const masterText = await fetchText(masterUrl, { referer: `${playerOrigin}/` });
+            const variants = parseMasterPlaylist(masterText, masterUrl);
+
+            const streams = (variants.length > 0
+                ? variants
+                : [{ quality: 'Auto', url: playlistUrl }]
+            ).map((variant) => ({
+                quality: variant.quality,
+                url: hlsProxy.buildProxyUrl(
+                    proxyOrigin,
+                    'vidsrc',
+                    appendQuery(variant.url, 'token', token),
+                    'm3u8',
+                    { referer: `${playerOrigin}/` }
+                )
+            }));
+
+            if (streams.length > 0) {
+                const suffix = playlists.length > 1 ? ` (Server ${index + 1})` : '';
+                results.push({
+                    name: `${streamData.data.title || 'VidSrc'}${suffix}`,
+                    streams,
+                    referer: `${playerOrigin}/`
+                });
+            }
+        } catch (error) {
+            log(`Playlist ${index + 1} failed: ${error.message}`);
+        }
+    }
+
+    log(`Found ${results.reduce((total, result) => total + result.streams.length, 0)} streams`);
+    return results;
+}
+
 async function main() {
     const args = process.argv.slice(2);
     if (args.length < 2) {
-        console.error("Usage: node vidsrcextractor.js <id> <type>");
-        console.error("Example (movie): node vidsrcextractor.js tt0111161 movie");
-        console.error("Example (series): node vidsrcextractor.js tt0944947:1:1 series"); // Game of Thrones S1E1
+        console.error('Usage: node vidsrcextractor.js <id> <type>');
+        console.error('Example (movie): node vidsrcextractor.js tt0111161 movie');
+        console.error('Example (series): node vidsrcextractor.js tt0903747:1:1 series');
         process.exit(1);
     }
-    const id = args[0];
-    const type = args[1];
-    if (type !== "movie" && type !== "series") {
+
+    const [id, type] = args;
+    if (type !== 'movie' && type !== 'series') {
         console.error("Invalid type. Must be 'movie' or 'series'.");
         process.exit(1);
     }
-    // Basic validation for series ID format
-    if (type === "series" && id.split(':').length < 3) {
-        console.error("Invalid series ID format. Expected 'ttID:season:episode' (e.g., tt0944947:1:1).");
-        process.exit(1);
-    }
-    console.log(`Fetching streams for ID: ${id}, Type: ${type}`);
+
     try {
         const results = await getStreamContent(id, type);
-        if (results && results.length > 0) {
-            console.log("Extracted Data:");
-            console.log(JSON.stringify(results, null, 2));
-        }
-        else {
-            console.log("No streams found or an error occurred.");
-        }
-    }
-    catch (error) {
-        console.error("Error during extraction process:", error);
+        console.log(JSON.stringify(results, null, 2));
+    } catch (error) {
+        console.error('Error during extraction:', error.message);
+        process.exit(1);
     }
 }
 
-// Export the function for use in other modules
-module.exports = { getStreamContent };
+module.exports = {
+    getStreamContent,
+    _buildEmbedUrl: buildEmbedUrl,
+    _buildStreamApiUrl: buildStreamApiUrl,
+    _extractBalancedJson: extractBalancedJson,
+    _formatQuality: formatQuality,
+    _parseId: parseId,
+    _parseMasterPlaylist: parseMasterPlaylist,
+    _parseTokenText: parseTokenText,
+    _parseWindowConfig: parseWindowConfig
+};
 
-// Run main only if the script is executed directly
 if (require.main === module) {
     main().catch(error => {
-        console.error("Unhandled error in main execution:", error);
+        console.error('Unhandled error:', error);
         process.exit(1);
     });
 }

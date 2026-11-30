@@ -1,0 +1,40 @@
+[
+  {
+    "id": "shawshank",
+    "label": "The Shawshank Redemption (1994)",
+    "type": "movie",
+    "tmdbId": "278",
+    "imdbId": "tt0111161",
+    "title": "The Shawshank Redemption",
+    "year": 1994
+  },
+  {
+    "id": "dune-part-two",
+    "label": "Dune: Part Two (2024)",
+    "type": "movie",
+    "tmdbId": "693134",
+    "imdbId": "tt15239678",
+    "title": "Dune: Part Two",
+    "year": 2024
+  },
+  {
+    "id": "3-idiots",
+    "label": "3 Idiots (2009)",
+    "type": "movie",
+    "tmdbId": "20453",
+    "imdbId": "tt1187043",
+    "title": "3 Idiots",
+    "year": 2009
+  },
+  {
+    "id": "breaking-bad-s1e1",
+    "label": "Breaking Bad S01E01 (2008)",
+    "type": "tv",
+    "tmdbId": "1396",
+    "imdbId": "tt0903747",
+    "title": "Breaking Bad",
+    "year": 2008,
+    "season": 1,
+    "episode": 1
+  }
+]

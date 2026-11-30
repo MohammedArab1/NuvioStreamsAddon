@@ -1,3 +1,11 @@
+/**
+ * MP4Hydra provider.
+ *
+ * Upstream status (2026-11-30): the site is in maintenance mode ("Mp4Hydra -
+ * Back soon") and every route redirects to the homepage. The info2 API returns
+ * 302. Disabled by default until the site returns.
+ */
+
 const axios = require('axios');
 const FormData = require('form-data');
 

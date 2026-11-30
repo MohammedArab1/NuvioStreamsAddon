@@ -1,0 +1,117 @@
+# Provider Status & Diagnostics
+
+This file tracks provider health and the workflow used to revive them. It is a
+snapshot, not a guarantee: these sites rotate domains and change markup often.
+
+**Last baseline:** 2026-11-30  
+**Environment:** macOS, Node 24, no VPN/proxy, provider caches bypassed.
+
+**Future backlog:** see [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md) for the
+researched list of providers not yet in this repo, including priorities, auth
+requirements, and known caveats.
+
+## Quick start
+
+```bash
+# Check one provider directly (bypasses Stremio and addon filtering)
+npm run providers:check -- --provider vixsrc --type movie --id 278 \
+  --title "The Shawshank Redemption" --year 1994
+
+# Check a TV episode
+npm run providers:check -- --provider vixsrc --type tv --id 1396 \
+  --season 1 --episode 1 --title "Breaking Bad" --year 2008
+
+# Check every provider against one title
+npm run providers:check -- --provider all --type movie --id 278 \
+  --imdb tt0111161 --title "The Shawshank Redemption" --year 1994
+
+# Run the fixed test matrix
+npm run providers:matrix -- --providers all
+
+# Offline parser tests (no network)
+npm test
+```
+
+Useful flags:
+
+| Flag | Purpose |
+|---|---|
+| `--json` | Machine-readable report |
+| `--verbose` | Stream provider logs |
+| `--debug` | Include captured logs in JSON |
+| `--timeout <ms>` | Per-provider timeout (default 45s) |
+| `--ignore-env` | Run even when `ENABLE_*_PROVIDER=false` |
+| `--use-cache` | Respect provider caches (default: bypass) |
+
+The harness sets `DISABLE_CACHE=true` and `DEBUG=true` while a provider runs, so
+stale files and swallowed errors do not hide the real failure.
+
+## Signed HLS proxy
+
+Stremio applies `behaviorHints.proxyHeaders` to the first playlist request but
+not reliably to child playlists, keys, and segments. Some upstreams also use
+extension-less segment URLs, which libmpv/ffmpeg rejects for HLS.
+
+`utils/hlsProxy.js` solves both problems:
+
+- Provider stream URLs point at `/proxy/<preset>/file.m3u8?u=...&s=...`.
+- The proxy fetches upstream with the preset's `Origin`/`Referer` headers.
+- Every URI in the playlist is rewritten through the same proxy with a
+  player-friendly extension (`.m3u8`, `.ts`, `.vtt`, `.key`, `.mp4`).
+- VidZee's segments are MPEG-TS hidden inside a PNG container; the proxy strips
+  the PNG wrapper and serves `video/mp2t`, because Stremio's bundled ffmpeg
+  rejects `png_pipe` data in `.ts` segments.
+- URLs are signed with HMAC; set `HLS_PROXY_SECRET` in `.env` to keep signatures
+  valid across restarts, otherwise a random secret is generated at startup.
+
+Playback can be verified without Stremio:
+
+```bash
+ffprobe -v error -show_entries stream=codec_name,codec_type,width,height \
+  "http://localhost:7777/proxy/vidzee/file.m3u8?u=...&s=..."
+```
+
+## Baseline (2026-11-30)
+
+Tested with *The Shawshank Redemption* (TMDB 278). Vixsrc was additionally
+verified with *Breaking Bad* S01E01.
+
+| Provider | Status | Evidence / next step |
+|---|---|---|
+| **4KHDHub** | ✅ Working | 6 streams. Only provider returning results at baseline. |
+| **Vixsrc** | ✅ Working | Fixed. `/api/{movie,tv}` → embed → tokenized master playlist. Movie and series verified. |
+| **VidZee** | ✅ Working | Fixed. `core.vidzee.wtf/streams/{movie,tv}` with `e=0`; verified on 3 movies and 1 TV episode. Playback uses the signed HLS proxy because child playlists/segments need `Origin`/`Referer` and libmpv requires file extensions. |
+| **ShowBox** | ✅ Working | Fixed. Replaced the dead `febapi.nuvioapp.space` gateway with the official chain: `showbox.media` search → `/index/share_link` → FebBox file API. Discovery and public file listing are anonymous; quality links and playback require a valid FebBox `ui` cookie (`cookies.txt` or `FEBBOX_UI_COOKIE`). Verified Shawshank 4K/1080p and Breaking Bad S01E01 1080p/4K with ffprobe. |
+| **MovieBox** | ✅ Working | Fixed. Signed guest token + H5 playback. Verified Dune: Part Two (480p/360p) and Breaking Bad S01E01 (1080p/720p/480p/360p) with Stremio's ffprobe. Requires `MOVIEBOX_XFF` region header and `Referer: https://movieboxhd.net/` on CDN MP4s. Some movie resources on `bcdn` return 429 from this IP. |
+| **SoaperTV** | ⛔ Upstream dead | Service shut down. `soaper.cc`, `soaper.tv`, `soaper.live`, and `soapermovies.tv` are parked or for sale; no working official mirror found. Disabled by default. |
+| **MP4Hydra** | ⛔ Blocked | Site is in maintenance mode: every route redirects to a “Mp4Hydra – Back soon” page and `info2?v=8` returns 302. Disabled by default. |
+| **UHDMovies** | ⛔ Blocked | Search and content matching work, but download buttons use the `en.thenaukriadda.in` SID gate; driveseed instant links return `400 Invalid or expired link`. Disabled by default. |
+| **HDHub4u** | ✅ Working | Fixed. `/search/<query>` returns real results; relative links are resolved; dead Pixeldrain 404s are dropped. Verified Shawshank (1080/720/480) and Breaking Bad S01E01 (1080/720) with full-length streams. |
+| **MoviesMod** | ⛔ Blocked | Search works, but ModPro links route through the same `en.thenaukriadda.in` ad/SID gate; driveseed instant links return `400 Invalid or expired link` (confirmed in Chrome). Disabled by default. |
+| **TopMovies** | ⛔ Blocked | Search fixed via `/?s=`, but downloads now go through a Leechpro → `en.thenaukriadda.in` ad/SID gate; the final driveseed “Instant Download” URLs return `400 Invalid or expired link`. Disabled by default. |
+| **MoviesDrive** | ✅ Working | Fixed. WordPress REST search (`/wp-json/wp/v2/posts?search=`) replaces the JavaScript-only `?s=` page. Newer posts go through `mdrive.lol` → `hubcloud.mov`; the JavaScript-injected PixelDrain mirror is validated and used. Verified Dune (2021) in 4K/1080p/720p/480p and Breaking Bad S05E01 480p with ffprobe. Older posts that use the retired `hubcloud.ist/drive/search-recover.php` index are skipped because it now returns unrelated files. Requires `TMDB_API_KEY`. |
+| **VidSrc** | ✅ Working | Fixed. `vidsrc.sh` → `/vs_src.php` → stellar player → encrypted `data.vidsrc.sh` API. The stream list is ChaCha20-encrypted and decrypted through the API’s WASM module. HLS playback uses the signed `/proxy/vidsrc` route, which forwards the IP-bound token and the player-origin Referer to every child playlist and segment. Verified Shawshank 1080p, Dune 720p, and Breaking Bad S01E01 720p with ffprobe. `HLS_PROXY_SECRET` is set locally so proxy URLs survive restarts. |
+
+Important: several "dead domain" entries from earlier notes were not actually
+dead. The providers follow `phisher98/TVVVV/domains.json` and update themselves.
+The real failures were search/matching/extraction changes. Always run the harness
+before assuming a domain is the problem.
+
+## Recommended fix order
+
+All providers in the current queue are handled.
+
+Completed: **Vixsrc** (2026-11-30), **VidZee** (2026-11-30), **MovieBox** (2026-11-30), **HDHub4u** (2026-11-30), **MoviesDrive** (2026-11-30), **VidSrc** (2026-11-30), **ShowBox** (2026-11-30).
+
+Blocked / offline: **SoaperTV** (service shut down), **TopMovies**, **MoviesMod**, **UHDMovies** (expired ad/SID download chain), and **MP4Hydra** (maintenance mode). All are disabled by default.
+
+## Definition of done (per provider)
+
+- Reproduces with the harness before the fix, and passes after.
+- Verified with at least one movie and one TV episode when the provider supports both.
+- Verified against 2–3 titles, not just one.
+- Playback verified end-to-end with `ffprobe` or Stremio (not just stream-list output).
+- Raw response fixture saved under `test/fixtures/<provider>/` when parsing changed.
+- Offline parser test added and `npm test` passes.
+- Provider entry in `providers/registry.js` and this table updated.
+- No new 30-second hangs in the addon stream request.

@@ -1,759 +1,670 @@
 /**
- * MovieBox streaming provider integration for Stremio
+ * MovieBox streaming provider integration for Stremio.
+ *
+ * MovieBox now requires:
+ *   1. A signed guest bootstrap request to obtain an Authorization token.
+ *   2. The mobile search API to resolve a title to a subject + detail slug.
+ *   3. The H5 play endpoint for full-length streams (the mobile play-info
+ *      endpoint only returns a 23-second sample).
+ *
+ * The region gate is bypassed with the X-Forwarded-For header; override it with
+ * MOVIEBOX_XFF if needed. CDN MP4s require Referer: https://movieboxhd.net/.
  */
 
+const crypto = require('crypto');
 const CryptoJS = require('crypto-js');
 
-const BASE_URL = 'https://api.inmoviebox.com/wefeed-mobile-bff';
-const TMDB_API_KEY = "68e094699525b18a70bab2f86b1fa706";
+const TMDB_API_KEY = process.env.TMDB_API_KEY || '68e094699525b18a70bab2f86b1fa706';
+const PRIMARY_KEY = process.env.MOVIEBOX_PRIMARY_KEY || '76iRl07s0xSN9jqmEWAt79EBJZulIQIsV64FZr2O';
+const XFF = process.env.MOVIEBOX_XFF || '49.36.83.1';
 
-// Get PRIMARY_KEY from environment
-const PRIMARY_KEY = process.env.MOVIEBOX_PRIMARY_KEY;
+const MOBILE_BASE = (process.env.MOVIEBOX_API_BASE || 'https://api.aoneroom.com/wefeed-mobile-bff').replace(/\/+$/, '');
+const BOOTSTRAP_URL = process.env.MOVIEBOX_BOOTSTRAP_URL
+    || `${MOBILE_BASE}/tab/ranking-list?tabId=0&categoryType=4516404531735022304&page=1&perPage=1`;
+
+const H5_BASES = (process.env.MOVIEBOX_H5_BASE
+    || 'https://h5-api.aoneroom.com,https://moviebox.ph,https://netnaija.film,https://123moviesfree.club,https://movie-box.co,https://movieboxonline.net')
+    .split(',')
+    .map((value) => value.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+const CDN_REFERER = process.env.MOVIEBOX_CDN_REFERER || 'https://movieboxhd.net/';
+const MOBILE_UA = 'com.community.oneroom/50020126 (Linux; U; Android 14; en_IN; Pixel 6; Build/UD1A.230803.041; Cronet/145.0.7582.0)';
+const WEB_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+const REQUEST_TIMEOUT_MS = 20000;
+const DEVICE_ID = process.env.MOVIEBOX_DEVICE_ID || crypto.randomBytes(8).toString('hex');
+
+const CLIENT_INFO = JSON.stringify({
+    package_name: 'com.community.oneroom',
+    version_name: '4.0.02',
+    version_code: 50020126,
+    os: 'android',
+    os_version: '14',
+    device_id: DEVICE_ID,
+    install_store: 'official',
+    gaid: '',
+    brand: 'Google',
+    model: 'Pixel 6',
+    system_language: 'en',
+    net: 'NETWORK_WIFI',
+    region: 'IN',
+    timezone: 'Asia/Calcutta',
+    sp_code: '404'
+});
+
+let authToken = null;
+let authTokenExpiresAt = 0;
+let authPromise = null;
 
 function md5Hex(data) {
     return CryptoJS.MD5(data).toString(CryptoJS.enc.Hex);
 }
 
-function signRequest(keyB64, url, method = 'GET', body = '') {
-    const timestamp = Date.now();
+function decodeJwtExpiry(token) {
+    try {
+        const payload = token.split('.')[1];
+        if (!payload) return null;
+        const padded = payload.replace(/-/g, '+').replace(/_/g, '/')
+            .padEnd(Math.ceil(payload.length / 4) * 4, '=');
+        const json = Buffer.from(padded, 'base64').toString('utf8');
+        const data = JSON.parse(json);
+        return typeof data.exp === 'number' ? data.exp : null;
+    } catch (_) {
+        return null;
+    }
+}
 
-    const u = new URL(url);
-    const path = u.pathname || '';
+function signRequest(keyB64, url, method = 'GET', body = '', timestamp = Date.now()) {
+    const parsed = new URL(url);
+    const path = parsed.pathname || '/';
     const params = [];
-    u.searchParams.forEach((value, key) => {
+
+    parsed.searchParams.forEach((value, key) => {
         params.push([decodeURIComponent(key), decodeURIComponent(value)]);
     });
     params.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-    const qs = params.map(([k, v]) => `${k}=${v}`).join('&');
-    const canonicalUrl = qs ? `${path}?${qs}` : path;
+
+    const query = params.map(([key, value]) => `${key}=${value}`).join('&');
+    const canonicalUrl = query ? `${path}?${query}` : path;
 
     let bodyHash = '';
     let bodyLength = '';
+
     if (body) {
         const bodyUtf8 = CryptoJS.enc.Utf8.parse(body);
         bodyLength = String(bodyUtf8.sigBytes);
-        // The original script slices the body to 100KB before hashing.
-        // For simplicity, we hash the whole body, assuming it won't exceed the limit for typical requests.
         bodyHash = md5Hex(bodyUtf8);
     }
 
     const canonical = [
         method.toUpperCase(),
         'application/json',
-        'application/json; charset=utf-8',
+        'application/json',
         bodyLength,
         String(timestamp),
         bodyHash,
-        canonicalUrl,
+        canonicalUrl
     ].join('\n');
 
     const key = CryptoJS.enc.Base64.parse(keyB64);
-    const sig = CryptoJS.HmacMD5(canonical, key).toString(CryptoJS.enc.Base64);
+    const signature = CryptoJS.HmacMD5(canonical, key).toString(CryptoJS.enc.Base64);
 
-    const xTrSignature = `${timestamp}|2|${sig}`;
-    const rev = String(timestamp).split('').reverse().join('');
-    const xClientToken = `${timestamp},${md5Hex(rev)}`;
-
-    return { xTrSignature, xClientToken };
+    return {
+        xTrSignature: `${timestamp}|2|${signature}`,
+        xClientToken: `${timestamp},${md5Hex(String(timestamp).split('').reverse().join(''))}`
+    };
 }
 
-function makeApiRequest(url, method = 'GET', body = '') {
+function buildMobileHeaders(url, method = 'GET', body = '', token = null) {
     const { xTrSignature, xClientToken } = signRequest(PRIMARY_KEY, url, method, body);
     const headers = {
-        'User-Agent': 'com.community.mbox.in/50020042 (Linux; Android 16; sdk_gphone64_x86_64; Cronet/133.0.6876.3)',
+        'User-Agent': MOBILE_UA,
         'Accept': 'application/json',
-        'Content-Type': 'application/json; charset=utf-8',
-        'x-client-info': JSON.stringify({ package_name: 'com.community.mbox.in' }),
+        'Content-Type': 'application/json',
+        'Connection': 'keep-alive',
         'x-client-token': xClientToken,
         'x-tr-signature': xTrSignature,
+        'x-client-info': CLIENT_INFO,
         'x-client-status': '0',
+        'x-forwarded-for': XFF,
+        'x-real-ip': XFF
     };
 
-    const options = {
-        method: method.toUpperCase(),
-        headers: headers,
-    };
-
-    if (method.toUpperCase() === 'POST' && body) {
-        options.body = body;
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
     }
 
-    return fetch(url, options).then(function(res) {
-        if (!res.ok) {
-            console.error(`[MovieBox] API request failed: ${res.status}`);
+    return headers;
+}
+
+async function fetchWithTimeout(url, options = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+        const response = await fetch(url, { ...options, signal: controller.signal });
+        const text = await response.text();
+        let json = null;
+        try {
+            json = JSON.parse(text);
+        } catch (_) {
+            // Non-JSON responses are handled by callers.
         }
-        return res.json();
-    });
-}
-
-function search(keyword) {
-    const url = `${BASE_URL}/subject-api/search/v2`;
-    const body = JSON.stringify({ page: 1, perPage: 10, keyword });
-    return makeApiRequest(url, 'POST', body)
-        .then(function(res) {
-            const results = res.data?.results || [];
-            const subjects = [];
-            for (const result of results) {
-                subjects.push(...(result.subjects || []));
-            }
-            return subjects;
-        });
-}
-
-function getPlayInfo(subjectId, season, episode) {
-    let url;
-    if (season && episode) {
-        url = `${BASE_URL}/subject-api/play-info?subjectId=${subjectId}&se=${season}&ep=${episode}`;
-    } else {
-        url = `${BASE_URL}/subject-api/play-info?subjectId=${subjectId}`;
+        return { response, text, json };
+    } finally {
+        clearTimeout(timer);
     }
+}
 
-    return makeApiRequest(url).then(function(res) {
-        const data = res?.data || {};
-        let streams = data.streams || [];
-        if (!streams || streams.length === 0) {
-            streams = data.playInfo?.streams || [];
+function updateAuthTokenFromHeader(response) {
+    const xUser = response.headers.get('x-user');
+    if (!xUser) return;
+
+    try {
+        const data = JSON.parse(xUser);
+        if (data && data.token) {
+            authToken = data.token;
+            const expiry = decodeJwtExpiry(data.token);
+            authTokenExpiresAt = expiry ? expiry * 1000 : Date.now() + 3600000;
         }
-        for (const s of streams) {
-            s.audioTracks = Array.isArray(s.audioTracks) ? s.audioTracks : [];
-            if (Array.isArray(s.resolutions)) {
-                // keep as-is
-            } else if (typeof s.resolutions === 'string') {
-                s.resolutions = s.resolutions.split(',').map(function(v) {
-                    return v.trim();
-                }).filter(Boolean);
-            } else if (s.resolution) {
-                s.resolutions = Array.isArray(s.resolution) ? s.resolution : [s.resolution];
-            } else {
-                s.resolutions = [];
-            }
+    } catch (_) {
+        // Ignore malformed x-user headers.
+    }
+}
+
+function hasFreshToken() {
+    return Boolean(authToken) && Date.now() < authTokenExpiresAt - 300000;
+}
+
+async function bootstrapToken(force = false) {
+    if (!force && hasFreshToken()) return authToken;
+    if (authPromise) return authPromise;
+
+    authPromise = (async () => {
+        const headers = buildMobileHeaders(BOOTSTRAP_URL);
+        const { response, text, json } = await fetchWithTimeout(BOOTSTRAP_URL, { headers });
+
+        if (!response.ok) {
+            const message = json?.message || text.slice(0, 120);
+            throw new Error(`MovieBox bootstrap failed: HTTP ${response.status} ${message}`);
         }
-        return streams;
+
+        updateAuthTokenFromHeader(response);
+        if (!authToken) {
+            throw new Error('MovieBox bootstrap did not return an x-user token');
+        }
+
+        return authToken;
+    })().finally(() => {
+        authPromise = null;
     });
+
+    return authPromise;
 }
 
-function extractQualityFields(stream) {
-    const qualities = [];
-    const candidates = [
-        stream.quality,
-        stream.definition,
-        stream.label,
-        stream.videoQuality,
-        stream.profile,
-    ].filter(Boolean);
-    qualities.push(...candidates.map(String));
-    if (Array.isArray(stream.resolutions) && stream.resolutions.length) {
-        qualities.push(...stream.resolutions.map(v => String(v)));
-    }
-    const width = stream.width || (stream.video && stream.video.width);
-    const height = stream.height || (stream.video && stream.video.height);
-    if (width && height) {
-        qualities.push(`${width}x${height}`);
-    }
-    const seen = new Set();
-    return qualities.filter(q => {
-        if (seen.has(q)) return false;
-        seen.add(q);
-        return true;
+async function mobileRequest(path, options = {}) {
+    const method = options.method || 'GET';
+    const body = options.body ? JSON.stringify(options.body) : '';
+    const retry = options.retry !== false;
+    const token = await bootstrapToken();
+
+    const url = `${MOBILE_BASE}${path}`;
+    const { response, text, json } = await fetchWithTimeout(url, {
+        method,
+        headers: buildMobileHeaders(url, method, body, token),
+        body: method === 'POST' ? body : undefined
     });
-}
 
-function formatQuality(qualityString) {
-    if (!qualityString) return 'Unknown';
-    
-    // If it already contains 'p', return as is
-    if (qualityString.includes('p')) {
-        return qualityString;
-    }
-    
-    // If it's a number (like "1080", "720"), add 'p'
-    const numberMatch = qualityString.match(/^(\d{3,4})$/);
-    if (numberMatch) {
-        return `${numberMatch[1]}p`;
-    }
-    
-    // If it's a resolution like "1920x1080", extract height and add 'p'
-    const resolutionMatch = qualityString.match(/^\d+x(\d{3,4})$/);
-    if (resolutionMatch) {
-        return `${resolutionMatch[1]}p`;
-    }
-    
-    // Return as is for other formats
-    return qualityString;
-}
+    updateAuthTokenFromHeader(response);
 
-// Enhanced title matching for reliable movie/TV show identification
-function calculateSimilarity(targetTitle, candidateTitle) {
-    // Normalize both titles
-    const normalizedTarget = normalizeTitle(targetTitle);
-    const normalizedCandidate = normalizeTitle(candidateTitle);
-
-    // Exact match after normalization - highest confidence
-    if (normalizedTarget === normalizedCandidate) {
-        return 1.0;
+    if ((response.status === 401 || response.status === 441) && retry) {
+        await bootstrapToken(true);
+        return mobileRequest(path, { ...options, retry: false });
     }
 
-    // Calculate multiple similarity metrics
-    const wordSimilarity = calculateWordSimilarity(normalizedTarget, normalizedCandidate);
-    const substringSimilarity = calculateSubstringSimilarity(normalizedTarget, normalizedCandidate);
-    const levenshteinSimilarity = calculateLevenshteinSimilarity(normalizedTarget, normalizedCandidate);
+    if (!response.ok) {
+        throw new Error(`MovieBox API ${response.status}: ${json?.message || text.slice(0, 120)}`);
+    }
 
-    // Weighted combination of metrics
-    const combinedScore = (wordSimilarity * 0.5) + (substringSimilarity * 0.3) + (levenshteinSimilarity * 0.2);
+    if (json && typeof json.code !== 'undefined' && json.code !== 0) {
+        throw new Error(`MovieBox API ${json.code}: ${json.message || 'Unknown error'}`);
+    }
 
-    return combinedScore;
+    return json;
 }
 
 function normalizeTitle(title) {
-    if (!title) return '';
-
-    return title
-        // Convert to lowercase
+    return String(title || '')
         .toLowerCase()
-        // Remove common punctuation and special characters
-        .replace(/[.,!?;:()[\]{}"'-]/g, ' ')
-        // Normalize whitespace
+        .replace(/\[[^\]]*\]/g, ' ')
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/\b(19|20)\d{2}\b/g, ' ')
+        .replace(/[^a-z0-9]+/g, ' ')
         .replace(/\s+/g, ' ')
-        .trim()
-        // Handle common title prefixes
-        .replace(/^(the|a|an)\s+/, '')
-        // Remove common movie suffixes
-        .replace(/\s+(movie|film|show|series|part|chapter)\s+\d*$/i, '')
-        // Remove year patterns
-        .replace(/\s+\(\d{4}\)$/, '')
         .trim();
 }
 
-function calculateWordSimilarity(str1, str2) {
-    const words1 = str1.split(/\s+/).filter(word => word.length > 1);
-    const words2 = str2.split(/\s+/).filter(word => word.length > 1);
+function titleSimilarity(a, b) {
+    if (!a || !b) return 0;
+    if (a === b) return 1;
 
-    if (words1.length === 0 || words2.length === 0) return 0;
+    const wordsA = a.split(' ').filter(Boolean);
+    const wordsB = b.split(' ').filter(Boolean);
+    if (!wordsA.length || !wordsB.length) return 0;
 
-    let matches = 0;
-    const totalWords = Math.max(words1.length, words2.length);
-
-    for (const word1 of words1) {
-        // Check for exact word matches
-        if (words2.includes(word1)) {
-            matches += 1.0;
-            continue;
-        }
-
-        // Check for partial matches (one word contains another)
-        for (const word2 of words2) {
-            if (word1.includes(word2) || word2.includes(word1)) {
-                matches += 0.8;
-                break;
-            }
-        }
+    const setA = new Set(wordsA);
+    const setB = new Set(wordsB);
+    let intersection = 0;
+    for (const word of setA) {
+        if (setB.has(word)) intersection++;
     }
 
-    return matches / totalWords;
+    const containment = (a.includes(b) || b.includes(a))
+        ? Math.min(a.length, b.length) / Math.max(a.length, b.length)
+        : 0;
+
+    return Math.max(intersection / Math.max(setA.size, setB.size), containment * 0.9);
 }
 
-function calculateSubstringSimilarity(str1, str2) {
-    const longer = str1.length > str2.length ? str1 : str2;
-    const shorter = str1.length > str2.length ? str2 : str1;
-
-    if (longer.length === 0) return 1.0;
-
-    // Check if shorter string is a substring of longer string
-    if (longer.includes(shorter)) {
-        return shorter.length / longer.length;
-    }
-
-    return 0;
+function extractSlug(value) {
+    const text = String(value || '').trim();
+    if (!text) return '';
+    const withoutQuery = text.split('?')[0].replace(/\/+$/, '');
+    return withoutQuery.split('/').filter(Boolean).pop() || '';
 }
 
-function calculateLevenshteinSimilarity(str1, str2) {
-    const matrix = [];
-
-    for (let i = 0; i <= str2.length; i++) {
-        matrix[i] = [i];
-    }
-
-    for (let j = 0; j <= str1.length; j++) {
-        matrix[0][j] = j;
-    }
-
-    for (let i = 1; i <= str2.length; i++) {
-        for (let j = 1; j <= str1.length; j++) {
-            if (str2.charAt(i - 1) === str1.charAt(j - 1)) {
-                matrix[i][j] = matrix[i - 1][j - 1];
-            } else {
-                matrix[i][j] = Math.min(
-                    matrix[i - 1][j - 1] + 1, // substitution
-                    matrix[i][j - 1] + 1,     // insertion
-                    matrix[i - 1][j] + 1      // deletion
-                );
-            }
-        }
-    }
-
-    const distance = matrix[str2.length][str1.length];
-    const maxLength = Math.max(str1.length, str2.length);
-
-    return maxLength === 0 ? 1.0 : (maxLength - distance) / maxLength;
+function normalizeSubject(item) {
+    return {
+        subjectId: String(item.subjectId || item.id || ''),
+        subjectType: Number(item.subjectType || 0),
+        title: item.title || item.name || '',
+        language: item.language || '',
+        releaseDate: item.releaseDate || '',
+        hasResource: Boolean(item.hasResource),
+        detailSlug: extractSlug(item.detailUrl || item.detailPath || ''),
+        resourceDetectors: Array.isArray(item.resourceDetectors) ? item.resourceDetectors : [],
+        raw: item
+    };
 }
 
-// Enhanced filtering with multiple criteria
-function isRelevantMatch(targetTitle, candidateTitle, targetYear) {
-    const similarityScore = calculateSimilarity(targetTitle, candidateTitle);
+function subjectScore(subject, targetTitle, targetYear, expectedType) {
+    let score = titleSimilarity(targetTitle, normalizeTitle(subject.title));
 
-    // Very high confidence for exact matches or near-exact matches
-    if (similarityScore >= 0.9) {
-        return { isRelevant: true, confidence: 'high', score: similarityScore };
+    if (subject.subjectType !== expectedType) score -= 1;
+    if (subject.hasResource) score += 0.05;
+
+    const releaseYear = String(subject.releaseDate || '').slice(0, 4);
+    if (targetYear && releaseYear) {
+        if (releaseYear === String(targetYear)) score += 0.15;
+        else if (Math.abs(Number(releaseYear) - Number(targetYear)) > 1) score -= 0.1;
     }
 
-    // Medium confidence for good matches
-    if (similarityScore >= 0.7) {
-        return { isRelevant: true, confidence: 'medium', score: similarityScore };
-    }
+    return score;
+}
 
-    // Low confidence but still potentially relevant
-    if (similarityScore >= 0.5) {
-        // Additional checks for low-confidence matches
-        const normalizedTarget = normalizeTitle(targetTitle);
-        const normalizedCandidate = normalizeTitle(candidateTitle);
+async function searchSubjects(keyword) {
+    const json = await mobileRequest('/subject-api/search', {
+        method: 'POST',
+        body: { page: 1, perPage: 10, keyword }
+    });
 
-        // Check if both titles share key words
-        const keyWords = ['inception', 'avengers', 'batman', 'spider', 'marvel', 'dc'];
-        const hasSharedKeywords = keyWords.some(word =>
-            normalizedTarget.includes(word) && normalizedCandidate.includes(word)
-        );
+    const data = json?.data || {};
+    let items = [];
 
-        if (hasSharedKeywords) {
-            return { isRelevant: true, confidence: 'low', score: similarityScore };
+    if (Array.isArray(data.items)) {
+        items = data.items;
+    } else if (Array.isArray(data.list)) {
+        items = data.list;
+    } else if (Array.isArray(data.results)) {
+        for (const result of data.results) {
+            if (Array.isArray(result.subjects)) items.push(...result.subjects);
+            else if (result.subject) items.push(result.subject);
         }
     }
 
-    return { isRelevant: false, confidence: 'none', score: similarityScore };
+    return items.map(normalizeSubject).filter((subject) => subject.subjectId && subject.title);
 }
 
-function parseQualityForSort(qualityString) {
-    if (!qualityString) return 0;
-    const match = qualityString.match(/(\d{3,4})p/i);
-    return match ? parseInt(match[1], 10) : 0;
+async function getTmdbInfo(tmdbId, mediaType) {
+    const type = mediaType === 'tv' ? 'tv' : 'movie';
+    const url = `https://api.themoviedb.org/3/${type}/${encodeURIComponent(tmdbId)}?api_key=${TMDB_API_KEY}`;
+    const { response, json } = await fetchWithTimeout(url);
+
+    if (!response.ok || !json) {
+        throw new Error(`TMDB request failed: HTTP ${response.status}`);
+    }
+
+    const title = mediaType === 'tv' ? json.name : json.title;
+    const year = mediaType === 'tv'
+        ? String(json.first_air_date || '').slice(0, 4)
+        : String(json.release_date || '').slice(0, 4);
+
+    if (!title) throw new Error('TMDB response did not contain a title');
+    return { title, year, json };
 }
 
-// Main function to get streams - adapted for Nuvio provider format
-function getMovieBoxStreams(tmdbId, mediaType = 'movie', seasonNum = null, episodeNum = null) {
-    console.log(`[MovieBox] Fetching streams for TMDB ID: ${tmdbId}, Type: ${mediaType}`);
-    const tmdbUrl = `https://api.themoviedb.org/3/${mediaType === 'tv' ? 'tv' : 'movie'}/${tmdbId}?api_key=${TMDB_API_KEY}`;
+function buildH5PlayUrl(base, subject, mediaType, seasonNum, episodeNum) {
+    const se = mediaType === 'tv' ? (seasonNum || 1) : 0;
+    const ep = mediaType === 'tv' ? (episodeNum || 1) : 0;
+    const slug = subject.detailSlug;
 
-    return fetch(tmdbUrl)
-        .then(function(res) {
-            if (!res.ok) {
-                throw new Error(`TMDB API request failed: ${res.status}`);
-            }
-            return res.json();
-        })
-        .then(function(tmdbData) {
-            const title = mediaType === 'tv' ? tmdbData.name : tmdbData.title;
-            const year = mediaType === 'tv'
-                ? (tmdbData.first_air_date || '').substring(0, 4)
-                : (tmdbData.release_date || '').substring(0, 4);
+    return `${base}/wefeed-h5api-bff/subject/play` +
+        `?subjectId=${encodeURIComponent(subject.subjectId)}` +
+        `&se=${se}&ep=${ep}` +
+        `&detailPath=${encodeURIComponent(slug)}` +
+        '&streamSignType=1&supportCodecs%5Bhevc%5D=1&supportCodecs%5Bh264%5D=1';
+}
 
-            if (!title) {
-                throw new Error('Could not extract title from TMDB response');
-            }
-            console.log(`[MovieBox] Searching for: "${title}" (${year})`);
-            return search(title).then(function(results) {
-                return { results: results, title: title, year: year, mediaType: mediaType, seasonNum: seasonNum, episodeNum: episodeNum };
-            });
-        })
-        .then(function(data) {
-            const { results, title, mediaType, seasonNum, episodeNum } = data;
+function buildH5Headers(base, subject, token, mediaType) {
+    const slug = subject.detailSlug;
+    // The H5 player uses the /movies/ detail path for both movies and series.
+    const referer = `${base}/movies/${slug}?id=${subject.subjectId}` +
+        '&type=/movie/detail&detailSe=&detailEp=&lang=en';
 
-            if (!results || results.length === 0) {
-                console.log('[MovieBox] No search results found');
-                return [];
-            }
+    return {
+        'User-Agent': WEB_UA,
+        'Referer': referer,
+        'Accept': 'application/json',
+        'x-client-info': '{"timezone":"Asia/Calcutta"}',
+        'x-request-lang': 'en',
+        'x-vip-restrict': '0',
+        'x-no-high-risk-restrict': '0',
+        'x-source': 'moviebox',
+        'Authorization': `Bearer ${token}`,
+        'x-forwarded-for': XFF,
+        'x-real-ip': XFF
+    };
+}
 
-            // Enhanced filtering with confidence levels
-            const filteredResults = results.map(function(result) {
-                const matchInfo = isRelevantMatch(title, result.title);
-                return {
-                    ...result,
-                    matchConfidence: matchInfo.confidence,
-                    matchScore: matchInfo.score,
-                    isRelevant: matchInfo.isRelevant
-                };
-            });
+async function getH5Play(subject, mediaType, seasonNum, episodeNum) {
+    if (!subject.detailSlug) {
+        throw new Error('MovieBox subject does not contain a detail slug');
+    }
 
-            const relevantResults = filteredResults.filter(function(result) {
-                return result.isRelevant;
-            });
+    const token = await bootstrapToken();
+    const errors = [];
 
-            console.log(`[MovieBox] Found ${relevantResults.length} relevant results out of ${results.length} total`);
+    for (const base of H5_BASES) {
+        const playUrl = buildH5PlayUrl(base, subject, mediaType, seasonNum, episodeNum);
 
-            // Log confidence levels for debugging
-            const confidenceGroups = {};
-            relevantResults.forEach(function(result) {
-                const confidence = result.matchConfidence;
-                if (!confidenceGroups[confidence]) {
-                    confidenceGroups[confidence] = [];
-                }
-                confidenceGroups[confidence].push(result.title);
+        try {
+            const { response, text, json } = await fetchWithTimeout(playUrl, {
+                headers: buildH5Headers(base, subject, token, mediaType)
             });
 
-            Object.keys(confidenceGroups).forEach(function(confidence) {
-                console.log(`[MovieBox] ${confidence} confidence: ${confidenceGroups[confidence].length} results`);
-            });
+            updateAuthTokenFromHeader(response);
 
-            if (relevantResults.length === 0) {
-                console.log('[MovieBox] No relevant results found after enhanced filtering');
-                return [];
+            if (!response.ok) {
+                errors.push(`${base}: HTTP ${response.status}`);
+                continue;
             }
 
-            // Sort by confidence and score for better processing order
-            relevantResults.sort(function(a, b) {
-                const confidenceOrder = { 'high': 3, 'medium': 2, 'low': 1 };
-                const aConfidence = confidenceOrder[a.matchConfidence] || 0;
-                const bConfidence = confidenceOrder[b.matchConfidence] || 0;
-
-                if (aConfidence !== bConfidence) {
-                    return bConfidence - aConfidence; // Higher confidence first
-                }
-                return b.matchScore - a.matchScore; // Higher score first
-            });
-
-            // Process all relevant results (different languages/versions)
-            const promises = relevantResults.map(function(result, index) {
-                console.log(`[MovieBox] Processing result ${index + 1}/${relevantResults.length}: ${result.title} (${result.matchConfidence} confidence, score: ${result.matchScore.toFixed(3)})`);
-
-                if (mediaType === 'tv') {
-                    if (!seasonNum || !episodeNum) {
-                        console.error('[MovieBox] TV show requires season and episode number.');
-                        return [];
-                    }
-                    return getPlayInfo(result.subjectId, seasonNum, episodeNum)
-                        .then(function(streams) {
-                            return { subject: result, streams: streams };
-                        })
-                        .catch(function(error) {
-                            console.error(`[MovieBox] Error processing TV result ${result.title}: ${error.message}`);
-                            return { subject: result, streams: [] };
-                        });
-                } else {
-                    return getPlayInfo(result.subjectId)
-                        .then(function(streams) {
-                            return { subject: result, streams: streams };
-                        })
-                        .catch(function(error) {
-                            console.error(`[MovieBox] Error processing movie result ${result.title}: ${error.message}`);
-                            return { subject: result, streams: [] };
-                        });
-                }
-            });
-
-            return Promise.all(promises);
-        })
-        .then(function(subjectsWithStreams) {
-            if (!subjectsWithStreams || subjectsWithStreams.length === 0) {
-                console.log('[MovieBox] No streams found for any results.');
-                return [];
+            if (!json || json.code !== 0) {
+                errors.push(`${base}: ${json?.message || text.slice(0, 80)}`);
+                continue;
             }
 
-            const allStreams = [];
+            const data = json.data || {};
+            const hasStreams = Array.isArray(data.streams) && data.streams.length > 0;
+            const hasDash = Array.isArray(data.dash) && data.dash.length > 0;
+            const hasHls = Array.isArray(data.hls) && data.hls.length > 0;
 
-            // Process each subject and its streams
-            subjectsWithStreams.forEach(function(subjectData) {
-                const { subject, streams } = subjectData;
+            if (hasStreams || hasDash || hasHls) {
+                console.log(`[MovieBox] Playback resolved via ${base}`);
+                return data;
+            }
 
-                if (!streams || streams.length === 0) {
-                    console.log(`[MovieBox] No streams found for subject: ${subject.title}`);
-                    return;
-                }
+            errors.push(`${base}: no streams`);
+        } catch (error) {
+            errors.push(`${base}: ${error.message}`);
+        }
+    }
 
-                console.log(`[MovieBox] Processing ${streams.length} streams for: ${subject.title}`);
+    throw new Error(`MovieBox H5 playback failed (${errors.join('; ')})`);
+}
 
-                // Process each stream for this subject
-                streams.forEach(function(s) {
-                    const qualities = extractQualityFields(s);
-                    const rawQuality = qualities.find(function(q) { return q.includes('p') || q.includes('x'); }) || qualities[0] || 'Unknown';
-                    const quality = formatQuality(rawQuality);
-                    const audioTracks = s.audioTracks || [];
+function formatQuality(value) {
+    const text = String(value || '').trim();
+    const match = text.match(/(\d{3,4})/);
+    return match ? `${match[1]}p` : (text || 'Unknown');
+}
 
-                    // Extract language information from subject title, audio tracks, and format
-                    let languageInfo = '';
-                    const subjectTitle = subject.title || '';
-                    const streamFormat = s.format || '';
-                    
-                    // Check audio tracks first (most reliable source)
-                    if (audioTracks.length > 0) {
-                        const audioTrackString = audioTracks.join(' ').toLowerCase();
-                        
-                        // Common audio track language patterns
-                        const audioLanguagePatterns = [
-                            { pattern: /hindi/i, name: 'Hindi' },
-                            { pattern: /english/i, name: 'English' },
-                            { pattern: /tamil/i, name: 'Tamil' },
-                            { pattern: /telugu/i, name: 'Telugu' },
-                            { pattern: /malayalam/i, name: 'Malayalam' },
-                            { pattern: /kannada/i, name: 'Kannada' },
-                            { pattern: /bengali/i, name: 'Bengali' },
-                            { pattern: /punjabi/i, name: 'Punjabi' },
-                            { pattern: /gujarati/i, name: 'Gujarati' },
-                            { pattern: /marathi/i, name: 'Marathi' },
-                            { pattern: /odia/i, name: 'Odia' },
-                            { pattern: /assamese/i, name: 'Assamese' },
-                            { pattern: /bhojpuri/i, name: 'Bhojpuri' },
-                            { pattern: /urdu/i, name: 'Urdu' },
-                            { pattern: /nepali/i, name: 'Nepali' },
-                            { pattern: /spanish/i, name: 'Spanish' },
-                            { pattern: /french/i, name: 'French' },
-                            { pattern: /german/i, name: 'German' },
-                            { pattern: /japanese/i, name: 'Japanese' },
-                            { pattern: /korean/i, name: 'Korean' },
-                            { pattern: /chinese/i, name: 'Chinese' },
-                            { pattern: /arabic/i, name: 'Arabic' },
-                            { pattern: /portuguese/i, name: 'Portuguese' },
-                            { pattern: /russian/i, name: 'Russian' },
-                            { pattern: /italian/i, name: 'Italian' },
-                            { pattern: /dutch/i, name: 'Dutch' },
-                            { pattern: /thai/i, name: 'Thai' },
-                            { pattern: /vietnamese/i, name: 'Vietnamese' },
-                            { pattern: /indonesian/i, name: 'Indonesian' },
-                            { pattern: /malay/i, name: 'Malay' },
-                            { pattern: /filipino/i, name: 'Filipino' },
-                            { pattern: /turkish/i, name: 'Turkish' },
-                            { pattern: /polish/i, name: 'Polish' },
-                            { pattern: /swedish/i, name: 'Swedish' },
-                            { pattern: /norwegian/i, name: 'Norwegian' },
-                            { pattern: /danish/i, name: 'Danish' },
-                            { pattern: /finnish/i, name: 'Finnish' },
-                            { pattern: /greek/i, name: 'Greek' },
-                            { pattern: /hebrew/i, name: 'Hebrew' },
-                            { pattern: /persian/i, name: 'Persian' }
-                        ];
-                        
-                        for (const audioPattern of audioLanguagePatterns) {
-                            if (audioPattern.pattern.test(audioTrackString)) {
-                                languageInfo = audioPattern.name;
-                                console.log(`[MovieBox] Found language in audio tracks: ${languageInfo}`);
-                                break;
-                            }
-                        }
-                    }
-                    
-                    // If no language found in audio tracks, check stream format
-                    if (!languageInfo && streamFormat) {
-                        const formatString = streamFormat.toLowerCase();
-                        
-                        const formatLanguagePatterns = [
-                            { pattern: /hindi/i, name: 'Hindi' },
-                            { pattern: /english/i, name: 'English' },
-                            { pattern: /tamil/i, name: 'Tamil' },
-                            { pattern: /telugu/i, name: 'Telugu' },
-                            { pattern: /malayalam/i, name: 'Malayalam' },
-                            { pattern: /kannada/i, name: 'Kannada' },
-                            { pattern: /bengali/i, name: 'Bengali' },
-                            { pattern: /punjabi/i, name: 'Punjabi' },
-                            { pattern: /gujarati/i, name: 'Gujarati' },
-                            { pattern: /marathi/i, name: 'Marathi' },
-                            { pattern: /odia/i, name: 'Odia' },
-                            { pattern: /assamese/i, name: 'Assamese' },
-                            { pattern: /bhojpuri/i, name: 'Bhojpuri' },
-                            { pattern: /urdu/i, name: 'Urdu' },
-                            { pattern: /nepali/i, name: 'Nepali' },
-                            { pattern: /spanish/i, name: 'Spanish' },
-                            { pattern: /french/i, name: 'French' },
-                            { pattern: /german/i, name: 'German' },
-                            { pattern: /japanese/i, name: 'Japanese' },
-                            { pattern: /korean/i, name: 'Korean' },
-                            { pattern: /chinese/i, name: 'Chinese' },
-                            { pattern: /arabic/i, name: 'Arabic' },
-                            { pattern: /portuguese/i, name: 'Portuguese' },
-                            { pattern: /russian/i, name: 'Russian' },
-                            { pattern: /italian/i, name: 'Italian' },
-                            { pattern: /dutch/i, name: 'Dutch' },
-                            { pattern: /thai/i, name: 'Thai' },
-                            { pattern: /vietnamese/i, name: 'Vietnamese' },
-                            { pattern: /indonesian/i, name: 'Indonesian' },
-                            { pattern: /malay/i, name: 'Malay' },
-                            { pattern: /filipino/i, name: 'Filipino' },
-                            { pattern: /turkish/i, name: 'Turkish' },
-                            { pattern: /polish/i, name: 'Polish' },
-                            { pattern: /swedish/i, name: 'Swedish' },
-                            { pattern: /norwegian/i, name: 'Norwegian' },
-                            { pattern: /danish/i, name: 'Danish' },
-                            { pattern: /finnish/i, name: 'Finnish' },
-                            { pattern: /greek/i, name: 'Greek' },
-                            { pattern: /hebrew/i, name: 'Hebrew' },
-                            { pattern: /persian/i, name: 'Persian' }
-                        ];
-                        
-                        for (const formatPattern of formatLanguagePatterns) {
-                            if (formatPattern.pattern.test(formatString)) {
-                                languageInfo = formatPattern.name;
-                                console.log(`[MovieBox] Found language in stream format: ${languageInfo}`);
-                                break;
-                            }
-                        }
-                    }
-                    
-                    // If still no language found, check subject title
-                    if (!languageInfo) {
-                        // Common language patterns in MovieBox titles - comprehensive list
-                    const languagePatterns = [
-                        // Indian Languages - Square brackets format [Language]
-                        { pattern: /\[([^\]]*hindi[^\]]*)\]/i, name: 'Hindi' },
-                        { pattern: /\[([^\]]*english[^\]]*)\]/i, name: 'English' },
-                        { pattern: /\[([^\]]*tamil[^\]]*)\]/i, name: 'Tamil' },
-                        { pattern: /\[([^\]]*telugu[^\]]*)\]/i, name: 'Telugu' },
-                        { pattern: /\[([^\]]*malayalam[^\]]*)\]/i, name: 'Malayalam' },
-                        { pattern: /\[([^\]]*kannada[^\]]*)\]/i, name: 'Kannada' },
-                        { pattern: /\[([^\]]*bengali[^\]]*)\]/i, name: 'Bengali' },
-                        { pattern: /\[([^\]]*punjabi[^\]]*)\]/i, name: 'Punjabi' },
-                        { pattern: /\[([^\]]*gujarati[^\]]*)\]/i, name: 'Gujarati' },
-                        { pattern: /\[([^\]]*marathi[^\]]*)\]/i, name: 'Marathi' },
-                        { pattern: /\[([^\]]*odia[^\]]*)\]/i, name: 'Odia' },
-                        { pattern: /\[([^\]]*assamese[^\]]*)\]/i, name: 'Assamese' },
-                        { pattern: /\[([^\]]*bhojpuri[^\]]*)\]/i, name: 'Bhojpuri' },
-                        { pattern: /\[([^\]]*urdu[^\]]*)\]/i, name: 'Urdu' },
-                        { pattern: /\[([^\]]*nepali[^\]]*)\]/i, name: 'Nepali' },
-                        
-                        // International Languages - Square brackets format [Language]
-                        { pattern: /\[([^\]]*spanish[^\]]*)\]/i, name: 'Spanish' },
-                        { pattern: /\[([^\]]*french[^\]]*)\]/i, name: 'French' },
-                        { pattern: /\[([^\]]*german[^\]]*)\]/i, name: 'German' },
-                        { pattern: /\[([^\]]*japanese[^\]]*)\]/i, name: 'Japanese' },
-                        { pattern: /\[([^\]]*korean[^\]]*)\]/i, name: 'Korean' },
-                        { pattern: /\[([^\]]*chinese[^\]]*)\]/i, name: 'Chinese' },
-                        { pattern: /\[([^\]]*arabic[^\]]*)\]/i, name: 'Arabic' },
-                        { pattern: /\[([^\]]*portuguese[^\]]*)\]/i, name: 'Portuguese' },
-                        { pattern: /\[([^\]]*russian[^\]]*)\]/i, name: 'Russian' },
-                        { pattern: /\[([^\]]*italian[^\]]*)\]/i, name: 'Italian' },
-                        { pattern: /\[([^\]]*dutch[^\]]*)\]/i, name: 'Dutch' },
-                        { pattern: /\[([^\]]*thai[^\]]*)\]/i, name: 'Thai' },
-                        { pattern: /\[([^\]]*vietnamese[^\]]*)\]/i, name: 'Vietnamese' },
-                        { pattern: /\[([^\]]*indonesian[^\]]*)\]/i, name: 'Indonesian' },
-                        { pattern: /\[([^\]]*malay[^\]]*)\]/i, name: 'Malay' },
-                        { pattern: /\[([^\]]*filipino[^\]]*)\]/i, name: 'Filipino' },
-                        { pattern: /\[([^\]]*turkish[^\]]*)\]/i, name: 'Turkish' },
-                        { pattern: /\[([^\]]*polish[^\]]*)\]/i, name: 'Polish' },
-                        { pattern: /\[([^\]]*swedish[^\]]*)\]/i, name: 'Swedish' },
-                        { pattern: /\[([^\]]*norwegian[^\]]*)\]/i, name: 'Norwegian' },
-                        { pattern: /\[([^\]]*danish[^\]]*)\]/i, name: 'Danish' },
-                        { pattern: /\[([^\]]*finnish[^\]]*)\]/i, name: 'Finnish' },
-                        { pattern: /\[([^\]]*greek[^\]]*)\]/i, name: 'Greek' },
-                        { pattern: /\[([^\]]*hebrew[^\]]*)\]/i, name: 'Hebrew' },
-                        { pattern: /\[([^\]]*persian[^\]]*)\]/i, name: 'Persian' },
-                        
-                        // Fallback patterns for parentheses format (Language) - in case some titles use this
-                        { pattern: /\(([^)]*hindi[^)]*)\)/i, name: 'Hindi' },
-                        { pattern: /\(([^)]*english[^)]*)\)/i, name: 'English' },
-                        { pattern: /\(([^)]*tamil[^)]*)\)/i, name: 'Tamil' },
-                        { pattern: /\(([^)]*telugu[^)]*)\)/i, name: 'Telugu' },
-                        { pattern: /\(([^)]*malayalam[^)]*)\)/i, name: 'Malayalam' },
-                        { pattern: /\(([^)]*kannada[^)]*)\)/i, name: 'Kannada' },
-                        { pattern: /\(([^)]*bengali[^)]*)\)/i, name: 'Bengali' },
-                        { pattern: /\(([^)]*punjabi[^)]*)\)/i, name: 'Punjabi' },
-                        { pattern: /\(([^)]*gujarati[^)]*)\)/i, name: 'Gujarati' },
-                        { pattern: /\(([^)]*marathi[^)]*)\)/i, name: 'Marathi' },
-                        { pattern: /\(([^)]*odia[^)]*)\)/i, name: 'Odia' },
-                        { pattern: /\(([^)]*assamese[^)]*)\)/i, name: 'Assamese' },
-                        { pattern: /\(([^)]*bhojpuri[^)]*)\)/i, name: 'Bhojpuri' },
-                        { pattern: /\(([^)]*urdu[^)]*)\)/i, name: 'Urdu' },
-                        { pattern: /\(([^)]*nepali[^)]*)\)/i, name: 'Nepali' },
-                        
-                        // Language codes (common abbreviations) - keep these as they are
-                        { pattern: /\b(hi|hin)\b/i, name: 'Hindi' },
-                        { pattern: /\b(en|eng)\b/i, name: 'English' },
-                        { pattern: /\b(ta|tam)\b/i, name: 'Tamil' },
-                        { pattern: /\b(te|tel)\b/i, name: 'Telugu' },
-                        { pattern: /\b(ml|mal)\b/i, name: 'Malayalam' },
-                        { pattern: /\b(kn|kan)\b/i, name: 'Kannada' },
-                        { pattern: /\b(bn|ben)\b/i, name: 'Bengali' },
-                        { pattern: /\b(pa|pan)\b/i, name: 'Punjabi' },
-                        { pattern: /\b(gu|guj)\b/i, name: 'Gujarati' },
-                        { pattern: /\b(mr|mar)\b/i, name: 'Marathi' },
-                        { pattern: /\b(or|ori)\b/i, name: 'Odia' },
-                        { pattern: /\b(as|asm)\b/i, name: 'Assamese' },
-                        { pattern: /\b(bho)\b/i, name: 'Bhojpuri' },
-                        { pattern: /\b(es|spa)\b/i, name: 'Spanish' },
-                        { pattern: /\b(fr|fre)\b/i, name: 'French' },
-                        { pattern: /\b(de|ger)\b/i, name: 'German' },
-                        { pattern: /\b(ja|jpn)\b/i, name: 'Japanese' },
-                        { pattern: /\b(ko|kor)\b/i, name: 'Korean' },
-                        { pattern: /\b(zh|chi)\b/i, name: 'Chinese' },
-                        { pattern: /\b(ar|ara)\b/i, name: 'Arabic' },
-                        { pattern: /\b(pt|por)\b/i, name: 'Portuguese' },
-                        { pattern: /\b(ru|rus)\b/i, name: 'Russian' },
-                        { pattern: /\b(it|ita)\b/i, name: 'Italian' },
-                        { pattern: /\b(nl|dut)\b/i, name: 'Dutch' },
-                        { pattern: /\b(th|tha)\b/i, name: 'Thai' },
-                        { pattern: /\b(vi|vie)\b/i, name: 'Vietnamese' },
-                        { pattern: /\b(id|ind)\b/i, name: 'Indonesian' },
-                        { pattern: /\b(ms|may)\b/i, name: 'Malay' },
-                        { pattern: /\b(tl|fil)\b/i, name: 'Filipino' },
-                        { pattern: /\b(tr|tur)\b/i, name: 'Turkish' },
-                        { pattern: /\b(pl|pol)\b/i, name: 'Polish' },
-                        { pattern: /\b(sv|swe)\b/i, name: 'Swedish' },
-                        { pattern: /\b(no|nor)\b/i, name: 'Norwegian' },
-                        { pattern: /\b(da|dan)\b/i, name: 'Danish' },
-                        { pattern: /\b(fi|fin)\b/i, name: 'Finnish' },
-                        { pattern: /\b(el|gre)\b/i, name: 'Greek' },
-                        { pattern: /\b(he|heb)\b/i, name: 'Hebrew' },
-                        { pattern: /\b(fa|per)\b/i, name: 'Persian' },
-                        { pattern: /\b(ur|urd)\b/i, name: 'Urdu' },
-                        { pattern: /\b(ne|nep)\b/i, name: 'Nepali' }
-                    ];
+function formatSize(bytes) {
+    const size = Number(bytes);
+    if (!Number.isFinite(size) || size <= 0) return '';
 
-                        // Try to find language information
-                        for (const langPattern of languagePatterns) {
-                            const match = subjectTitle.match(langPattern.pattern);
-                            if (match) {
-                                languageInfo = langPattern.name;
-                                break;
-                            }
-                        }
-                    }
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let value = size;
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+        value /= 1024;
+        unit++;
+    }
+    return `${value.toFixed(value >= 100 ? 0 : 1)} ${units[unit]}`;
+}
 
-                    // Create name field with language information
-                    let nameField = "MovieBox";
-                    if (languageInfo) {
-                        nameField = `MovieBox - ${quality} | ${languageInfo}`;
-                    } else {
-                        nameField = `MovieBox - ${quality}`;
-                    }
+function detectLanguage(subject) {
+    const bracket = String(subject.title || '').match(/\[([^\]]+)\]/);
+    if (bracket && bracket[1]) return bracket[1].trim();
 
-                    // Create descriptive title with subject name, quality, and audio information
-                    let streamTitle = `${subject.title} - ${s.format || 'Stream'} - ${quality}`;
-                    if (audioTracks.length > 0) {
-                        streamTitle += ` (${audioTracks.join(', ')})`;
-                    }
+    const language = String(subject.language || '').trim();
+    return language && language.toLowerCase() !== 'english' ? language : '';
+}
 
-                    allStreams.push({
-                        name: nameField,
-                        title: streamTitle,
-                        url: s.url,
-                        quality: quality,
-                        type: 'direct',
-                        headers: {
-                            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-                            'Referer': 'https://api.inmoviebox.com'
-                        }
-                    });
-                });
-            });
+function buildCdnProxyHeaders() {
+    return {
+        'Referer': CDN_REFERER,
+        'User-Agent': WEB_UA
+    };
+}
 
-            // Sort by quality (highest first)
-            allStreams.sort(function(a, b) {
-                const qualityA = parseQualityForSort(a.quality);
-                const qualityB = parseQualityForSort(b.quality);
-                return qualityB - qualityA;
-            });
+async function isStreamReachable(url) {
+    if (process.env.DISABLE_URL_VALIDATION === 'true') return true;
 
-            console.log(`[MovieBox] Total streams found across all language variants: ${allStreams.length}`);
-            return allStreams;
-        })
-        .catch(function(error) {
-            console.error(`[MovieBox] Error in getMovieBoxStreams: ${error.message}`);
-            return []; // Return empty array on error as per Nuvio scraper guidelines
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+
+    try {
+        const response = await fetch(url, {
+            headers: {
+                'User-Agent': WEB_UA,
+                'Referer': CDN_REFERER,
+                'Range': 'bytes=0-1'
+            },
+            signal: controller.signal
         });
+
+        if (response.body) {
+            try {
+                await response.body.cancel();
+            } catch (_) {
+                // Ignore cancel errors.
+            }
+        }
+
+        if (response.status === 200 || response.status === 206) {
+            return true;
+        }
+
+        let host = '';
+        try {
+            host = new URL(url).host;
+        } catch (_) {
+            // Ignore malformed URL.
+        }
+        console.log(`[MovieBox] CDN rejected ${host || 'stream'}: HTTP ${response.status}`);
+        return false;
+    } catch (error) {
+        console.log(`[MovieBox] CDN check failed: ${error.message}`);
+        return false;
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
-module.exports = { getMovieBoxStreams };
+async function filterPlayableStreams(streams) {
+    if (streams.length === 0) return streams;
+
+    const checks = await Promise.all(
+        streams.map(async (stream) => ((await isStreamReachable(stream.url)) ? stream : null))
+    );
+
+    return checks.filter(Boolean);
+}
+
+function mapPlaybackStreams(data, subject) {
+    const language = detectLanguage(subject);
+    const streams = [];
+    const seen = new Set();
+
+    for (const item of (data.streams || [])) {
+        if (!item || !item.url || item.vipLocked === true) continue;
+
+        const quality = formatQuality(item.resolutions);
+        const size = formatSize(item.size);
+        const urlKey = `${item.url}|${quality}`;
+        if (seen.has(urlKey)) continue;
+        seen.add(urlKey);
+
+        const codec = item.codecName ? String(item.codecName).toUpperCase() : '';
+        const titleParts = [subject.title, quality];
+        if (size) titleParts.push(size);
+        if (codec) titleParts.push(codec);
+
+        const nameParts = ['MovieBox', quality];
+        if (language) nameParts.push(language);
+
+        streams.push({
+            name: nameParts.join(' - '),
+            title: titleParts.join(' • '),
+            url: item.url,
+            quality,
+            provider: 'MovieBox',
+            size: size || 'Unknown size',
+            behaviorHints: {
+                notWebReady: true,
+                proxyHeaders: {
+                    request: buildCdnProxyHeaders()
+                }
+            }
+        });
+    }
+
+    // Fallback for movies: full links embedded in the search result.
+    if (streams.length === 0 && subject.resourceDetectors.length > 0) {
+        for (const detector of subject.resourceDetectors) {
+            const resolutions = Array.isArray(detector.resolutionList) ? detector.resolutionList : [];
+            for (const resource of resolutions) {
+                const url = resource.resourceLink || resource.downloadUrl;
+                if (!url || !/^https?:\/\//i.test(url)) continue;
+
+                const quality = formatQuality(resource.resolution);
+                const size = formatSize(resource.size);
+                const urlKey = `${url}|${quality}`;
+                if (seen.has(urlKey)) continue;
+                seen.add(urlKey);
+
+                streams.push({
+                    name: `MovieBox - ${quality}${language ? ` - ${language}` : ''}`,
+                    title: `${subject.title} • ${quality}${size ? ` • ${size}` : ''}`,
+                    url,
+                    quality,
+                    provider: 'MovieBox',
+                    size: size || 'Unknown size',
+                    behaviorHints: {
+                        notWebReady: true,
+                        proxyHeaders: {
+                            request: buildCdnProxyHeaders()
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    streams.sort((a, b) => {
+        const qualityA = Number((a.quality || '').replace(/[^\d]/g, '')) || 0;
+        const qualityB = Number((b.quality || '').replace(/[^\d]/g, '')) || 0;
+        return qualityB - qualityA;
+    });
+
+    return streams;
+}
+
+async function getMovieBoxStreams(tmdbId, mediaType = 'movie', seasonNum = null, episodeNum = null) {
+    console.log(`[MovieBox] Fetching streams for TMDB ID: ${tmdbId}, Type: ${mediaType}`);
+
+    try {
+        if (mediaType === 'tv' && (seasonNum === null || episodeNum === null)) {
+            throw new Error('TV requests require season and episode numbers');
+        }
+
+        const tmdb = await getTmdbInfo(tmdbId, mediaType);
+        console.log(`[MovieBox] Searching for: "${tmdb.title}" (${tmdb.year})`);
+
+        const subjects = await searchSubjects(tmdb.title);
+        if (subjects.length === 0) {
+            console.log('[MovieBox] No search results found');
+            return [];
+        }
+
+        const expectedType = mediaType === 'tv' ? 2 : 1;
+        const normalizedTarget = normalizeTitle(tmdb.title);
+        const candidates = subjects
+            .map((subject) => ({
+                subject,
+                score: subjectScore(subject, normalizedTarget, tmdb.year, expectedType)
+            }))
+            .filter((entry) => entry.subject.subjectType === expectedType && entry.score >= 0.65)
+            .sort((a, b) => b.score - a.score);
+
+        if (candidates.length === 0) {
+            console.log('[MovieBox] No matching movie/series results');
+            return [];
+        }
+
+        // Try the best matches in order. Dubs can share a title but only some
+        // of them have playback resources, so never assume the first is usable.
+        for (const candidate of candidates.slice(0, 5)) {
+            const subject = candidate.subject;
+            console.log(
+                `[MovieBox] Trying: "${subject.title}" ` +
+                `(${subject.releaseDate || 'unknown'}, score ${candidate.score.toFixed(2)})`
+            );
+
+            let playback = null;
+            if (subject.detailSlug) {
+                try {
+                    playback = await getH5Play(subject, mediaType, seasonNum, episodeNum);
+                } catch (error) {
+                    console.log(`[MovieBox] H5 playback unavailable: ${error.message}`);
+                }
+            }
+
+            const streams = await filterPlayableStreams(
+                mapPlaybackStreams(playback || { streams: [] }, subject)
+            );
+            if (streams.length > 0) {
+                console.log(`[MovieBox] Found ${streams.length} playable streams for "${subject.title}"`);
+                return streams;
+            }
+        }
+
+        console.log('[MovieBox] No playable streams found');
+        return [];
+    } catch (error) {
+        console.error(`[MovieBox] Error in getMovieBoxStreams: ${error.message}`);
+        return [];
+    }
+}
+
+module.exports = {
+    getMovieBoxStreams,
+    _buildMobileHeaders: buildMobileHeaders,
+    _extractSlug: extractSlug,
+    _formatQuality: formatQuality,
+    _mapPlaybackStreams: mapPlaybackStreams,
+    _normalizeTitle: normalizeTitle,
+    _signRequest: signRequest,
+    _titleSimilarity: titleSimilarity
+};

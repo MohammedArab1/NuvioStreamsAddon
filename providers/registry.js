@@ -1,0 +1,243 @@
+/**
+ * Central provider registry.
+ *
+ * This is intentionally metadata-only: provider modules are loaded lazily by
+ * the diagnostic scripts so that simply reading the registry has no side
+ * effects (no dotenv, no network clients, no console output).
+ *
+ * `status` values:
+ *   working        - returns streams in the latest baseline
+ *   degraded       - reachable, but returns no streams or partial results
+ *   api-changed    - upstream is alive but the API/schema changed
+ *   parser-broken  - upstream is alive but HTML/playlist parsing is broken
+ *   dead-domain    - upstream domain no longer resolves
+ *   blocked        - TLS/Cloudflare/geo block from the test network
+ *   untested       - not yet evaluated
+ */
+
+const PROVIDERS = [
+    {
+        id: 'showbox',
+        name: 'ShowBox',
+        modulePath: './Showbox',
+        exportName: 'getStreamsFromTmdbId',
+        envFlag: null,
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['www.showbox.media', 'www.febbox.com', 'shegu.net'],
+        status: 'working',
+        notes: 'Fixed 2026-11-30: showbox.media search -> /index/share_link -> FebBox file API. Discovery and public file listing are anonymous; quality links and playback require a valid FebBox ui cookie (cookies.txt or FEBBOX_UI_COOKIE). Verified Shawshank 4K/1080p and Breaking Bad S01E01 1080p/4K with ffprobe.',
+        buildArgs: (ctx) => [
+            ctx.mediaType,
+            ctx.tmdbId,
+            ctx.seasonNum,
+            ctx.episodeNum,
+            ctx.region || null,
+            ctx.cookie || null,
+            null
+        ]
+    },
+    {
+        id: 'soapertv',
+        name: 'SoaperTV',
+        modulePath: './soapertv',
+        exportName: 'getSoaperTvStreams',
+        envFlag: 'ENABLE_SOAPERTV_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['soaper.cc', 'soaper.tv', 'soaper.live', 'soapermovies.tv'],
+        status: 'dead-domain',
+        notes: 'Upstream shut down: soaper.cc/soaper.tv/soaper.live/soapermovies.tv are parked or for sale; no working official mirror found.',
+        buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
+    },
+    {
+        id: 'vidsrc',
+        name: 'VidSrc',
+        modulePath: './vidsrcextractor',
+        exportName: 'getStreamContent',
+        envFlag: null,
+        input: 'imdb',
+        requiresTitle: false,
+        domains: ['vidsrc.sh', 'stellarconductornexus.com', 'data.vidsrc.sh'],
+        status: 'working',
+        notes: 'Fixed 2026-11-30: vidsrc.sh -> vs_src.php -> stellar player -> encrypted data.vidsrc.sh API. Decrypts the ChaCha20 WASM stream list and plays through the signed HLS proxy with token propagation and a player-origin Referer. Movie and TV verified.',
+        buildArgs: (ctx) => {
+            const id = ctx.mediaType === 'tv'
+                ? `${ctx.imdbId}:${ctx.seasonNum}:${ctx.episodeNum}`
+                : ctx.imdbId;
+            return [id, ctx.mediaType === 'movie' ? 'movie' : 'series'];
+        }
+    },
+    {
+        id: 'vidzee',
+        name: 'VidZee',
+        modulePath: './VidZee',
+        exportName: 'getVidZeeStreams',
+        envFlag: 'ENABLE_VIDZEE_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['core.vidzee.wtf', 'player.vidzee.wtf', 'vercetti.org'],
+        status: 'working',
+        notes: 'Fixed 2026-11-30: uses core.vidzee.wtf/streams with e=0 and plays through the signed HLS proxy (Origin/Referer, file extensions, PNG-wrapped TS unwrapping).',
+        buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
+    },
+    {
+        id: 'mp4hydra',
+        name: 'MP4Hydra',
+        modulePath: './MP4Hydra',
+        exportName: 'getMP4HydraStreams',
+        envFlag: 'ENABLE_MP4HYDRA_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['mp4hydra.org'],
+        status: 'blocked',
+        notes: 'Upstream shows "Mp4Hydra - Back soon" on every route; info2?v=8 returns 302. Not a parser issue.',
+        buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
+    },
+    {
+        id: 'uhdmovies',
+        name: 'UHDMovies',
+        modulePath: './uhdmovies',
+        exportName: 'getUHDMoviesStreams',
+        envFlag: 'ENABLE_UHDMOVIES_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['uhdmovies.ceo', 'en.thenaukriadda.in', 'driveseed.org'],
+        status: 'blocked',
+        notes: 'Search and content matching work; download buttons now route through a thenaukriadda SID gate. Driveseed instant links return 400 Invalid or expired link.',
+        buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
+    },
+    {
+        id: 'moviesmod',
+        name: 'MoviesMod',
+        modulePath: './moviesmod',
+        exportName: 'getMoviesModStreams',
+        envFlag: 'ENABLE_MOVIESMOD_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['moviesmod.free', 'links.modpro.blog', 'en.thenaukriadda.in', 'driveseed.org'],
+        status: 'blocked',
+        notes: 'Search works; ModPro links now route through a thenaukriadda ad/SID gate. Driveseed instant links return 400 Invalid or expired link.',
+        buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
+    },
+    {
+        id: 'topmovies',
+        name: 'TopMovies',
+        modulePath: './topmovies',
+        exportName: 'getTopMoviesStreams',
+        envFlag: 'ENABLE_TOPMOVIES_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['moviesleech.help', 'leechpro.blog', 'en.thenaukriadda.in', 'driveseed.org'],
+        status: 'blocked',
+        notes: 'Search fixed via /?s=; downloads now route through a thenaukriadda ad/SID gate and driveseed instant links return 400 Invalid or expired link.',
+        buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
+    },
+    {
+        id: 'moviesdrive',
+        name: 'MoviesDrive',
+        modulePath: './moviesdrive',
+        exportName: 'getMoviesDriveStreams',
+        envFlag: 'ENABLE_MOVIESDRIVE_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['new5.moviesdrive.cyou', 'mdrive.lol', 'hubcloud.mov', 'pixeldrain.dev'],
+        status: 'working',
+        notes: 'Fixed 2026-11-30: uses the WordPress REST search, follows mdrive.lol archives to HubCloud, and returns validated PixelDrain mirrors. Older posts using the retired HubCloud search-recover index are skipped because it returns unrelated files. Requires TMDB_API_KEY.',
+        buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
+    },
+    {
+        id: '4khdhub',
+        name: '4KHDHub',
+        modulePath: './4khdhub',
+        exportName: 'get4KHDHubStreams',
+        envFlag: 'ENABLE_4KHDHUB_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['4khdhub.fans'],
+        status: 'working',
+        notes: 'Returns streams in baseline.',
+        buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
+    },
+    {
+        id: 'hdhub4u',
+        name: 'HDHub4u',
+        modulePath: './hdhub4u',
+        exportName: 'getHDHub4uStreams',
+        envFlag: 'ENABLE_HDHUB4U_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: true,
+        domains: ['new17.hdhub4u.cl', 'video-downloads.googleusercontent.com'],
+        status: 'working',
+        notes: 'Fixed 2026-11-30: uses /search/<query>, resolves relative result URLs, and drops dead Pixeldrain links. Verified movie + TV.',
+        buildArgs: (ctx) => [
+            ctx.tmdbId,
+            ctx.mediaType,
+            ctx.title || null,
+            ctx.year || null,
+            ctx.seasonNum,
+            ctx.episodeNum
+        ]
+    },
+    {
+        id: 'vixsrc',
+        name: 'Vixsrc',
+        modulePath: './vixsrc',
+        exportName: 'getVixsrcStreams',
+        envFlag: 'ENABLE_VIXSRC_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['vixsrc.to'],
+        status: 'working',
+        notes: 'Fixed 2026-11-30: uses /api/{movie,tv} -> embed page -> tokenized master playlist.',
+        buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
+    },
+    {
+        id: 'moviebox',
+        name: 'MovieBox',
+        modulePath: './moviebox',
+        exportName: 'getMovieBoxStreams',
+        envFlag: 'ENABLE_MOVIEBOX_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['api.aoneroom.com', 'h5-api.aoneroom.com', 'bcdnxw.hakunaymatata.com'],
+        status: 'working',
+        notes: 'Fixed 2026-11-30: signed guest token + H5 playback. Needs XFF region header; CDN MP4s need Referer https://movieboxhd.net/.',
+        buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
+    }
+];
+
+function getProvider(id) {
+    const provider = PROVIDERS.find((entry) => entry.id === String(id).toLowerCase());
+    if (!provider) {
+        const available = PROVIDERS.map((entry) => entry.id).join(', ');
+        throw new Error(`Unknown provider "${id}". Available providers: ${available}`);
+    }
+    return provider;
+}
+
+function isProviderEnabled(provider) {
+    if (!provider.envFlag) return true;
+    return process.env[provider.envFlag] !== 'false';
+}
+
+function loadProvider(id) {
+    const provider = getProvider(id);
+    const moduleExports = require(provider.modulePath);
+    const fn = moduleExports[provider.exportName];
+
+    if (typeof fn !== 'function') {
+        throw new Error(
+            `Provider "${provider.id}" does not export a function named "${provider.exportName}"`
+        );
+    }
+
+    return { ...provider, fn };
+}
+
+module.exports = {
+    PROVIDERS,
+    getProvider,
+    isProviderEnabled,
+    loadProvider
+};

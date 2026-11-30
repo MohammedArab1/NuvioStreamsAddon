@@ -8,6 +8,7 @@ const cors = require('cors');
 const crypto = require('crypto'); // For generating a simple hash for personalized manifest ID
 const axios = require('axios'); // Added axios for HTTP requests
 const { AsyncLocalStorage } = require('async_hooks');
+const hlsProxy = require('./utils/hlsProxy');
 // body-parser is not strictly needed if we remove the POST /api/set-cookie endpoint and don't have other JSON POST bodies to parse for now.
 // const bodyParser = require('body-parser'); 
 
@@ -23,8 +24,15 @@ function getRequestConfig() {
     return store?.config || {};
 }
 
-// Export for use in addon.js
+// Helper to build absolute addon URLs for proxied streams (safe for concurrent requests)
+function getRequestOrigin() {
+    const store = requestContext.getStore();
+    return store?.origin || null;
+}
+
+// Export for use in addon.js and providers
 global.getRequestConfig = getRequestConfig;
+global.getRequestOrigin = getRequestOrigin;
 global.requestContext = requestContext;
 
 // REMOVE: User cookies directory and related fs operations
@@ -204,7 +212,8 @@ app.use((req, res, next) => {
 
     // Run the rest of the request within AsyncLocalStorage context for isolation
     // This ensures each request has its own isolated config that won't leak to other requests
-    requestContext.run({ config: requestConfig }, () => {
+    const requestOrigin = hlsProxy.getRequestOrigin(req);
+    requestContext.run({ config: requestConfig, origin: requestOrigin }, () => {
         // Also set on req for direct access in middleware
         req.nuvioConfig = requestConfig;
 
@@ -627,6 +636,20 @@ app.get('*manifest.json', async (req, res) => {
 
 // REMOVE: Route for /setup as cookie configuration will be on index.html client-side
 // app.get('/setup', (req, res) => { ... });
+
+// Signed HLS proxy for providers that require Origin/Referer on every request.
+// Register before the SDK router so these routes are never treated as addon routes.
+const handleVidzeeProxy = (req, res) => hlsProxy.handleRequest(req, res, 'vidzee');
+app.get('/proxy/vidzee', handleVidzeeProxy);
+app.get('/proxy/vidzee/:file', handleVidzeeProxy);
+app.head('/proxy/vidzee', handleVidzeeProxy);
+app.head('/proxy/vidzee/:file', handleVidzeeProxy);
+
+const handleVidsrcProxy = (req, res) => hlsProxy.handleRequest(req, res, 'vidsrc');
+app.get('/proxy/vidsrc', handleVidsrcProxy);
+app.get('/proxy/vidsrc/:file', handleVidsrcProxy);
+app.head('/proxy/vidsrc', handleVidsrcProxy);
+app.head('/proxy/vidsrc/:file', handleVidsrcProxy);
 
 // The SDK's router takes care of addon functionality
 const { getRouter } = require('stremio-addon-sdk');

@@ -1,6 +1,20 @@
 /**
- * MoviesDrive streaming provider integration for Stremio
- * Standalone version with integrated extraction logic
+ * MoviesDrive streaming provider integration for Stremio.
+ *
+ * Upstream flow (2026-11-30):
+ *   new5.moviesdrive.cyou (WordPress REST search)
+ *     -> mdrive.lol/archive/<id> (quality/episode buttons)
+ *     -> hubcloud.mov/drive/<id>
+ *     -> gamerxyt.com/hubcloud.php (direct mirrors)
+ *     -> pixeldrain.dev/api/file/<id> (validated before returning)
+ *
+ * The theme's old `?s=` search now redirects to a JavaScript-only Typesense
+ * page, so search uses `/wp-json/wp/v2/posts?search=`. HubCloud sometimes hides
+ * the working PixelDrain mirror in `var pxl = "..."` instead of the static
+ * anchor, and its Google Drive workers only work when they accept plain HEAD
+ * requests. Older posts still using `hubcloud.ist/drive/search-recover.php`
+ * are skipped because that index now returns unrelated files. Requires
+ * TMDB_API_KEY.
  */
 
 const axios = require('axios');
@@ -28,6 +42,9 @@ const redisCache = new RedisCache('MoviesDrive');
 
 // Main URL for MoviesDrive
 let mainUrl = 'https://moviesdrive.design';
+
+// Bump when extraction logic changes so stale provider caches are ignored.
+const CACHE_VERSION = 'v2';
 
 // Cache helper functions
 const ensureCacheDir = async () => {
@@ -131,9 +148,79 @@ function getBaseUrl(callback) {
     });
 }
 
+// Decode WordPress REST API title markup (e.g. &#8211;, &amp;).
+function decodeHtmlEntities(value) {
+    if (!value) return '';
+    return cheerio.load(`<div id="md-title">${value}</div>`)('#md-title').text();
+}
+
+function buildSearchUrl(query, baseUrl = mainUrl) {
+    return `${baseUrl}/wp-json/wp/v2/posts?search=${encodeURIComponent(query)}&per_page=20&orderby=relevance&_fields=link,title`;
+}
+
+function parseSearchResponse(data) {
+    try {
+        const posts = JSON.parse(data);
+        if (!Array.isArray(posts)) return [];
+
+        return posts
+            .filter(post => post && post.link && post.title && post.title.rendered)
+            .map(post => ({
+                title: decodeHtmlEntities(post.title.rendered).replace(/^Download\s+/i, ''),
+                url: post.link,
+                poster: ''
+            }));
+    } catch (error) {
+        log(`[MoviesDrive] Could not parse search response: ${error.message}`);
+        return [];
+    }
+}
+
+function extractJsPixeldrainUrl(html) {
+    const $ = cheerio.load(html);
+    let url = '';
+
+    $('script').each((index, script) => {
+        if (url) return;
+        const scriptContent = $(script).html() || '';
+        const match = scriptContent.match(/var\s+pxl\s*=\s*["']([^"']+)["']/);
+        if (match) {
+            url = match[1];
+        }
+    });
+
+    return url;
+}
+
+function toPixeldrainApiUrl(href) {
+    if (!href) return '';
+    if (href.includes('/u/')) {
+        const fileId = href.split('/u/')[1].split('?')[0]; // Remove query params
+        return `https://pixeldrain.dev/api/file/${fileId}?download`;
+    }
+    return href;
+}
+
+// Search WordPress posts through the REST API. The theme's ?s= route now
+// redirects to a JavaScript-only Typesense page, while /wp-json/wp/v2/posts
+// still returns static results.
+function fetchSearchResults(query) {
+    return new Promise((resolve) => {
+        makeRequest(buildSearchUrl(query), (err, data) => {
+            if (err) {
+                log(`[MoviesDrive] Search request failed: ${err.message}`);
+                resolve([]);
+                return;
+            }
+
+            resolve(parseSearchResponse(data));
+        });
+    });
+}
+
 // Function to search for movies/shows with caching
 async function searchContent(query, callback) {
-    const cacheKey = `search_${query.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+    const cacheKey = `${CACHE_VERSION}_search_${query.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
 
     try {
         // Check cache first
@@ -150,69 +237,18 @@ async function searchContent(query, callback) {
             log(`[MoviesDrive] Cache MISS for search: ${query}. Fetching from source.`);
         }
 
-        const searchResults = [];
-        let pagesChecked = 0;
-        const maxPages = 7;
+        let searchResults = await fetchSearchResults(query);
 
-        function searchPage(page) {
-            const searchUrl = `${mainUrl}/page/${page}/?s=${encodeURIComponent(query)}`;
-
-            makeRequest(searchUrl, (err, html) => {
-                if (err) {
-                    console.error(`Error searching page ${page}:`, err.message);
-                    pagesChecked++;
-                    if (pagesChecked === maxPages) {
-                        // Cache empty result to avoid repeated failed requests
-                        saveToCache(cacheKey, searchResults);
-                        callback(searchResults);
-                    }
-                    return;
-                }
-
-                const $ = cheerio.load(html);
-                const movieElements = $('ul.recent-movies > li');
-
-                if (movieElements.length === 0) {
-                    // Cache the results (even if empty)
-                    saveToCache(cacheKey, searchResults);
-                    callback(searchResults);
-                    return;
-                }
-
-                movieElements.each((index, element) => {
-                    const $element = $(element);
-                    const titleElement = $element.find('figure > img');
-                    const linkElement = $element.find('figure > a');
-                    const posterElement = $element.find('figure > img');
-
-                    if (titleElement.length && linkElement.length) {
-                        const title = titleElement.attr('title');
-                        const href = linkElement.attr('href');
-                        const posterUrl = posterElement.attr('src') || '';
-
-                        if (title && href) {
-                            searchResults.push({
-                                title: title.replace('Download ', ''),
-                                url: href,
-                                poster: posterUrl || ''
-                            });
-                        }
-                    }
-                });
-
-                pagesChecked++;
-                if (pagesChecked < maxPages && movieElements.length > 0) {
-                    searchPage(page + 1);
-                } else {
-                    // Cache the final results
-                    log(`[MoviesDrive] Caching ${searchResults.length} search results for: ${query}`);
-                    saveToCache(cacheKey, searchResults);
-                    callback(searchResults);
-                }
-            });
+        // Some titles index better without the year suffix.
+        const withoutYear = query.replace(/\s+(19|20)\d{2}\s*$/, '').trim();
+        if (searchResults.length === 0 && withoutYear && withoutYear !== query) {
+            log(`[MoviesDrive] No results for "${query}", retrying with "${withoutYear}"`);
+            searchResults = await fetchSearchResults(withoutYear);
         }
 
-        searchPage(1);
+        log(`[MoviesDrive] Found ${searchResults.length} search results for: ${query}`);
+        await saveToCache(cacheKey, searchResults);
+        callback(searchResults);
     } catch (error) {
         console.error(`[MoviesDrive] Error in searchContent:`, error.message);
         callback([]);
@@ -231,6 +267,51 @@ function getIndexQuality(str) {
     if (!str) return 0;
     const match = str.match(/(\d{3,4})[pP]/);
     return match ? parseInt(match[1]) : 0;
+}
+
+// PixelDrain keeps expired mirrors around, and HubCloud's Google Drive workers
+// can answer with a quota error. Require a successful HEAD with a video content
+// type before offering the URL to Stremio.
+async function isValidDirectVideoUrl(url) {
+    const headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+        'Accept': '*/*'
+    };
+
+    const isVideoResponse = (response) => {
+        const contentType = String(response.headers['content-type'] || '').toLowerCase();
+        return contentType.startsWith('video/') ||
+            contentType.includes('octet-stream') ||
+            contentType.includes('matroska') ||
+            contentType.includes('mp4');
+    };
+
+    try {
+        // HubCloud workers reject HEAD and non-range requests but still answer
+        // ranged GETs. Stremio probes without a Range header first, so treat
+        // those mirrors as unusable.
+        const response = await axios.head(url, {
+            timeout: 12000,
+            maxRedirects: 5,
+            headers,
+            validateStatus: status => status >= 200 && status < 400
+        });
+        return isVideoResponse(response);
+    } catch (error) {
+        log(`[MoviesDrive] Direct link unavailable: ${error.message}`);
+        return false;
+    }
+}
+
+function shouldValidateDirectLink(url) {
+    try {
+        const hostname = new URL(url).hostname.toLowerCase();
+        return hostname === 'pixeldrain.dev' ||
+            hostname.endsWith('.pixeldrain.dev') ||
+            hostname.endsWith('.workers.dev');
+    } catch (error) {
+        return false;
+    }
 }
 
 // Function to extract final streaming URLs from HubCloud
@@ -297,34 +378,60 @@ function extractHubCloudLinks(url, title, callback) {
             const downloadButtons = final$('div.card-body h2 a.btn');
             const finalLinks = [];
             let processedButtons = 0;
-            const totalButtons = downloadButtons.length;
+
+            // HubCloud injects a working PixelDrain fallback through
+            // `var pxl = "..."`; the static anchor often points to an expired
+            // mirror, so read the script value too.
+            const jsPixeldrainUrl = extractJsPixeldrainUrl(finalHtml);
+
+            const totalButtons = downloadButtons.length + (jsPixeldrainUrl ? 1 : 0);
 
             if (totalButtons === 0) {
                 callback([]);
                 return;
             }
 
-            downloadButtons.each((index, button) => {
-                const $button = final$(button);
-                const buttonHref = $button.attr('href');
-                const buttonText = $button.text() || '';
+            const processButton = (finalUrl, sourceName) => {
+                const addLink = () => {
+                    finalLinks.push({
+                        url: finalUrl,
+                        source: sourceName || 'HubCloud',
+                        title: title,
+                        quality: extractQuality(headerText),
+                        size: size,
+                        fileName: headerText.trim()
+                    });
+                };
 
-                const processButton = (finalUrl, sourceName) => {
-                    if (finalUrl) {
-                        finalLinks.push({
-                            url: finalUrl,
-                            source: sourceName || 'HubCloud',
-                            title: title,
-                            quality: extractQuality(headerText),
-                            size: size,
-                            fileName: headerText.trim()
-                        });
-                    }
+                const finish = () => {
                     processedButtons++;
                     if (processedButtons === totalButtons) {
                         callback(finalLinks);
                     }
                 };
+
+                if (!finalUrl) {
+                    finish();
+                    return;
+                }
+
+                if (shouldValidateDirectLink(finalUrl)) {
+                    isValidDirectVideoUrl(finalUrl).then(isValid => {
+                        if (isValid) {
+                            addLink();
+                        }
+                        finish();
+                    });
+                } else {
+                    addLink();
+                    finish();
+                }
+            };
+
+            downloadButtons.each((index, button) => {
+                const $button = final$(button);
+                const buttonHref = $button.attr('href');
+                const buttonText = $button.text() || '';
 
                 if (buttonText.includes('Download [FSL Server]')) {
                     processButton(buttonHref, 'HubCloud[FSL Server]');
@@ -342,15 +449,8 @@ function extractHubCloudLinks(url, title, callback) {
                             processButton(buttonHref, 'HubCloud[BuzzServer]');
                         }
                     }, false);
-                } else if (buttonHref.includes('pixeldra')) {
-                    // Convert Pixeldrain URL to API format
-                    // Handles: pixeldrain.net/u/ID, pixeldrain.dev/u/ID, pixeldrain.com/u/ID
-                    let finalPixeldrainUrl = buttonHref;
-                    if (buttonHref && buttonHref.includes('/u/')) {
-                        const fileId = buttonHref.split('/u/')[1].split('?')[0]; // Remove any query params
-                        finalPixeldrainUrl = `https://pixeldrain.dev/api/file/${fileId}?download`;
-                    }
-                    processButton(finalPixeldrainUrl, 'Pixeldrain');
+                } else if (buttonHref && buttonHref.includes('pixeldra')) {
+                    processButton(toPixeldrainApiUrl(buttonHref), 'Pixeldrain');
                 } else if (buttonText.includes('Download [Server : 10Gbps]')) {
                     // Skip HubCloud [Download] links
                     processedButtons++;
@@ -365,6 +465,10 @@ function extractHubCloudLinks(url, title, callback) {
                     }
                 }
             });
+
+            if (jsPixeldrainUrl) {
+                processButton(toPixeldrainApiUrl(jsPixeldrainUrl), 'Pixeldrain');
+            }
         });
     });
 }
@@ -627,6 +731,18 @@ function processDownloadLinks(downloadLinks, callback, episodeInfo = null) {
     let processedPages = 0;
 
     downloadLinks.forEach(downloadLink => {
+        // Older posts point at HubCloud's retired search-recover.php index,
+        // which now returns unrelated files. Skip it rather than risk serving
+        // the wrong title.
+        if (downloadLink.includes('search-recover.php')) {
+            log('[MoviesDrive] Skipping retired HubCloud search-recover link.');
+            processedPages++;
+            if (processedPages === downloadLinks.length) {
+                callback(allStreamingLinks);
+            }
+            return;
+        }
+
         makeRequest(downloadLink, (err, pageHtml) => {
             if (err) {
                 console.error('Error fetching download page:', err.message);
@@ -736,7 +852,7 @@ function processDownloadLinks(downloadLinks, callback, episodeInfo = null) {
 // Function to extract streaming links from a movie/show page
 async function extractStreamingLinks(url, callback, episodeInfo = null) {
     const episodeKey = episodeInfo && episodeInfo.isEpisode ? `_S${episodeInfo.season}E${episodeInfo.episode}` : '';
-    const cacheKey = `download_links_${url.replace(/[^a-z0-9]/gi, '_')}${episodeKey}`;
+    const cacheKey = `${CACHE_VERSION}_download_links_${url.replace(/[^a-z0-9]/gi, '_')}${episodeKey}`;
 
     try {
         // Check cache for intermediate download links (not final streaming links)
@@ -774,7 +890,9 @@ async function extractStreamingLinks(url, callback, episodeInfo = null) {
                 const buttonText = $button.text() || '';
                 if (!buttonText.toLowerCase().includes('zip')) {
                     const href = $button.attr('href');
-                    if (href) {
+                    if (href && href.includes('search-recover.php')) {
+                        log('[MoviesDrive] Skipping retired HubCloud search-recover link.');
+                    } else if (href) {
                         downloadLinks.push(href);
                     }
                 }
@@ -1038,4 +1156,11 @@ async function getMoviesDriveStreams(tmdbId, mediaType, season = null, episode =
     }
 }
 
-module.exports = { getMoviesDriveStreams };
+module.exports = {
+    getMoviesDriveStreams,
+    _buildSearchUrl: buildSearchUrl,
+    _decodeHtmlEntities: decodeHtmlEntities,
+    _extractJsPixeldrainUrl: extractJsPixeldrainUrl,
+    _parseSearchResponse: parseSearchResponse,
+    _toPixeldrainApiUrl: toPixeldrainApiUrl
+};

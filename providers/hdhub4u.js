@@ -110,12 +110,16 @@ const HEADERS = {
 
 // --- Proxy Wrapper Function ---
 const makeRequest = async (url, options = {}) => {
+    // A single slow hoster must not hold the whole provider until the addon's
+    // 30-second request timeout.
+    const requestOptions = { timeout: 12000, ...options };
+
     if (HDHUB4U_PROXY_URL) {
         const proxiedUrl = `${HDHUB4U_PROXY_URL}?url=${encodeURIComponent(url)}`;
         log(`[HDHub4u] Using proxy for: ${url}`);
-        return axios.get(proxiedUrl, options);
+        return axios.get(proxiedUrl, requestOptions);
     } else {
-        return axios.get(url, options);
+        return axios.get(url, requestOptions);
     }
 };
 
@@ -556,7 +560,13 @@ async function hubCloudExtractor(url, referer) {
                 }
             }
         } else if (link.includes("pixeldra")) {
-            links.push({ source: `Pixeldrain ${labelExtras}`, quality, url: link, size: sizeInBytes });
+            // /u/<id> is an HTML file page, not a playable media URL. Use the
+            // API download endpoint and let the validation step remove 404s.
+            const pixeldrainMatch = link.match(/pixeldrain\.(?:com|dev)\/u\/([A-Za-z0-9]+)/i);
+            const directLink = pixeldrainMatch
+                ? `https://pixeldrain.dev/api/file/${pixeldrainMatch[1]}?download`
+                : link;
+            links.push({ source: `Pixeldrain ${labelExtras}`, quality, url: directLink, size: sizeInBytes });
         } else if (text.includes("10Gbps")) {
             let currentRedirectUrl = link;
             let finalLink = null;
@@ -602,14 +612,24 @@ async function hubCloudExtractor(url, referer) {
 // MAIN PROVIDER LOGIC
 // =================================================================================
 
+function resolveUrl(url, baseUrl = MAIN_URL) {
+    if (!url) return url;
+    if (/^https?:\/\//i.test(url)) return url;
+    return `${baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
+function buildSearchUrl(query, baseUrl = MAIN_URL) {
+    // The site's WordPress ?s= search redirects to the homepage and ignores the
+    // query. The static /search/<query> route returns real results.
+    return `${baseUrl}/search/${encodeURIComponent(query)}`;
+}
+
 /**
  * Searches for media on HDHub4u.
  */
 async function search(query) {
     await fetchAndUpdateDomain();
-    // Use /?s= (WordPress search) which returns static HTML
-    // The /search.html?q= uses a JavaScript-based Typesense API which is blocked by Cloudflare for server requests
-    const searchUrl = `${MAIN_URL}/?s=${encodeURIComponent(query)}`;
+    const searchUrl = buildSearchUrl(query);
     log(`[HDHub4u] Searching with URL: ${searchUrl}`);
     const response = await makeRequest(searchUrl, { headers: HEADERS, httpsAgent: agent });
     log(`[HDHub4u] Search response status: ${response.status}`);
@@ -629,7 +649,7 @@ async function search(query) {
         const poster = element.prev('figure').find('img').attr('src') || element.parent().find('figure img').attr('src');
 
         if (title && url && url.length > 10) {
-            results.push({ title, url, poster });
+            results.push({ title, url: resolveUrl(url), poster });
         }
     });
 
@@ -643,8 +663,7 @@ async function search(query) {
             const poster = element.find('figure img, img').first().attr('src');
 
             if (title && url && url.length > 10) {
-                const absoluteUrl = url.startsWith('http') ? url : `${MAIN_URL}${url.startsWith('/') ? '' : '/'}${url}`;
-                results.push({ title, url: absoluteUrl, poster });
+                results.push({ title, url: resolveUrl(url), poster });
             }
         });
     }
@@ -659,8 +678,7 @@ async function search(query) {
             const poster = linkEl.find('img').attr('src') || linkEl.find('img').attr('data-src');
 
             if (title && url) {
-                const absoluteUrl = url.startsWith('http') ? url : `${MAIN_URL}${url.startsWith('/') ? '' : '/'}${url}`;
-                results.push({ title, url: absoluteUrl, poster });
+                results.push({ title, url: resolveUrl(url), poster });
             }
         });
     }
@@ -675,8 +693,7 @@ async function search(query) {
             const poster = element.find('img').first().attr('src') || element.find('img').first().attr('data-src');
 
             if (title && url) {
-                const absoluteUrl = url.startsWith('http') ? url : `${MAIN_URL}${url.startsWith('/') ? '' : '/'}${url}`;
-                results.push({ title, url: absoluteUrl, poster });
+                results.push({ title, url: resolveUrl(url), poster });
             }
         });
     }
@@ -924,7 +941,7 @@ async function getHDHub4uStreams(tmdbId, mediaType, title, year = null, seasonNu
         await fetchAndUpdateDomain();
 
         // Define cache key
-        const cacheKey = `hdhub4u_final_v2_${mediaType}_${tmdbId}${seasonNum ? `_s${seasonNum}` : ''}${episodeNum ? `_e${episodeNum}` : ''}`;
+        const cacheKey = `hdhub4u_final_v3_${mediaType}_${tmdbId}${seasonNum ? `_s${seasonNum}` : ''}${episodeNum ? `_e${episodeNum}` : ''}`;
         log(`[HDHub4u] Cache key: ${cacheKey}`);
 
         // Try to get from cache first
@@ -1214,27 +1231,11 @@ async function getHDHub4uStreams(tmdbId, mediaType, title, year = null, seasonNu
                 }
 
                 return selectedStream;
-            } else if (groupStreams.length > 0) {
-                log(`[HDHub4u] No working links found for ${groupKey}, using first as fallback`);
-                const fallbackStream = groupStreams[0];
-
-                // Try to extract filename for fallback stream too
-                try {
-                    const actualFilename = extractFilename({}, fallbackStream.url); // No headers, just URL
-                    if (actualFilename) {
-                        fallbackStream.title = formatFilenameTitle(
-                            actualFilename,
-                            fallbackStream.originalTitle,
-                            fallbackStream.size
-                        );
-                    }
-                } catch (error) {
-                    // Filename extraction failed, keep original title
-                }
-
-                return fallbackStream;
             }
 
+            // Do not return unvalidated links: a dead fallback is worse than no
+            // stream, and some providers (Pixeldrain) commonly return 404 pages.
+            log(`[HDHub4u] No working links found for ${groupKey}`);
             return null;
         });
 
@@ -1264,5 +1265,7 @@ async function getHDHub4uStreams(tmdbId, mediaType, title, year = null, seasonNu
 }
 
 module.exports = {
-    getHDHub4uStreams
+    getHDHub4uStreams,
+    _buildSearchUrl: buildSearchUrl,
+    _resolveUrl: resolveUrl
 };

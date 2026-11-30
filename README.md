@@ -63,6 +63,8 @@
 
 Nuvio Streams is a powerful Stremio addon that provides direct HTTP streaming links for movies and TV shows from multiple online providers. Unlike torrent-based solutions, this addon focuses on delivering reliable, direct streams without P2P requirements.
 
+> **Project roadmap:** see [TODO.md](TODO.md) for the work queue, [PROVIDERS.md](PROVIDERS.md) for current provider status, and [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md) for the future provider backlog.
+
 **Perfect for users who:**
 * Prefer direct HTTP streaming over debrid services
 * Want customizable provider and quality settings  
@@ -114,6 +116,11 @@ Self-hosting provides the best experience with full access and personalized perf
 ### Troubleshooting
 
 If some links are missing, try a refresh or a second attempt (caching may help). If a site is blocked in your region, consider using a proxy and configure proxy URLs in your `.env` file.
+
+### Provider Development
+
+See [PROVIDERS.md](PROVIDERS.md) for the current provider status matrix, the
+diagnostic harness, and the workflow for reviving a broken provider.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

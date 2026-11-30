@@ -3,6 +3,15 @@
  * Supports both movies and TV series
  */
 
+/**
+ * MoviesMod provider.
+ *
+ * Upstream status (2026-11-30): search and matching work, but ModPro download
+ * pages now route through a thenaukriadda ad/SID gate. Following it reaches
+ * driveseed, whose instant CDN links return 400 {"error":"Invalid or expired
+ * link"}. Disabled by default until the download chain is usable again.
+ */
+
 const axios = require('axios');
 const cheerio = require('cheerio');
 const FormData = require('form-data');

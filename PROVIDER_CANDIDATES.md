@@ -1,0 +1,230 @@
+# Provider Candidates
+
+Future stream-provider backlog for NuvioStreamsAddon.
+
+**Last researched:** 2026-11-30  
+**Status:** candidate inventory, not a claim that any provider currently works.
+
+The provider names below come from actively maintained Nuvio scraper manifests,
+curated provider repos, and the current Stremio community directory. A name in a
+manifest means someone still ships it; it does **not** mean the site is alive, the
+API is stable, or the stream plays. Every candidate must go through the same live
+harness and `ffprobe` verification as the providers already in this repo.
+
+## How to read this
+
+### Priority
+
+| Priority | Meaning |
+|---|---|
+| **P1** | Strong general-purpose candidate. Present in multiple maintained repos or explicitly verified by a curated repo. Port/test first. |
+| **P2** | Worth auditing. General or strong regional coverage, but only one maintained source or less evidence. |
+| **P3** | Niche, anime, regional, or special-purpose. Only add if that content category matters. |
+| **Hold** | Known gate, login, CAPTCHA, auth bypass, dead/rotated upstream, or architecture mismatch. Re-audit before considering. |
+| **Adjacent** | Not a direct HTTP scraper. Torrent/debrid, Usenet, live TV, metadata, or subtitles. Separate design decision. |
+
+### Compatibility
+
+| Label | Meaning |
+|---|---|
+| **Direct** | Returns MP4/MKV/M3U8 that Stremio can play, possibly with headers. |
+| **HLS** | Returns HLS playlists; may need the signed HLS proxy for headers/tokens. |
+| **Embed** | Player/iframe rather than a direct stream. Needs an extractor and often a browser. Avoid. |
+| **Auth** | Requires an account, cookie, or token. Must be user-supplied or explicitly testable. |
+| **Gate** | CAPTCHA, Turnstile, ad/SID gate, or anti-bot challenge. Do not build bypasses. |
+| **Torrent** | Requires an indexer and usually a debrid service. Not a direct scraper. |
+
+## P1 — port next
+
+These are the strongest first candidates: general movie/TV coverage, direct
+HTTP/HLS, and enough independent evidence to justify a live audit.
+
+| Provider | Content | Languages | Formats | Sources | Why it stands out | Main risk |
+|---|---|---|---|---|---|---|
+| **VidLink** | Movie/TV | en | MP4, HLS | allinone, michat, phisher, yoruix | Simple API, direct HLS, general English coverage | Player `Referer`/`Origin`; API can rotate |
+| **Castle** | Movie/TV | en | MP4, HLS | allinone, cb, michat, phisher, yoruix | Multi-server general provider; fits existing HLS proxy | Reverse-engineered app API and hardcoded client values |
+| **Streamflix** | Movie/TV | en | MP4, MKV | michat, phisher, yoruix | Direct API/file links; general English | TV lookup uses a WebSocket; more moving parts |
+| **VegaMovies** | Movie/TV | en, hi | MP4, MKV | allinone, cb | Strong Indian/Hindi + 4K replacement for TopMovies/UHDMovies | Shares download-host ecosystem with HDHub4u/MoviesDrive |
+| **1Shows** | Movie/TV | en, hi | MP4, MKV, HLS | allinone | Separate API, 4K/Hindi, AES-GCM responses | Heavily obfuscated; highest porting effort |
+| **VidRock** | Movie/TV | en | MP4, HLS | allinone, cb, michat, phisher | Present in four maintained bundles | Less public evidence than Castle/VidLink |
+| **Cinevibe** | Movie/TV | en | MP4, HLS | michat, phisher, yoruix | General English fallback | Single upstream |
+| **CinemaCity** | Movie/TV | en, hi, ar | MP4, HLS | allinone, yoruix | English/Hindi/Arabic coverage | Less tested than the top five |
+| **PlayIMDb** | Movie/TV | en, hi | MP4, MKV, HLS | allinone, cb | General English/Hindi | Likely another embed-backed extractor |
+| **MoonFlix** | Movie/TV | en, hi | MP4, MKV | allinone | Newer general/Hindi option | Single maintained source |
+| **MovieBlast** | Movie/TV | en, hi, ta, te | MP4, MKV, HLS | allinone, yoruix | Indian-language breadth | Single/dual-source evidence |
+| **Vidnest** | Movie/TV | en | MP4, HLS | michat, phisher, yoruix | General English, separate host | Unknown long-term stability |
+| **CTGMovies** | Movie/TV | en, hi | MP4, MKV, HLS | allinone | General/Hindi | Single maintained source |
+| **Goated** | Movie/TV | en, hi, ru, es | MP4, MKV, HLS | allinone | Multi-language general source | Single maintained source |
+| **Peachify** | Movie/TV | en, hi, te, ta, pt | MP4, HLS | allinone | Multi-language general source | Single maintained source |
+
+**Recommended first three:** VidLink → Castle → VegaMovies. They are the fastest
+wins and cover general English, multi-server, and Hindi/4K respectively.
+
+## P2 — general candidates worth auditing
+
+These are open movie/TV scrapers, but with less evidence, regional focus, or a
+known caveat. Audit with the live harness before writing a port.
+
+| Provider | Languages | Formats | Sources | Notes |
+|---|---|---|---|---|
+| **Adimoviebox** | en | MP4, HLS | michat | General English |
+| **AllMovieLand** | en, hi, ta, te | HLS | allinone, yoruix | Indian-language breadth |
+| **Cineby** | ar, en | HLS | allinone | Arabic/English |
+| **CineFreak** | en, hi | MP4, MKV | allinone | General |
+| **DahmerMovies** | en | MP4, MKV, HLS | allinone, cb, michat, phisher, yoruix | Manifest itself warns it is slow; use only as fallback |
+| **DahmerMovies-TV** | en | MP4, MKV, HLS | allinone, cb | TV-only variant of the above |
+| **DesiFlix** | en, hi | MP4, MKV, HLS | allinone, cb | Indian/Hindi |
+| **DooFlix** | en, es | MP4, HLS | allinone, yoruix | Spanish/English |
+| **DVDPlay** | en | MP4, HLS | michat, phisher, yoruix | HubCloud-style extraction; regional |
+| **Einthusan** | hi, ta, te, ba | MP4, HLS | allinone, cb | Indian-language specialist |
+| **FibWatch** | hi, bn, en | MP4, MKV, HLS | allinone | Indian/Bengali |
+| **GramCinema** | en, hi, ta, ru | MP4, HLS | allinone | Multi-language |
+| **HDGharTV** | en, hi | HLS | allinone | Indian/Hindi |
+| **HDRezka** | ru, en | MP4, HLS | michat, phisher | Russian-focused |
+| **HindMoviez** | en, hi | MP4, MKV, HLS | allinone | Hindi |
+| **Idlix** | en | MP4, HLS | michat | Indonesian catalogue |
+| **KissKH** | ko, ch, ja, th | MP4, HLS | allinone, michat | Asian drama/anime |
+| **MalluMV** | en | MP4, HLS | michat, phisher, yoruix | Malayalam/regional |
+| **Mapple** | en | HLS | allinone, michat, phisher | Player/embed-style; may need no-sandbox/autoplay handling |
+| **Movies4u** | en, hi, ta | MP4, HLS | allinone | Movie-only manifest |
+| **MoviesHunt** | hi, en | HLS | allinone | Closest MoviesMod clone; same HubCloud/vcloud ecosystem |
+| **Movix / Movix VF** | fr, en | MP4, HLS | allinone, cb | French-first |
+| **MultiMovies** | en, hi | MP4, HLS | cb | General |
+| **MyCima** | ar | MP4, HLS | yoruix | Arabic |
+| **MyFlixer-extractor** | en | MP4, HLS | michat | General English |
+| **Nakios** | fr, en | MP4, HLS | allinone | French |
+| **NetMirror** | en | HLS | allinone, cb, michat, phisher, yoruix | Strong English TV/movie source, but scraper contains an explicit auth-bypass step; Hold unless that is acceptable |
+| **OnlyKDrama** | ko | MP4, MKV, HLS | allinone | Korean drama |
+| **PersianStremio** | en, pe | MP4, HLS | allinone | Persian |
+| **Purstream** | en, fr | MP4, HLS | allinone | General/French |
+| **RedFlix** | en | MP4, HLS | cb | Disabled in the manifest; audit first |
+| **TopCartoons** | en | MP4, HLS | allinone, cb | Animation/cartoons |
+| **VidEasy** | en | MP4, HLS | allinone, michat, phisher, yoruix | A November 2026 audit reported it shut down; re-audit before spending time |
+| **VidFast** | en | MP4, HLS | allinone | Reported stuck loading in an external audit |
+| **VidLove** | en | MP4, HLS, MKV | allinone | General |
+| **Watch32** | en | MP4, HLS | michat, phisher | Disabled in the phisher manifest; audit first |
+| **XPass** | en, hi | MP4, MKV, HLS | allinone | Indian/Hindi |
+| **Xprime** | en | MP4, HLS | michat | A separate README says it is offline due to upstream security changes |
+| **YFlix** | en | MP4, HLS | michat, phisher, yoruix | Limited in one manifest |
+| **ZinkMovies** | en, hi, ta, te | MP4, MKV, HLS | allinone | Indian-language breadth |
+
+## P3 — anime, cartoons, and niche
+
+Only worth adding if anime/cartoons are a product goal. Many are HLS and require
+subtitle/audio handling.
+
+| Provider | Languages | Formats | Sources |
+|---|---|---|---|
+| **AllAnime** | en, ja | MP4, MKV, HLS | allinone |
+| **AllWish** | en, ja | MP4, HLS | allinone |
+| **AniDB** | en, ja, ko | MP4, HLS | allinone |
+| **AniKage** | en, ja | HLS | cb |
+| **AnikotoTV** | en, ja | MP4 | allinone |
+| **Anime-Sama** | fr | MP4, MKV | allinone |
+| **AnimeDekho** | hi, en, ja | MP4, HLS | allinone |
+| **AnimeKai** | en | MP4, HLS | allinone, michat, phisher |
+| **AnimePahe** | en, ja | MP4, HLS | allinone, yoruix |
+| **AnimeSalt** | hi, ta, te, en, ja | MP4, HLS | allinone, cb |
+| **Animetsu** | en, ja | HLS | allinone |
+| **AnimeWorld** | hi, en, ja | HLS | allinone, cb |
+| **AnimeZeY** | en, pt | MP4, MKV, HLS | allinone |
+| **AniZen** | ja, en | HLS | cb |
+| **AniZone** | en, ja | HLS | allinone, cb, yoruix |
+| **HiAnime** | ja, en | HLS | allinone, yoruix |
+| **Kurage** | en, ja | MKV, HLS | allinone, cb, yoruix |
+| **LS2AllAnimes** | hi, ta, te, ml, en, ja | MP4, MKV | cb |
+| **PureToons** | hi, en | MP4, HLS | cb |
+| **Reanime** | en | MKV, HLS | allinone, cb |
+| **ToonStream** | en, hi, ja | MP4, HLS | cb |
+| **Vidnest-anime** | en | MP4, HLS | michat, phisher, yoruix |
+
+## Adjacent architecture — not direct scrapers
+
+These are valuable, but they are not drop-in replacements for the provider
+modules in this repo. They require a different configuration and usually a paid
+service or indexer.
+
+### Torrent / debrid
+- **Torrentio** — torrent indexer aggregation; works with debrid services.
+- **Comet** — torrent/debrid search.
+- **MediaFusion** — universal torrent/debrid/Usenet.
+- **Peerflix**, **KnightCrawler**, **Jackettio** — torrent/debrid gateways.
+- **AIOStreams** — combines other addons; not a scraper itself.
+
+### Usenet
+- **Easynews**
+- **NzbDAV**
+- **AltMount**
+- **UsenetStreamer**
+- **TorBox / StremThru Newz**
+
+### Live TV / sports
+- **USA TV**
+- **Watchio**
+- **StremVerse**
+- **FayaTV**
+- **Hoofoot**
+
+### Metadata, subtitles, and tools
+- Cinemeta, AIOMetadata, TMDB, TMDB Discover+, Streaming Catalogs
+- OpenSubtitles, SubSense, OpenSubtitles PRO, Stremio Community Subtitles, SubDL, SubSource
+- RPDB, Posters Plus, Rating Aggregator
+- Streailer, Watchly, ItsOut, Trakt, MyTrakt, Toast Translator, Anime Kitsu
+
+## Hold / retired — do not port without a fresh audit
+
+| Provider | Reason |
+|---|---|
+| **SoaperTV** | Official upstream shut down; domains parked/for sale |
+| **TopMovies** | Leechpro → `thenaukriadda` ad/SID gate → expired driveseed links |
+| **MoviesMod** | Same `thenaukriadda`/driveseed chain; final links return expired |
+| **UHDMovies** | Same `thenaukriadda`/driveseed chain; final links return expired |
+| **MP4Hydra** | Site in maintenance mode (“Back soon”) |
+| **VidEasy** | Reported shut down in a November 2026 audit |
+| **VidFast / CineSrc** | Reported stuck loading in the same audit |
+| **P-Stream** | CSP `frame-ancestors 'self'` |
+| **Spenflix** | Bot challenge instead of a player |
+| **SuperEmbed / 2Embed / AutoEmbed / MultiEmbed** | Removed from recent audits; embed/gate issues |
+| **NetMirror** | Works, but contains an explicit auth-bypass step; hold unless accepted |
+| **Mapple** | Player/embed-style; likely needs no-sandbox/autoplay handling |
+| **Xprime** | Reported offline after upstream security changes |
+
+## Sources used
+
+- [stremio-addons.net](https://stremio-addons.net/) — current community addon directory.
+- [AIOStreams](https://github.com/Viren070/AIOStreams) — marketplace and provider presets.
+- [NuvioPlugin/All-in-One-Nuvio](https://github.com/NuvioPlugin/All-in-One-Nuvio) — 60+ Nuvio scrapers.
+- [phisher98/nuvio-providers](https://github.com/phisher98/nuvio-providers) — maintained scraper bundle.
+- [yoruix/nuvio-providers](https://github.com/yoruix/nuvio-providers) — maintained scraper bundle.
+- [michat88/nuvio-providers](https://github.com/michat88/nuvio-providers) — maintained scraper bundle.
+- [SA7ANI/cb-providers](https://github.com/SA7ANI/cb-providers) — curated, status-oriented provider set.
+- [fugegate/febbox-addon](https://github.com/fugegate/febbox-addon) — ShowBox/FebBox reference.
+- [ElfHosted Stremio addons guide](https://docs.elfhosted.com/stremio-addons/guide/recommended-addons/) — ecosystem context.
+- [Stremio official addons](https://github.com/Stremio/stremio-official-addons) — official-only baseline.
+
+## Porting checklist
+
+Before adding any candidate:
+
+1. Run the provider against a movie and a TV episode with the harness.
+2. Confirm it returns **playable** URLs, not just a non-empty list.
+3. Run `ffprobe` against at least two streams and verify codecs/resolution/duration.
+4. Record required headers, cookies, tokens, or proxy behavior.
+5. Add offline parser tests/fixtures for new parsing logic.
+6. Add a live canary case so future upstream breakage is detected.
+7. Update `providers/registry.js` and `PROVIDERS.md`.
+8. Bump the provider cache key if extraction logic changed.
+9. Only enable by default after the canary has passed repeatedly.
+
+## Important caveats
+
+- A maintained manifest is **not** a working-provider guarantee. Several listed
+  providers are disabled, reported dead, or region-gated.
+- Many implementations use reverse-engineered app APIs, hardcoded keys, or
+  `Referer`/`Origin` checks. Those can rotate without warning.
+- Do not replace five dead HubCloud providers with five more HubCloud clones.
+  Prefer independent infrastructure.
+- Some providers require account cookies or paid debrid/Usenet services. Treat
+  those as explicit product decisions, not free drop-in replacements.
+- These are unlicensed streaming sources in many cases. Legal, ISP, malware, and
+  credential-theft risks apply; verify manifests and source code before use.

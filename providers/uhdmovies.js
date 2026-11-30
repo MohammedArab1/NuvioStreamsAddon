@@ -1,3 +1,12 @@
+/**
+ * UHDMovies provider.
+ *
+ * Upstream status (2026-11-30): search and matching work, but download buttons
+ * now use a thenaukriadda SID gate. Following the gate reaches driveseed, whose
+ * instant CDN links return 400 {"error":"Invalid or expired link"}. Disabled by
+ * default until the download chain is usable again.
+ */
+
 const axios = require('axios');
 const cheerio = require('cheerio');
 const { URLSearchParams, URL } = require('url');

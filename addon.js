@@ -258,7 +258,7 @@ console.log('Using proxy/direct mode with Showbox.js');
 const scraper = require('./providers/Showbox.js');
 
 // Destructure the required functions from the selected scraper
-const { getStreamsFromTmdbId, convertImdbToTmdb, sortStreamsByQuality } = scraper;
+const { getStreamsFromTmdbId, convertImdbToTmdb, sortStreamsByQuality, hasCookieConfigured } = scraper;
 
 const manifest = require('./manifest.json');
 
@@ -879,7 +879,8 @@ builder.defineStreamHandler(async (args) => {
 
     // Detect presence of cookies (single or array)
     const hasCookiesArray = cookiesFromArray.length > 0;
-    const hasAnyCookies = allCookies.length > 0;
+    const hasAnyCookies = allCookies.length > 0 ||
+        (typeof hasCookieConfigured === 'function' && hasCookieConfigured());
     console.log(`Effective request details: ${JSON.stringify({
         regionPreference: userRegionPreference || 'none',
         hasCookie: hasAnyCookies,
@@ -893,9 +894,11 @@ builder.defineStreamHandler(async (args) => {
         console.log(`[addon.js] No region preference found in global config.`);
     }
 
-    if (hasAnyCookies) {
+    if (allCookies.length > 0) {
         const cookieSource = userCookie ? 'single' : 'array';
         console.log(`[addon.js] Using personal cookie(s): ${allCookies.length} cookie(s) available (source: ${cookieSource})`);
+    } else if (hasAnyCookies) {
+        console.log('[addon.js] Using local FebBox cookie from cookies.txt or environment.');
     } else {
         console.log(`[addon.js] No cookie found in global config.`);
     }
