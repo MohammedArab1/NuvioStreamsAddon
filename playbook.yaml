@@ -1,0 +1,62 @@
+- name: Deploy Nuvio Streams Addon to home VPS
+  hosts: home-vps
+  become: true
+
+  vars:
+    app_dir: /home/mohammed-arab/Desktop/Programming/NuvioStreamsAddon
+    app_port: 7777
+
+  tasks:
+    - name: Pull latest changes from Git
+      ansible.builtin.git:
+        repo: 'https://github.com/MohammedArab1/NuvioStreamsAddon.git'
+        dest: "{{ app_dir }}"
+        update: yes
+
+    - name: Check the production environment file
+      ansible.builtin.stat:
+        path: "{{ app_dir }}/.env"
+      register: env_file
+
+    - name: Fail when the production environment file is missing
+      ansible.builtin.fail:
+        msg: >-
+          Create {{ app_dir }}/.env on the VPS before deploying. Start from
+          .env.example and set TMDB_API_KEY, FEBBOX_UI_COOKIE, and
+          HLS_PROXY_SECRET.
+      when: not env_file.stat.exists
+
+    - name: Bring down Docker Compose application and remove local images
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        state: absent
+        remove_images: local
+
+    - name: Bring up Docker Compose application
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        state: present
+        build: always
+
+    - name: Wait for the addon manifest
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_port }}/manifest.json"
+        status_code: 200
+      register: manifest_response
+      retries: 20
+      delay: 2
+      until: manifest_response.status == 200
+
+    # `build: always` reuses the layer cache, but old layers stay in the build
+    # cache until pruned. Drop cache older than one week so the next deploy
+    # stays fast and the disk stays bounded.
+    - name: Drop stale Docker build cache
+      ansible.builtin.command:
+        argv:
+          - docker
+          - builder
+          - prune
+          - --force
+          - --filter
+          - until=168h
+      changed_when: false

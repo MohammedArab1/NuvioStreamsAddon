@@ -10,12 +10,13 @@ Single entry point for the remaining work.
 
 ## Start here
 
-- [ ] **Fix the Git/fork setup before committing anything.** See [Workstream 0](#workstream-0--git-fork-and-secret-hygiene).
-- [ ] **Remove `cookies.txt` from the Git index.** It is currently tracked and contains your FebBox token.
+- [x] **Fork the upstream repo on GitHub.** `origin` now points to your fork.
+- [x] **Remove `cookies.txt` from the Git index.** It was untracked without deleting the local file.
+- [ ] **Add an `upstream` remote** for syncing with `tapframe/NuvioStreamsAddon`.
 - [ ] **Commit the existing work on a branch** once secrets are excluded.
-- [ ] **Fork the upstream repo on GitHub and push your branch** (commands below).
+- [x] **Dockerize the application.** Image, Compose file, deployment docs, and Ansible playbook are in place.
+- [ ] **Deploy to the VPS and test through Cloudflare Tunnel.** See [Workstream 2](#workstream-2--docker-compose-and-vps-deployment).
 - [ ] **Build the provider canary** before adding more providers. See [Workstream 1](#workstream-1--provider-health-checks-and-weekly-automation).
-- [ ] **Dockerize and deploy** after the canary exists. See [Workstream 2](#workstream-2--docker-compose-and-vps-deployment).
 - [ ] **Add providers one at a time**, starting with the P1 list. See [Workstream 3](#workstream-3--provider-expansion).
 
 ---
@@ -67,6 +68,11 @@ Single entry point for the remaining work.
 | [DOCUMENTATION.md](DOCUMENTATION.md) | Original detailed setup, provider notes, FebBox cookie, proxy notes |
 | [PROVIDERS.md](PROVIDERS.md) | Current provider status matrix, blocked reasons, verification workflow, definition of done |
 | [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md) | Future provider backlog, P1/P2/P3 priorities, auth/gate notes, sources |
+| [DEPLOY.md](DEPLOY.md) | Docker Compose, Ansible deployment, Cloudflare Tunnel, VPS diagnostics |
+| [Dockerfile](Dockerfile) | Production Node 22 image with ffmpeg/ffprobe, non-root user, healthcheck |
+| [docker-compose.yml](docker-compose.yml) | Loopback-bound addon service with persistent cache volumes |
+| [inventory.yaml](inventory.yaml) | Ansible host inventory for the VPS |
+| [playbook.yaml](playbook.yaml) | Ansible deploy: pull, compose down/up, health wait, build-cache prune |
 | [.env.example](.env.example) | Full configuration surface: providers, TMDB, FebBox, HLS proxy, MovieBox |
 | [providers/registry.js](providers/registry.js) | Machine-readable provider status, domains, env flags, build args |
 | [scripts/provider-check.js](scripts/provider-check.js) | Single-provider live harness |
@@ -81,7 +87,7 @@ Single entry point for the remaining work.
 ### Relevant local-only files
 
 - `.env` — local secrets/configuration. Gitignored. Never commit.
-- `cookies.txt` — FebBox `ui` token(s). **Currently tracked by mistake.** Never commit.
+- `cookies.txt` — FebBox `ui` token(s). Removed from the Git index; keep the local file and never commit it.
 - `provider-health.json` — to be created by the canary. Commit only sanitized results, not tokens.
 
 ---
@@ -90,18 +96,17 @@ Single entry point for the remaining work.
 
 ### Immediate security fix
 
-`cookies.txt` is tracked in the index even though `.gitignore` lists it. Before
-committing anything:
+`cookies.txt` has been removed from the Git index with:
 
 ```bash
 git rm --cached cookies.txt
 ```
 
-This keeps the local file but removes it from the next commit. Confirm it is not
-staged:
+The local file still exists. Confirm it is not staged and remains ignored:
 
 ```bash
 git status --short
+git check-ignore -v cookies.txt
 ```
 
 If the token was ever committed and pushed, rotate it at FebBox. A tracked token
@@ -130,35 +135,33 @@ cache directories are excluded.
 
 ### Make this clone a fork
 
+> **Current status:** `origin` points to your fork. The `upstream` remote is not
+> configured yet; add it with the command in step 2 if you want to sync future
+> upstream changes.
+
 A normal clone cannot be turned into a GitHub fork retroactively. The clean fix
 is to fork upstream on GitHub, then point your existing clone at your fork.
 
-1. Open `https://github.com/tapframe/NuvioStreamsAddon` and click **Fork**.
-2. In your local clone:
+1. The fork already exists. Add the original repository as `upstream`:
 
 ```bash
-# Keep the original as upstream
-git remote rename origin upstream
-
-# Add your fork as origin
-git remote add origin git@github.com:<your-user>/NuvioStreamsAddon.git
-# or HTTPS:
-# git remote add origin https://github.com/<your-user>/NuvioStreamsAddon.git
+git remote add upstream https://github.com/tapframe/NuvioStreamsAddon.git
+git fetch upstream
 ```
 
-3. Push your branch:
+2. Push your branch to the fork:
 
 ```bash
 git push -u origin revive-providers
 ```
 
-4. Push `master` too if you want your fork’s default branch to contain the work:
+3. Push `master` too if you want your fork’s default branch to contain the work:
 
 ```bash
 git push -u origin master
 ```
 
-5. Verify:
+4. Verify:
 
 ```bash
 git remote -v
@@ -292,36 +295,50 @@ Suggested split:
 
 Goal: one command on the VPS, exposed through your existing Cloudflare Tunnel.
 
-### Files to add
+### Files added
 
-- [ ] `Dockerfile`
-  - Node 22/24 slim base
-  - install `ffmpeg` (includes `ffprobe`) and CA certificates
+- [x] `Dockerfile`
+  - Node 22.15.1 slim base
+  - `ffmpeg`/`ffprobe` and CA certificates
   - `npm ci --omit=dev`
-  - non-root user with writable cache dirs
+  - non-root `node` user with writable cache dirs
   - `EXPOSE 7777`
-  - `CMD ["node", "server.js"]`
-- [ ] `docker-compose.yml`
+  - healthcheck against `/manifest.json`
+- [x] `docker-compose.yml`
   - `restart: unless-stopped`
   - `env_file: .env`
-  - port `7777:7777` (or bind only to localhost)
-  - volumes for `.streams_cache`, `providers/.cache`, and optional `cookies.txt`
-  - healthcheck against `/manifest.json`
-- [ ] `.dockerignore`
+  - loopback-only port `127.0.0.1:7777:7777`
+  - named volumes for `.streams_cache` and `providers/.cache`
+  - healthcheck, log rotation, init, stop grace period
+- [x] `.dockerignore`
   - `node_modules`, `.git`, `.env`, `cookies.txt`, caches, logs
+- [x] `DEPLOY.md`
 - [ ] Optional `docker-compose.prod.yml` for the VPS
 - [ ] Optional `cloudflared` service or host-level tunnel config
 
 ### Docker notes
 
-- Mount `cookies.txt` read-only, or use `FEBBOX_UI_COOKIE`/`FEBBOX_UI_COOKIES` env vars.
+- Use `FEBBOX_UI_COOKIE`/`FEBBOX_UI_COOKIES` in `.env`; `cookies.txt` is excluded from the image.
 - Keep `HLS_PROXY_SECRET` stable across restarts.
 - Set `TMDB_API_KEY` and `MOVIEBOX_XFF` via `.env`.
 - Do not bake `.env` or cookies into the image.
 - `ffprobe` inside the container is for canaries; it is not the Stremio binary.
 - Persist caches so restarts do not lose provider state.
 - Run the container as a non-root user.
-- Check `docker compose logs -f` and `docker compose exec addon node --version`.
+- Check `docker compose logs -f` and `docker compose exec nuvio-addon node --version`.
+- [ ] Audit production dependencies (`npm audit`). The current image build reports
+  28 vulnerabilities, including `vm2` critical/deprecated issues. Review before
+  exposing the addon broadly.
+
+### Verified locally
+
+- [x] Image builds with Node 22/npm 10.
+- [x] Container starts and serves `/manifest.json`.
+- [x] VidSrc returns 1080p streams through the container.
+- [x] A proxied VidSrc HLS stream passes `ffprobe`.
+- [x] ShowBox works through the container when `FEBBOX_UI_COOKIE` is set.
+- [ ] Container canary run (pending `scripts/provider-canary.js`).
+- [ ] Cloudflare Tunnel test on the VPS.
 
 ### Cloudflare Tunnel
 
@@ -339,11 +356,13 @@ Goal: one command on the VPS, exposed through your existing Cloudflare Tunnel.
 
 ### Definition of done
 
-- [ ] `docker compose up -d --build` starts cleanly.
-- [ ] Manifest loads through the Cloudflare hostname.
-- [ ] At least two providers return playable streams.
+- [x] `docker compose build` succeeds locally.
+- [x] Container serves `/manifest.json` locally.
+- [x] At least two providers return playable streams through the container.
+- [ ] Manifest loads through the Cloudflare hostname on the VPS.
 - [ ] Canary can run inside the container.
-- [ ] Secrets are not present in the image or Git.
+- [x] Secrets are not present in the image.
+- [ ] `cookies.txt` is no longer tracked by Git.
 - [ ] Restart does not invalidate proxy URLs (stable `HLS_PROXY_SECRET`).
 
 ---

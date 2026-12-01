@@ -1,0 +1,6 @@
+webservers:
+  hosts:
+    home-vps:
+      ansible_host: 10.0.0.251
+  vars:
+    ansible_user: mohammed-arab
