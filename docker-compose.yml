@@ -10,9 +10,11 @@ services:
     # Leave room for in-flight provider/HTTP requests to finish cleanly.
     stop_grace_period: 15s
     ports:
-      # Loopback only: Cloudflare Tunnel should be the public entry point.
-      # Change to "7777:7777" only if you intentionally want LAN access.
-      - "127.0.0.1:7777:7777"
+      # LAN/private-network mode: bind only to the host's private interface.
+      # The Ansible playbook sets ADDON_BIND_IP to the inventory host address
+      # (10.0.0.251). Do not use 0.0.0.0 here: this host also has public IPv6
+      # addresses, and Docker would publish the port on them too.
+      - "${ADDON_BIND_IP:-127.0.0.1}:${ADDON_PORT:-7777}:7777"
     env_file:
       - .env
     environment:

@@ -15,7 +15,7 @@ Single entry point for the remaining work.
 - [ ] **Add an `upstream` remote** for syncing with `tapframe/NuvioStreamsAddon`.
 - [ ] **Commit the existing work on a branch** once secrets are excluded.
 - [x] **Dockerize the application.** Image, Compose file, deployment docs, and Ansible playbook are in place.
-- [ ] **Deploy to the VPS and test through Cloudflare Tunnel.** See [Workstream 2](#workstream-2--docker-compose-and-vps-deployment).
+- [ ] **Deploy to the VPS and test from the TV over the private LAN.** See [Workstream 2](#workstream-2--docker-compose-and-vps-deployment).
 - [ ] **Build the provider canary** before adding more providers. See [Workstream 1](#workstream-1--provider-health-checks-and-weekly-automation).
 - [ ] **Add providers one at a time**, starting with the P1 list. See [Workstream 3](#workstream-3--provider-expansion).
 
@@ -68,9 +68,9 @@ Single entry point for the remaining work.
 | [DOCUMENTATION.md](DOCUMENTATION.md) | Original detailed setup, provider notes, FebBox cookie, proxy notes |
 | [PROVIDERS.md](PROVIDERS.md) | Current provider status matrix, blocked reasons, verification workflow, definition of done |
 | [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md) | Future provider backlog, P1/P2/P3 priorities, auth/gate notes, sources |
-| [DEPLOY.md](DEPLOY.md) | Docker Compose, Ansible deployment, Cloudflare Tunnel, VPS diagnostics |
+| [DEPLOY.md](DEPLOY.md) | Docker Compose, Ansible deployment, private LAN mode, optional tunnel, VPS diagnostics |
 | [Dockerfile](Dockerfile) | Production Node 22 image with ffmpeg/ffprobe, non-root user, healthcheck |
-| [docker-compose.yml](docker-compose.yml) | Loopback-bound addon service with persistent cache volumes |
+| [docker-compose.yml](docker-compose.yml) | LAN-bound addon service with persistent cache volumes |
 | [inventory.yaml](inventory.yaml) | Ansible host inventory for the VPS |
 | [playbook.yaml](playbook.yaml) | Ansible deploy: pull, compose down/up, health wait, build-cache prune |
 | [.env.example](.env.example) | Full configuration surface: providers, TMDB, FebBox, HLS proxy, MovieBox |
@@ -293,7 +293,8 @@ Suggested split:
 
 ## Workstream 2 — Docker Compose and VPS deployment
 
-Goal: one command on the VPS, exposed through your existing Cloudflare Tunnel.
+Goal: one command on the VPS, reachable by the TV over the private LAN, with no
+public port or tunnel route.
 
 ### Files added
 
@@ -307,7 +308,7 @@ Goal: one command on the VPS, exposed through your existing Cloudflare Tunnel.
 - [x] `docker-compose.yml`
   - `restart: unless-stopped`
   - `env_file: .env`
-  - loopback-only port `127.0.0.1:7777:7777`
+  - LAN-bound port `${ADDON_BIND_IP}:7777:7777` (`10.0.0.251` on the VPS)
   - named volumes for `.streams_cache` and `providers/.cache`
   - healthcheck, log rotation, init, stop grace period
 - [x] `.dockerignore`
@@ -338,28 +339,35 @@ Goal: one command on the VPS, exposed through your existing Cloudflare Tunnel.
 - [x] A proxied VidSrc HLS stream passes `ffprobe`.
 - [x] ShowBox works through the container when `FEBBOX_UI_COOKIE` is set.
 - [ ] Container canary run (pending `scripts/provider-canary.js`).
-- [ ] Cloudflare Tunnel test on the VPS.
+- [ ] LAN test from the TV.
 
-### Cloudflare Tunnel
+### LAN/private-network mode
 
-- [ ] Point the tunnel hostname at `http://localhost:7777` (host tunnel) or
-  `http://addon:7777` (compose network).
-- [ ] Confirm forwarded proto/host headers reach the addon:
-  - `hlsProxy.getRequestOrigin()` reads `x-forwarded-proto`.
-  - `server.js` should trust the proxy if other origin logic depends on it.
-- [ ] Test:
-  - `https://<host>/manifest.json`
-  - `https://<host>/stream/movie/tt0111161.json?providers=showbox`
-  - a proxied HLS stream with `ffprobe`
-- [ ] Decide whether to put Cloudflare Access in front of the addon. Stremio must
-  be able to reach it; Access may require headers Stremio cannot send.
+- [x] Bind the published port to the host LAN IP, not `0.0.0.0` or `[::]`.
+- [x] Set `ADDON_BIND_IP` from the Ansible inventory host.
+- [ ] Remove the `stremiohttpaddon` ingress from Cloudflare Tunnel.
+- [ ] Confirm the TV is on `10.0.0.0/24` and can reach
+  `http://10.0.0.251:7777/manifest.json`.
+- [ ] Do not port-forward 7777 on the router.
+- [ ] If the host firewall is enabled, allow TCP 7777 only from the LAN subnet.
+- [ ] Optional: use a secret-path token if guest devices share the LAN.
+
+### Optional Cloudflare Tunnel
+
+Only if remote access is intentionally needed:
+
+- [ ] Point the tunnel at `http://10.0.0.251:7777`.
+- [ ] Confirm forwarded proto/host headers reach the addon.
+- [ ] Test manifest, stream, and proxied HLS playback.
+- [ ] Accept that a live tunnel makes the addon public.
 
 ### Definition of done
 
 - [x] `docker compose build` succeeds locally.
 - [x] Container serves `/manifest.json` locally.
 - [x] At least two providers return playable streams through the container.
-- [ ] Manifest loads through the Cloudflare hostname on the VPS.
+- [ ] Manifest loads from the TV at `http://10.0.0.251:7777/manifest.json`.
+- [ ] Cloudflare Tunnel ingress for this hostname is removed.
 - [ ] Canary can run inside the container.
 - [x] Secrets are not present in the image.
 - [ ] `cookies.txt` is no longer tracked by Git.
@@ -419,14 +427,164 @@ Then audit and choose from the P2 list.
 
 ---
 
+## Workstream 4 — Addon cleanup, dependencies, and hosting security
+
+Goal: make the code idiomatic, reduce the attack surface, and remove known
+production vulnerabilities before adding more providers.
+
+### Code quality and idiomatic cleanup
+
+- [ ] Replace remaining `global.currentRequestConfig` and global cookie state
+  with `AsyncLocalStorage`/`utils/requestContext.js` everywhere. The current
+  mixture can leak state between concurrent requests.
+- [ ] Centralize configuration and validate required env vars at startup
+  (`TMDB_API_KEY`, `HLS_PROXY_SECRET`, cookie settings).
+- [ ] Standardize the provider interface: one return shape, consistent
+  quality/size/header fields, registry-driven enable/disable.
+- [ ] Add central error handling, request timeouts/abort signals, and bounded
+  retries.
+- [ ] Add consistent structured logging with token/cookie/URL redaction.
+- [ ] Validate query/path parameters and add body-size limits.
+- [ ] Remove dead provider code, unused imports, and stale docs.
+- [ ] Add lint/format checks and keep `node --check`/`npm test` in CI.
+- [ ] Add graceful shutdown handling.
+- [ ] Bound cache sizes/TTLs and document what is safe to delete.
+- [ ] Decide whether `/api/validate-cookie` and `/api/febbox-flow` should remain
+  public; protect or remove them if they can be abused.
+
+### Dependency and supply-chain security
+
+- [ ] Run `npm audit --omit=dev` and fix non-breaking issues.
+- [ ] Replace or remove `vm2`; it is deprecated and reported critical.
+- [ ] Remove `puppeteer` if unused, or switch to `puppeteer-core` with an
+  explicitly managed browser.
+- [ ] Regenerate and verify `package-lock.json` with the Node 22/npm 10 toolchain.
+- [ ] Add Dependabot/Renovate for dependency updates.
+- [ ] Add container scanning (Trivy/Grype) and secret scanning (gitleaks) to CI.
+- [ ] Pin/update the Docker base image and review its OS packages.
+- [ ] Review `npm audit` output before exposing the addon broadly.
+
+### Hosting and application security
+
+- [ ] Keep the addon bound to the VPS LAN IP; remove the public tunnel ingress
+  and confirm the VPS firewall blocks `7777` from WAN/public IPv6.
+- [ ] Add `helmet`, disable `X-Powered-By`, and set sensible security headers
+  (`Referrer-Policy`, `X-Content-Type-Options`, HSTS at Cloudflare).
+- [ ] Scope/review CORS: Stremio clients need access, but avoid a blanket
+  wildcard if it is not required.
+- [ ] Add rate limiting for `/stream`, `/manifest`, provider lookups, and proxy
+  routes. Tune it for Cloudflare Tunnel.
+- [ ] Add request size limits and reject malformed IDs/URLs early.
+- [ ] Harden the container: `no-new-privileges`, drop capabilities, non-root,
+  writable cache volumes only, log rotation.
+- [ ] Audit the signed HLS proxy: fixed host allowlists, signature scope,
+  expiry, and no arbitrary upstream URLs.
+- [ ] Ensure tokens/cookies never appear in logs, error responses, or frontend
+  DOM.
+- [ ] Add monitoring/uptime checks and a backup plan for `.env`/cookies.
+- [ ] Document secret rotation, especially `HLS_PROXY_SECRET` and FebBox tokens.
+- [ ] Add a security checklist to the deploy docs.
+
+---
+
+## Workstream 5 — Simplify the front page
+
+Goal: remove the ElfHosted identity and reduce the page to a simple, owned
+landing page.
+
+- [ ] Remove all ElfHosted branding, logos, banners, links, trial/store copy, and
+  hostname-specific ElfHosted logic from `views/index.html`.
+- [ ] Remove the ElfHosted name from `manifest.json` and all page titles.
+- [ ] Remove Google Analytics/gtag and other third-party trackers from the page.
+- [ ] Remove remote fonts/images/scripts; keep the page self-contained.
+- [ ] Simplify to: addon name, short description, install button/manifest URL,
+  and optional provider/status notes.
+- [ ] Do not render cookies, tokens, or private install URLs in the DOM.
+- [ ] Keep the page responsive and accessible; no heavy framework needed.
+- [ ] Add a basic security header set and CSP for the page.
+- [ ] Update `README.md`/`DEPLOY.md` screenshots and text after the cleanup.
+- [ ] Decide whether the front page is public or protected separately from the
+  addon manifest.
+
+---
+
+## Workstream 6 — Authentication and access control
+
+Goal: make the addon private without breaking Stremio playback.
+
+**Current decision:** the Stremio SDK config-key flow is implemented through
+`ADDON_ACCESS_KEY`. LAN binding remains available for private use; the key allows
+intentional remote access through the tunnel.
+
+### Feasibility summary
+
+| Approach | Feasibility with Stremio | Notes |
+|---|---|---|
+| **Tailscale/WireGuard private network** | High, if every client can join | Strongest option. Remove public exposure or restrict the tunnel. |
+| **Secret path token** (`/t/<random>/manifest.json`) | High | Current server already handles path-based params and stream URLs. This is a capability URL, not true login. |
+| **IP allowlist at Cloudflare** | Medium | Compatible, but breaks on mobile/dynamic IPs. Use as defense-in-depth. |
+| **HTTP Basic auth** | Low/unreliable | Stremio may not prompt, persist, or forward credentials to stream requests. Test before committing. |
+| **Cookie/session login** | Low | Stremio’s HTTP client may not share browser cookies across manifest/stream requests. |
+| **Cloudflare Access / SSO** | Low | Browser SSO challenges usually break non-browser Stremio clients. Service tokens need headers Stremio cannot send. |
+| **mTLS** | No | Stremio has no client-certificate configuration. |
+
+### Stremio SDK key example (`manifest.config`)
+
+The official `Stremio/stremio-addon-with-key` example uses:
+
+- `manifest.config` with a required `key` field
+- `behaviorHints.configurationRequired: true`
+- SDK-generated `/:config?/manifest.json` and `/:config?/stream/...` routes
+- `args.config.key` validation in the stream handler
+
+This addon now implements the same config-path pattern with its existing custom
+manifest/stream router:
+
+- [x] Parse Stremio’s encoded JSON config segment from the URL path.
+- [x] Add `manifest.config` and `behaviorHints.configurationRequired` when
+  `ADDON_ACCESS_KEY` is set.
+- [x] Validate the key on configured manifest requests and stream requests.
+- [x] Remove `configurationRequired` for valid configured installs.
+- [x] Redirect `/` to `/configure` and serve a dedicated key page.
+- [x] Keep `/proxy/*` on its existing signed-URL validation.
+- [x] Use constant-time key comparison.
+- [x] Redact SDK config segments and keys from logs.
+- [x] Add `test/addonAuth.test.js`.
+- [ ] Install once through the real Stremio UI to confirm the generated link.
+- [ ] Add rate limiting for repeated invalid keys.
+- [ ] Decide whether to store a hash of the key instead of plaintext env.
+- [x] Document key rotation in `DEPLOY.md`.
+
+A hardcoded key in the Stremio demo is fine for demonstration, but **not
+production security** if the repository or container image is public: anyone can
+read it and use the addon. Use a long `ADDON_ACCESS_KEY` env value and treat the
+install URL as a capability URL.
+
+### Recommended direction
+
+- The SDK key flow is now implemented and can be used when exposing the addon
+  through the tunnel or LAN.
+- The private LAN remains the strongest default; the key adds protection when
+  remote access is intentional.
+- If every device can install **Tailscale**, that is still a stronger network
+  boundary than a URL key.
+- Do **not** rely on Basic auth or Cloudflare Access as the only protection
+  until it is verified end-to-end with Stremio desktop and mobile.
+- Treat a secret URL as a capability: anyone with the URL has access. Rotate it
+  if it leaks, and keep it out of logs, screenshots, and the public front page.
+
+---
+
 ## Suggested sequence
 
 1. **Repo hygiene** — remove `cookies.txt` from index, commit on a branch, fork/push.
 2. **Canary** — `scripts/provider-canary.js` + health history.
 3. **Automation** — daily canary, weekly discovery, agent on failure.
-4. **Docker** — Dockerfile + compose + Cloudflare Tunnel.
-5. **Providers** — VidLink → Castle → VegaMovies → Streamflix → 1Shows.
-6. **Docs** — update `PROVIDERS.md` and `PROVIDER_CANDIDATES.md` after each provider.
+4. **Docker** — Dockerfile + compose + private LAN binding, optional tunnel.
+5. **Cleanup/security** — Workstream 4, then choose the auth model.
+6. **Front page** — Workstream 5.
+7. **Providers** — VidLink → Castle → VegaMovies → Streamflix → 1Shows.
+8. **Docs** — update `PROVIDERS.md` and `PROVIDER_CANDIDATES.md` after each provider.
 
 ---
 
@@ -437,8 +595,10 @@ Then audit and choose from the P2 list.
 - [ ] Auto-fix policy: patch + re-test automatically, or open a PR for review?
 - [ ] Auto-removal policy: disable by default vs delete code?
 - [ ] Provider discovery: only maintained Nuvio manifests, or also Stremio directories/blogs?
-- [ ] Docker host: addon container on same VPS as Cloudflare Tunnel, or tunnel in compose?
-- [ ] Cloudflare Access: public hostname or protected?
+- [x] Docker host: addon is LAN-bound on the VPS; Cloudflare Tunnel is optional/removed.
+- [ ] Cloudflare Tunnel: remove the public ingress or keep it intentionally?
+- [x] Authentication model: Stremio SDK config key implemented with `ADDON_ACCESS_KEY`.
+- [ ] Front page: public landing page or separately protected?
 - [ ] ShowBox cookie rotation: manual or scheduled reminder?
 - [ ] Anime/regional providers: in scope or not?
 

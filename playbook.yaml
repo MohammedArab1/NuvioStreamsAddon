@@ -26,6 +26,13 @@
           HLS_PROXY_SECRET.
       when: not env_file.stat.exists
 
+    - name: Bind the published port to the VPS private LAN address
+      ansible.builtin.lineinfile:
+        path: "{{ app_dir }}/.env"
+        regexp: '^ADDON_BIND_IP='
+        line: "ADDON_BIND_IP={{ ansible_host }}"
+        create: false
+
     - name: Bring down Docker Compose application and remove local images
       community.docker.docker_compose_v2:
         project_src: "{{ app_dir }}"
@@ -40,7 +47,7 @@
 
     - name: Wait for the addon manifest
       ansible.builtin.uri:
-        url: "http://127.0.0.1:{{ app_port }}/manifest.json"
+        url: "http://{{ ansible_host }}:{{ app_port }}/manifest.json"
         status_code: 200
       register: manifest_response
       retries: 20

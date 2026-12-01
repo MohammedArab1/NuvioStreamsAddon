@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+require('dotenv').config();
+
 const express = require('express');
 // const { serveHTTP } = require('stremio-addon-sdk'); // serveHTTP is not directly used with Express in this setup
 const addonInterface = require('./addon');
@@ -9,6 +11,7 @@ const crypto = require('crypto'); // For generating a simple hash for personaliz
 const axios = require('axios'); // Added axios for HTTP requests
 const { AsyncLocalStorage } = require('async_hooks');
 const hlsProxy = require('./utils/hlsProxy');
+const addonAuth = require('./utils/addonAuth');
 // body-parser is not strictly needed if we remove the POST /api/set-cookie endpoint and don't have other JSON POST bodies to parse for now.
 // const bodyParser = require('body-parser'); 
 
@@ -47,6 +50,12 @@ app.use(express.json()); // Middleware to parse JSON bodies, needed for /api/val
 // REMOVE: bodyParser.json() if no other routes need it.
 // app.use(bodyParser.json());
 
+// In key mode the public landing page is just the key configuration page.
+// The full provider/cookie UI remains available when auth is disabled.
+if (addonAuth.isAuthEnabled()) {
+    app.get('/', (req, res) => res.redirect('/configure'));
+}
+
 // Serve static files from the 'views' directory (for the landing page)
 app.use(express.static(path.join(__dirname, 'views')));
 
@@ -55,7 +64,10 @@ app.use('/static', express.static(path.join(__dirname, 'static')));
 
 // Configure route - handles both direct access and path-based parametrized access
 app.get('*configure', (req, res) => {
-    res.sendFile(path.join(__dirname, 'views', 'index.html'));
+    const configurePage = addonAuth.isAuthEnabled()
+        ? 'configure-auth.html'
+        : 'index.html';
+    res.sendFile(path.join(__dirname, 'views', configurePage));
 });
 
 // Middleware to extract user-supplied cookie, region, and providers from request query
@@ -69,6 +81,7 @@ app.use((req, res, next) => {
     const userCookiesParam = req.query.cookies; // JSON array of ui tokens
     const userScraperApiKey = req.query.scraper_api_key;
     const userExcludeCodecsQuery = req.query.exclude_codecs;
+    const sdkConfig = addonAuth.parseSdkConfigFromPath(req.path);
 
     // Extract from URL path (new format for Android compatibility)
     const pathParams = {};
@@ -99,12 +112,23 @@ app.use((req, res, next) => {
             if (maskedPathParams.cookie) maskedPathParams.cookie = '[MASKED]';
             if (maskedPathParams.cookies) maskedPathParams.cookies = '[MASKED_ARRAY]';
             if (maskedPathParams.scraper_api_key) maskedPathParams.scraper_api_key = '[MASKED]';
+            if (maskedPathParams.key) maskedPathParams.key = '[MASKED]';
             console.log(`[server.js] Extracted path parameters: ${JSON.stringify(maskedPathParams)}`);
         }
     }
 
     // Build request-specific config (isolated per request)
     const requestConfig = {};
+
+    if (sdkConfig) {
+        requestConfig.sdkConfig = sdkConfig;
+    }
+
+    const accessKey = (sdkConfig && sdkConfig.key) || pathParams.key || req.query.key;
+    if (accessKey) {
+        requestConfig.accessKey = String(accessKey);
+    }
+    requestConfig.authorized = addonAuth.isValidAccessKey(requestConfig.accessKey);
 
     // Prioritize path parameters over query parameters
     const cookie = pathParams.cookie || userSuppliedCookie;
@@ -171,12 +195,14 @@ app.use((req, res, next) => {
         if (configForLog.cookie) configForLog.cookie = '[PRESENT: ****]';
         if (configForLog.scraper_api_key) configForLog.scraper_api_key = '[PRESENT: ****]';
         if (configForLog.cookies) configForLog.cookies = `[${configForLog.cookies.length} cookies]`;
+        if (configForLog.accessKey) configForLog.accessKey = '[PRESENT: ****]';
+        if (configForLog.sdkConfig) configForLog.sdkConfig = '[PRESENT: ****]';
 
         console.log(`[server.js] Request config for this request: ${JSON.stringify(configForLog)}`);
 
         // Debug logging for stream requests (mask sensitive)
         if (req.path.includes('stream') || req.url.includes('stream')) {
-            const maskedUrlForLog = (req.url || '').replace(/(cookie=|cookies=|scraper_api_key=)[^&/]+/g, '$1[MASKED]');
+            const maskedUrlForLog = addonAuth.maskSdkConfigPath(req.url || '');
             const maskedPathParamsForLog = (() => {
                 try {
                     const clone = { ...pathParams };
@@ -200,10 +226,9 @@ app.use((req, res, next) => {
         }
     }
 
-    // Log the full URL for debugging (mask the cookie value and API key for privacy)
+    // Log the full URL for debugging (mask credentials and SDK config).
     const fullUrl = req.originalUrl || req.url;
-    let maskedUrl = fullUrl.replace(/cookie=([^&/]+)/g, 'cookie=[MASKED]');
-    maskedUrl = maskedUrl.replace(/scraper_api_key=([^&/]+)/g, 'scraper_api_key=[MASKED]');
+    const maskedUrl = addonAuth.maskSdkConfigPath(fullUrl);
 
     // Only log for relevant paths to reduce noise
     if (req.path.includes('/manifest.json') || req.path.startsWith('/stream')) {
@@ -222,6 +247,21 @@ app.use((req, res, next) => {
 
         next();
     });
+});
+
+// Enforce the addon key on stream requests. The manifest route handles the
+// unconfigured/configured manifest flow separately.
+app.use((req, res, next) => {
+    if (!addonAuth.isAuthEnabled()) return next();
+
+    const requestConfig = getRequestConfig();
+    const isStreamRequest = req.path.includes('/stream/') || req.path === '/stream';
+
+    if (isStreamRequest && !requestConfig.authorized) {
+        return res.status(401).json({ error: 'Addon key missing or invalid.' });
+    }
+
+    next();
 });
 
 // REMOVE: API endpoint for setting a custom cookie (/api/set-cookie)
@@ -437,8 +477,8 @@ app.use((req, res, next) => {
 
     // Log the cookie and region preference for debugging
     if (req.path === '/manifest.json' || req.path === '/stream') {
-        console.log(`Request to ${req.path}: User cookie provided: ${userCookie ? 'Yes (length: ' + userCookie.length + ')' : 'No'}`);
-        console.log(`Request to ${req.path}: Region preference: ${userRegionPreference || 'None'}`);
+        console.log(`Request to ${addonAuth.maskSdkConfigPath(req.path)}: User cookie provided: ${userCookie ? 'Yes (length: ' + userCookie.length + ')' : 'No'}`);
+        console.log(`Request to ${addonAuth.maskSdkConfigPath(req.path)}: Region preference: ${userRegionPreference || 'None'}`);
 
         // Log the full URL with cookie masked for privacy
         const fullUrl = req.protocol + '://' + req.get('host') + req.originalUrl;
@@ -473,12 +513,9 @@ app.use((req, res, next) => {
 
     if (pathMatch) {
         const [, pathParams, type, id] = pathMatch;
-        console.log(`[server.js] Detected path-based stream request: ${req.path.replace(/(cookie=|cookies=|scraper_api_key=)[^/&]+/g, '$1[MASKED]')}`);
+        console.log(`[server.js] Detected path-based stream request: ${addonAuth.maskSdkConfigPath(req.path)}`);
         // Mask any sensitive values in the composed pathParams string
-        const maskedParamsStr = String(pathParams)
-            .replace(/(cookie=)[^/&]+/g, '$1[MASKED]')
-            .replace(/(cookies=)[^/&]+/g, '$1[MASKED_ARRAY]')
-            .replace(/(scraper_api_key=)[^/&]+/g, '$1[MASKED]');
+        const maskedParamsStr = addonAuth.maskSdkConfigPath(String(pathParams));
         console.log(`[server.js] Path params: ${maskedParamsStr}, Type: ${type}, ID: ${id}`);
 
         // Rewrite the URL to the standard format that the SDK expects
@@ -494,9 +531,10 @@ app.use((req, res, next) => {
 // Serve a customized version of manifest.json - catch path-based format first
 app.get('*manifest.json', async (req, res) => {
     try {
-        const userCookie = global.currentRequestConfig.cookie;
-        const userRegion = global.currentRequestConfig.region;
-        const userProviders = global.currentRequestConfig.providers;
+        const requestConfig = getRequestConfig();
+        const userCookie = requestConfig.cookie;
+        const userRegion = requestConfig.region;
+        const userProviders = requestConfig.providers;
 
         const originalManifest = addonInterface.manifest;
         let personalizedManifest = JSON.parse(JSON.stringify(originalManifest)); // Deep clone
@@ -511,6 +549,47 @@ app.get('*manifest.json', async (req, res) => {
 
         // Flag to check if any personalization was applied for ID/Name generation
         let isPersonalized = false;
+
+        // Stremio SDK config-key flow. The key arrives as an encoded JSON path
+        // segment and is validated here before Stremio is allowed to install.
+        const authEnabled = addonAuth.isAuthEnabled();
+        const accessKey = requestConfig.accessKey;
+        const hasConfiguredKey = Boolean(accessKey);
+        const keyValid = !authEnabled || !hasConfiguredKey || addonAuth.isValidAccessKey(accessKey);
+
+        if (authEnabled && hasConfiguredKey && !keyValid) {
+            return res.status(401).json({ error: 'Addon key missing or invalid.' });
+        }
+
+        if (authEnabled) {
+            const keyConfigIndex = personalizedManifest.config.findIndex(c => c.key === 'key');
+            const keyConfig = {
+                key: 'key',
+                title: 'Addon Access Key',
+                type: 'password',
+                required: true
+            };
+
+            if (keyConfigIndex > -1) {
+                personalizedManifest.config[keyConfigIndex] = keyConfig;
+            } else {
+                personalizedManifest.config.unshift(keyConfig);
+            }
+
+            personalizedManifest.behaviorHints = {
+                ...(personalizedManifest.behaviorHints || {}),
+                configurable: true
+            };
+
+            if (hasConfiguredKey && keyValid) {
+                // Match the SDK behavior: configured installs are immediately installable.
+                delete personalizedManifest.behaviorHints.configurationRequired;
+                delete personalizedManifest.behaviorHints.configurable;
+                isPersonalized = true;
+            } else {
+                personalizedManifest.behaviorHints.configurationRequired = true;
+            }
+        }
 
         if (userCookie) {
             isPersonalized = true;
@@ -580,9 +659,9 @@ app.get('*manifest.json', async (req, res) => {
         }
 
         // Handle minimum qualities
-        if (global.currentRequestConfig.minQualities) {
+        if (requestConfig.minQualities) {
             isPersonalized = true;
-            const minQualitiesString = JSON.stringify(global.currentRequestConfig.minQualities);
+            const minQualitiesString = JSON.stringify(requestConfig.minQualities);
             const minQualitiesConfigIndex = personalizedManifest.config.findIndex(c => c.key === 'minQualities');
             if (minQualitiesConfigIndex > -1) {
                 personalizedManifest.config[minQualitiesConfigIndex].default = minQualitiesString;
@@ -600,7 +679,7 @@ app.get('*manifest.json', async (req, res) => {
         }
 
         // Handle Scraper API key
-        if (global.currentRequestConfig.scraper_api_key) {
+        if (requestConfig.scraper_api_key) {
             isPersonalized = true;
             // Don't show the actual key in the manifest for security reasons
             personalizedManifest.config.push({
@@ -617,6 +696,10 @@ app.get('*manifest.json', async (req, res) => {
         if (isPersonalized) {
             // Create a simple identifier from the combination for the manifest ID
             let identifierSource = (userCookie || 'nocookie') + '-' + (userRegion || 'noregion') + '-' + (userProviders || 'allproviders');
+            if (authEnabled && accessKey) {
+                // Do not expose the key itself; only a short hash differentiates installs.
+                identifierSource += `-${crypto.createHash('sha1').update(accessKey).digest('hex').substring(0, 8)}`;
+            }
             const hash = crypto.createHash('sha1').update(identifierSource).digest('hex').substring(0, 8);
             personalizedManifest.id = `${originalManifest.id}_${hash}`;
             console.log(`[Manifest] Personalized manifest ID set to: ${personalizedManifest.id}`);
@@ -729,11 +812,14 @@ app.get('/api/region-status', (req, res) => {
 const PORT = process.env.PORT || 7777;
 
 app.listen(PORT, () => {
-    console.log(`Nuvio Streams Addon landing page available at http://localhost:${PORT}`);
-    // console.log(`Cookie setup page available at http://localhost:${PORT}/setup`); // Removed
-    const manifestUrl = `http://localhost:${PORT}/manifest.json`;
-    console.log(`Default Addon Manifest available at: ${manifestUrl}`);
-    console.log(`To generate a personalized manifest, append ?cookie=YOUR_URL_ENCODED_COOKIE to the manifest URL.`);
-    console.log(`Example: http://localhost:${PORT}/manifest.json?cookie=ui%3Dyourcookievalue`);
-    console.log(`Install example: stremio://localhost:${PORT}/manifest.json?cookie=ui%3Dyourcookievalue`);
+    if (addonAuth.isAuthEnabled()) {
+        console.log(`Addon access key enabled. Configure at http://localhost:${PORT}/configure`);
+    } else {
+        console.log(`Nuvio Streams Addon landing page available at http://localhost:${PORT}`);
+        const manifestUrl = `http://localhost:${PORT}/manifest.json`;
+        console.log(`Default Addon Manifest available at: ${manifestUrl}`);
+        console.log(`To generate a personalized manifest, append ?cookie=YOUR_URL_ENCODED_COOKIE to the manifest URL.`);
+        console.log(`Example: http://localhost:${PORT}/manifest.json?cookie=ui%3Dyourcookievalue`);
+        console.log(`Install example: stremio://localhost:${PORT}/manifest.json?cookie=ui%3Dyourcookievalue`);
+    }
 }); 

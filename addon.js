@@ -776,6 +776,12 @@ builder.defineStreamHandler(async (args) => {
     // Read config from global set by server.js middleware
     // Use getRequestConfig() (AsyncLocalStorage) for thread safety, fall back to global legacy variable
     const requestSpecificConfig = (global.getRequestConfig ? global.getRequestConfig() : null) || global.currentRequestConfig || {};
+
+    // Defense in depth: server.js rejects unauthorized stream requests first.
+    if (process.env.ADDON_ACCESS_KEY && requestSpecificConfig.authorized !== true) {
+        throw new Error('Addon key missing or invalid.');
+    }
+
     // Mask sensitive fields for logs
     const maskedForLog = (() => {
         try {
@@ -784,6 +790,8 @@ builder.defineStreamHandler(async (args) => {
             if (clone.cookies && Array.isArray(clone.cookies)) clone.cookies = `[${clone.cookies.length} cookies]`;
             if (clone.scraper_api_key) clone.scraper_api_key = '[PRESENT: ****]';
             if (clone.chosenFebboxBaseCookieForRequest) clone.chosenFebboxBaseCookieForRequest = '[PRESENT: ****]';
+            if (clone.accessKey) clone.accessKey = '[PRESENT: ****]';
+            if (clone.sdkConfig) clone.sdkConfig = '[PRESENT: ****]';
             return clone;
         } catch (_) {
             return { masked: true };
@@ -808,9 +816,16 @@ builder.defineStreamHandler(async (args) => {
     }
 
     console.log("--- FULL ARGS OBJECT (from SDK) ---");
-    console.log(JSON.stringify(args, null, 2));
-    console.log("--- SDK ARGS.CONFIG (still logging for comparison) ---");
-    console.log(JSON.stringify(sdkConfig, null, 2)); // Log the original sdkConfig
+    console.log(JSON.stringify({
+        ...args,
+        config: sdkConfig && typeof sdkConfig === 'object'
+            ? `[keys: ${Object.keys(sdkConfig).join(', ')}]`
+            : undefined
+    }, null, 2));
+    console.log("--- SDK ARGS.CONFIG ---");
+    console.log(sdkConfig && typeof sdkConfig === 'object'
+        ? `[keys: ${Object.keys(sdkConfig).join(', ')}]`
+        : 'none');
     console.log("---------------------------------");
 
     // Helper to get flag emoji from URL hostname
