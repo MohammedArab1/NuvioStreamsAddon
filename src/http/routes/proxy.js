@@ -1,4 +1,5 @@
 const express = require('express');
+const dashProxy = require('../../../utils/dashProxy');
 const hlsProxy = require('../../../utils/hlsProxy');
 const mediaProxy = require('../../../utils/mediaProxy');
 const { proxyLimiter } = require('../middleware/rateLimit');
@@ -23,6 +24,11 @@ function createProxyRouter() {
     router.get('/proxy/arabseed/:file', handleArabSeedProxy);
     router.head('/proxy/arabseed', handleArabSeedProxy);
     router.head('/proxy/arabseed/:file', handleArabSeedProxy);
+
+    router.get('/proxy/vidlink/manifest', dashProxy.handleRequest);
+    router.get('/proxy/vidlink/segment', dashProxy.handleRequest);
+    router.head('/proxy/vidlink/manifest', dashProxy.handleRequest);
+    router.head('/proxy/vidlink/segment', dashProxy.handleRequest);
 
     const handleCimacloudProxy = (req, res) => hlsProxy.handleRequest(req, res, 'cimacloud');
     router.get('/proxy/cimacloud', handleCimacloudProxy);

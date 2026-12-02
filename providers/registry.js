@@ -91,6 +91,27 @@ const PROVIDERS = [
         ]
     },
     {
+        id: 'vidlink',
+        name: 'VidLink',
+        modulePath: './vidlink',
+        adapterPath: './adapters/vidlink',
+        exportName: 'getVidLinkStreams',
+        envFlag: 'ENABLE_VIDLINK_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['vidlink.pro', 'enc-dec.app', 'surge.flooderrr.store', 'hakunaymatata.com'],
+        status: 'working',
+        notes: 'General English movies and TV. Encrypts the TMDB ID via enc-dec.app and returns VidLink’s 480p HEVC DASH transcode through the signed /proxy/vidlink DASH proxy. Verified with dash.js in Chrome (readyState 4, playback); ffprobe in this environment cannot parse DASH. Raw MP4 qualities are not returned because the CDN currently rejects direct requests with 428/429.',
+        buildArgs: (ctx) => [
+            ctx.tmdbId,
+            ctx.mediaType,
+            ctx.seasonNum,
+            ctx.episodeNum,
+            ctx.title || null,
+            ctx.year || null
+        ]
+    },
+    {
         id: 'soapertv',
         name: 'SoaperTV',
         modulePath: './soapertv',

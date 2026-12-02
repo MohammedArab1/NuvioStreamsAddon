@@ -7,6 +7,7 @@ const ACTIVE_ADAPTERS = [
     'cimacloud',
     'akwam',
     'arabseed',
+    'vidlink',
     'vixsrc',
     'vidzee',
     'moviebox',

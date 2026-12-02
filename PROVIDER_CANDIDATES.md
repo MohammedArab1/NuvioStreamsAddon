@@ -41,7 +41,7 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 
 | Provider | Content | Languages | Formats | Sources | Why it stands out | Main risk |
 |---|---|---|---|---|---|---|
-| **VidLink** | Movie/TV | en | MP4, HLS | allinone, michat, phisher, yoruix | Simple API, direct HLS, general English coverage | Player `Referer`/`Origin`; API can rotate |
+| **VidLink** | Movie/TV | en | DASH 480p | allinone, michat, phisher, yoruix | **Implemented 2026-12-02**: signed `/proxy/vidlink` DASH proxy; verified with dash.js in Chrome; raw MP4s currently return 428/429 | Player `Referer`/`Origin`; this ffprobe build cannot parse DASH |
 | **Castle** | Movie/TV | en | MP4, HLS | allinone, cb, michat, phisher, yoruix | Multi-server general provider; fits existing HLS proxy | Reverse-engineered app API and hardcoded client values |
 | **Streamflix** | Movie/TV | en | MP4, MKV | michat, phisher, yoruix | Direct API/file links; general English | TV lookup uses a WebSocket; more moving parts |
 | **VegaMovies** | Movie/TV | en, hi | MP4, MKV | allinone, cb | Strong Indian/Hindi + 4K replacement for TopMovies/UHDMovies | Shares download-host ecosystem with HDHub4u/MoviesDrive |
@@ -57,8 +57,8 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **Goated** | Movie/TV | en, hi, ru, es | MP4, MKV, HLS | allinone | Multi-language general source | Single maintained source |
 | **Peachify** | Movie/TV | en, hi, te, ta, pt | MP4, HLS | allinone | Multi-language general source | Single maintained source |
 
-**Recommended first three:** VidLink → Castle → VegaMovies. They are the fastest
-wins and cover general English, multi-server, and Hindi/4K respectively.
+**Next up:** Castle → VegaMovies. VidLink is implemented; the remaining two are
+the fastest wins for multi-server English and Hindi/4K coverage.
 
 ## Arabic content — researched 2026-12-01
 

@@ -45,6 +45,7 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 | CimaCloud | ✅ Working | Arabic-focused catalogue; signed HLS proxy; Arabic-title coverage still partial |
 | Akwam | ✅ Working | Season-aware Arabic matching; Bab Al-Hara S01E01 verified; direct MP4 |
 | ArabSeed | ✅ Working | MySeed mirror; direct MP4 via signed `/proxy/arabseed`; Inception and Bab Al-Hara S13E01 verified |
+| VidLink | ✅ Working | 480p DASH via signed `/proxy/vidlink`; dash.js/Chrome verified; raw MP4s currently 428/429 |
 
 ### Blocked / disabled
 
@@ -387,7 +388,7 @@ Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic
 - [x] CimaCloud (Arabic, first)
 - [x] Akwam (Arabic, second; season-aware matching)
 - [x] ArabSeed (Arabic, third; MySeed direct mirrors)
-- [ ] VidLink
+- [x] VidLink (general English; 480p DASH via signed proxy)
 - [ ] Castle
 - [ ] VegaMovies
 - [ ] Streamflix
@@ -602,7 +603,7 @@ install URL as a capability URL.
 4. **Docker** — Dockerfile + Compose + loopback binding + Cloudflare Tunnel.
 5. **Cleanup/security** — Workstream 4, then choose the auth model.
 6. **Front page** — Workstream 5.
-7. **Providers** — VidLink → Castle → VegaMovies → Streamflix → 1Shows.
+7. **Providers** — Castle → VegaMovies → Streamflix → 1Shows.
 8. **Docs** — update `PROVIDERS.md` and `PROVIDER_CANDIDATES.md` after each provider.
 
 ---

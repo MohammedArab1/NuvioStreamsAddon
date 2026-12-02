@@ -236,6 +236,7 @@ ENABLE_MOVIEBOX_PROVIDER=true
 ENABLE_CIMACLOUD_PROVIDER=true
 ENABLE_AKWAM_PROVIDER=true
 ENABLE_ARABSEED_PROVIDER=true
+ENABLE_VIDLINK_PROVIDER=true
 ENABLE_SOAPERTV_PROVIDER=true
 ```
 
@@ -253,6 +254,7 @@ ENABLE_SOAPERTV_PROVIDER=true
 | CimaCloud | Movies/TV | Arabic catalogue; signed HLS proxy |
 | Akwam | Movies/TV | Arabic; season-aware matching; signed MP4 proxy |
 | ArabSeed | Movies/TV | Arabic; MySeed direct mirrors; signed MP4 proxy |
+| VidLink | Movies/TV | 480p DASH via signed `/proxy/vidlink` |
 | SoaperTV | TV | Episodic content |
 
 ### Performance Settings

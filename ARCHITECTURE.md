@@ -70,6 +70,16 @@ Akwam and ArabSeed MP4s use `utils/mediaProxy.js`:
 - Forwarded Referer/User-Agent
 - Streaming body, not a full-file buffer
 
+## Signed DASH proxy
+
+VidLink DASH uses `utils/dashProxy.js`:
+
+- Signed manifest and segment URLs
+- Rewrites `SegmentTemplate` initialization/media URLs through the signed segment route
+- Forwards `Referer: https://vidlink.pro/` to the manifest and every segment
+- Range/`206` passthrough on segments
+- Streaming segment bodies
+
 ## Provider flow
 
 ```text
@@ -86,15 +96,15 @@ addon.js (thin assembly)
 ```
 
 `src/services/streamService.js` owns selection, provider deadlines, retries,
-cache reads/writes, filtering, sorting, timing, and error isolation. All 16
+cache reads/writes, filtering, sorting, timing, and error isolation. All 17
 providers expose standard adapters; blocked providers remain disabled through
 the registry. `providers/shared/http.js` provides shared timeout, size-limit,
 referer, and URL checks for fetch-based providers. Vixsrc and VidSrc use it
 today.
 
 All cache-using providers use `providers/shared/cache.js`: one shared Redis
-connection with the existing provider namespaces and file fallback. All 16
-providers have standard adapters, shared HTTP helpers cover Vixsrc/VidSrc/ArabSeed,
+connection with the existing provider namespaces and file fallback. All 17
+providers have standard adapters, shared HTTP helpers cover Vixsrc/VidSrc/ArabSeed/VidLink,
 `providers/shared/parse.js` normalizes provider labels, and `linkResolver`
 checks every outbound URL with `src/net/urlSafety`.
 

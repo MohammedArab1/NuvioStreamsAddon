@@ -66,12 +66,16 @@ extension-less segment URLs, which libmpv/ffmpeg rejects for HLS.
 
 Akwam and ArabSeed MP4s use `utils/mediaProxy.js`: HTTPS, signed expiry, `Range`/`206` passthrough, and a fixed `video/mp4` content type. Akwam uses `/proxy/akwam`; ArabSeed uses `/proxy/arabseed` with the MySeed Referer. HLS providers use the playlist-aware proxy below.
 
+VidLink DASH uses `utils/dashProxy.js`: signed manifest and segment URLs, `SegmentTemplate` rewriting, `Referer: https://vidlink.pro/` forwarding, and `Range` passthrough on segments.
+
 Playback can be verified without Stremio:
 
 ```bash
 ffprobe -v error -show_entries stream=codec_name,codec_type,width,height \
   "http://localhost:7777/proxy/vidzee/file.m3u8?u=...&s=..."
 ```
+
+The ffprobe build used for this audit cannot parse DASH manifests (public MPDs fail too), so VidLink was verified with `dash.js` in Chrome instead; the production `/proxy/vidlink` route reached `readyState 4` and played ~19 seconds.
 
 ## Baseline (2026-11-30)
 
@@ -83,6 +87,7 @@ verified with *Breaking Bad* S01E01.
 | **4KHDHub** | ✅ Working | 6 streams. Only provider returning results at baseline. |
 | **Akwam** | ✅ Working | Arabic movies and series. Season-aware title matching resolves *Bab Al-Hara* S01E01 correctly; direct MP4 verified with ffprobe. Akwam CDN hosts currently have expired TLS, so streams are served through the signed HTTPS `/proxy/akwam` media proxy with byte-range support, `video/mp4`, and forwarded Referer/User-Agent headers. Added 2026-12-01. |
 | **ArabSeed** | ✅ Working | Arabic movies and series through the current MySeed mirror (`m.myseed.tv`). Resolves the public `d.arabseed.top` direct-download mirrors, probes each MP4, and serves it through the signed `/proxy/arabseed` range proxy with the MySeed Referer. Verified *Inception* 1080p/720p and *Bab Al-Hara* S13E01 720p/480p with ffprobe. Some newer episode mirrors return transient CDN 503s and are dropped rather than returned as broken streams. Season coverage follows the MySeed catalogue, so an unpublished season returns no streams. Added 2026-12-02. |
+| **VidLink** | ✅ Working (480p) | General English movies/TV. Encrypts the TMDB ID via `enc-dec.app` and returns a 480p HEVC DASH transcode through the signed `/proxy/vidlink` DASH proxy. Verified in Chrome with dash.js (readyState 4, 18.9s played) because this ffprobe build cannot parse DASH. Raw MP4 qualities are not returned: the CDN currently rejects direct requests with 428/429. Added 2026-12-02. |
 | **CimaCloud** | ✅ Working | Arabic-focused catalogue. Live-verified with *Inception* (5 HLS streams) and *Breaking Bad* S01E01 (10 streams); HLS playback uses the signed `/proxy/cimacloud` preset. Arabic-title coverage needs more work: several Arabic movies/series were not found, and one Arabic-dubbed series matched but had no playable servers. Added 2026-12-01. |
 | **Vixsrc** | ✅ Working | Fixed. `/api/{movie,tv}` → embed → tokenized master playlist. Movie and series verified. |
 | **VidZee** | ✅ Working | Fixed. `core.vidzee.wtf/streams/{movie,tv}` with `e=0`; verified on 3 movies and 1 TV episode. Playback uses the signed HLS proxy because child playlists/segments need `Origin`/`Referer` and libmpv requires file extensions. |
@@ -106,7 +111,7 @@ before assuming a domain is the problem.
 
 All providers in the current queue are handled.
 
-Completed: **ArabSeed** (2026-12-02), **Akwam** (2026-12-01), **CimaCloud** (2026-12-01), **Vixsrc** (2026-11-30), **VidZee** (2026-11-30), **MovieBox** (2026-11-30), **HDHub4u** (2026-11-30), **MoviesDrive** (2026-11-30), **VidSrc** (2026-11-30), **ShowBox** (2026-11-30).
+Completed: **VidLink** (2026-12-02), **ArabSeed** (2026-12-02), **Akwam** (2026-12-01), **CimaCloud** (2026-12-01), **Vixsrc** (2026-11-30), **VidZee** (2026-11-30), **MovieBox** (2026-11-30), **HDHub4u** (2026-11-30), **MoviesDrive** (2026-11-30), **VidSrc** (2026-11-30), **ShowBox** (2026-11-30).
 
 Blocked / offline: **SoaperTV** (service shut down), **TopMovies**, **MoviesMod**, **UHDMovies** (expired ad/SID download chain), and **MP4Hydra** (maintenance mode). All are disabled by default.
 

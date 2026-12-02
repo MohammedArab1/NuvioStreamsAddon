@@ -2,6 +2,7 @@ const PROVIDERS = [
     { id: 'cimacloud', name: 'CimaCloud (Arabic)', note: 'Arabic-focused catalogue; coverage varies' },
     { id: 'akwam', name: 'Akwam (Arabic)', note: 'Arabic movies/series with season-aware matching' },
     { id: 'arabseed', name: 'ArabSeed (Arabic)', note: 'Arabic movies/series via MySeed direct mirrors' },
+    { id: 'vidlink', name: 'VidLink', note: 'DASH 480p via signed proxy' },
     { id: 'showbox', name: 'ShowBox', note: 'FebBox cookie improves quality and quota' },
     { id: 'moviebox', name: 'MovieBox', note: 'H5 playback with CDN referer' },
     { id: '4khdhub', name: '4KHDHub', note: 'Multiple servers and quality options' },
