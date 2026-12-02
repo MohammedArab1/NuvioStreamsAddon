@@ -10,11 +10,10 @@ services:
     # Leave room for in-flight provider/HTTP requests to finish cleanly.
     stop_grace_period: 15s
     ports:
-      # LAN/private-network mode: bind only to the host's private interface.
-      # The Ansible playbook sets ADDON_BIND_IP to the inventory host address
-      # (10.0.0.251). Do not use 0.0.0.0 here: this host also has public IPv6
-      # addresses, and Docker would publish the port on them too.
-      - "${ADDON_BIND_IP:-127.0.0.1}:${ADDON_PORT:-7777}:7777"
+      # Loopback only. Cloudflare Tunnel (cloudflared) targets
+      # http://127.0.0.1:7777 on the host, so the addon is never published
+      # directly on the LAN or public interfaces.
+      - "127.0.0.1:7777:7777"
     env_file:
       - .env
     environment:

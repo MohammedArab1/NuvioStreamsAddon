@@ -15,7 +15,7 @@ Single entry point for the remaining work.
 - [ ] **Add an `upstream` remote** for syncing with `tapframe/NuvioStreamsAddon`.
 - [ ] **Commit the existing work on a branch** once secrets are excluded.
 - [x] **Dockerize the application.** Image, Compose file, deployment docs, and Ansible playbook are in place.
-- [ ] **Deploy to the VPS and test from the TV over the private LAN.** See [Workstream 2](#workstream-2--docker-compose-and-vps-deployment).
+- [ ] **Deploy to the VPS and test through Cloudflare Tunnel.** See [Workstream 2](#workstream-2--docker-compose-and-vps-deployment).
 - [ ] **Build the provider canary** before adding more providers. See [Workstream 1](#workstream-1--provider-health-checks-and-weekly-automation).
 - [ ] **Add providers one at a time**, starting with the P1 list. See [Workstream 3](#workstream-3--provider-expansion).
 
@@ -68,9 +68,9 @@ Single entry point for the remaining work.
 | [DOCUMENTATION.md](DOCUMENTATION.md) | Original detailed setup, provider notes, FebBox cookie, proxy notes |
 | [PROVIDERS.md](PROVIDERS.md) | Current provider status matrix, blocked reasons, verification workflow, definition of done |
 | [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md) | Future provider backlog, P1/P2/P3 priorities, auth/gate notes, sources |
-| [DEPLOY.md](DEPLOY.md) | Docker Compose, Ansible deployment, private LAN mode, optional tunnel, VPS diagnostics |
+| [DEPLOY.md](DEPLOY.md) | Docker Compose, Ansible deployment, Cloudflare Tunnel, VPS diagnostics |
 | [Dockerfile](Dockerfile) | Production Node 22 image with ffmpeg/ffprobe, non-root user, healthcheck |
-| [docker-compose.yml](docker-compose.yml) | LAN-bound addon service with persistent cache volumes |
+| [docker-compose.yml](docker-compose.yml) | Loopback-bound addon service with persistent cache volumes |
 | [inventory.yaml](inventory.yaml) | Ansible host inventory for the VPS |
 | [playbook.yaml](playbook.yaml) | Ansible deploy: pull, compose down/up, health wait, build-cache prune |
 | [.env.example](.env.example) | Full configuration surface: providers, TMDB, FebBox, HLS proxy, MovieBox |
@@ -293,8 +293,8 @@ Suggested split:
 
 ## Workstream 2 — Docker Compose and VPS deployment
 
-Goal: one command on the VPS, reachable by the TV over the private LAN, with no
-public port or tunnel route.
+Goal: one command on the VPS, exposed only through Cloudflare Tunnel, with the
+container bound to host loopback.
 
 ### Files added
 
@@ -308,7 +308,7 @@ public port or tunnel route.
 - [x] `docker-compose.yml`
   - `restart: unless-stopped`
   - `env_file: .env`
-  - LAN-bound port `${ADDON_BIND_IP}:7777:7777` (`10.0.0.251` on the VPS)
+  - loopback-only port `127.0.0.1:7777:7777`
   - named volumes for `.streams_cache` and `providers/.cache`
   - healthcheck, log rotation, init, stop grace period
 - [x] `.dockerignore`
@@ -339,35 +339,25 @@ public port or tunnel route.
 - [x] A proxied VidSrc HLS stream passes `ffprobe`.
 - [x] ShowBox works through the container when `FEBBOX_UI_COOKIE` is set.
 - [ ] Container canary run (pending `scripts/provider-canary.js`).
-- [ ] LAN test from the TV.
+- [ ] Cloudflare Tunnel test from the VPS and Stremio.
 
-### LAN/private-network mode
+### Loopback + Cloudflare Tunnel mode
 
-- [x] Bind the published port to the host LAN IP, not `0.0.0.0` or `[::]`.
-- [x] Set `ADDON_BIND_IP` from the Ansible inventory host.
-- [ ] Remove the `stremiohttpaddon` ingress from Cloudflare Tunnel.
-- [ ] Confirm the TV is on `10.0.0.0/24` and can reach
-  `http://10.0.0.251:7777/manifest.json`.
+- [x] Bind the published port to `127.0.0.1` only.
+- [x] Keep the tunnel target at `http://127.0.0.1:7777`.
+- [ ] Remove obsolete `ADDON_BIND_IP`/`ADDON_PORT` lines from the VPS `.env`.
+- [ ] Confirm the tunnel hostname serves `/manifest.json`.
+- [ ] Confirm the tunnel hostname serves `/configure` with `ADDON_ACCESS_KEY`.
 - [ ] Do not port-forward 7777 on the router.
-- [ ] If the host firewall is enabled, allow TCP 7777 only from the LAN subnet.
-- [ ] Optional: use a secret-path token if guest devices share the LAN.
-
-### Optional Cloudflare Tunnel
-
-Only if remote access is intentionally needed:
-
-- [ ] Point the tunnel at `http://10.0.0.251:7777`.
-- [ ] Confirm forwarded proto/host headers reach the addon.
-- [ ] Test manifest, stream, and proxied HLS playback.
-- [ ] Accept that a live tunnel makes the addon public.
+- [ ] Keep `ADDON_ACCESS_KEY` set when the tunnel is public.
 
 ### Definition of done
 
 - [x] `docker compose build` succeeds locally.
 - [x] Container serves `/manifest.json` locally.
 - [x] At least two providers return playable streams through the container.
-- [ ] Manifest loads from the TV at `http://10.0.0.251:7777/manifest.json`.
-- [ ] Cloudflare Tunnel ingress for this hostname is removed.
+- [ ] Manifest loads through the Cloudflare hostname.
+- [ ] Configured install works through the tunnel with `ADDON_ACCESS_KEY`.
 - [ ] Canary can run inside the container.
 - [x] Secrets are not present in the image.
 - [ ] `cookies.txt` is no longer tracked by Git.
@@ -466,8 +456,8 @@ production vulnerabilities before adding more providers.
 
 ### Hosting and application security
 
-- [ ] Keep the addon bound to the VPS LAN IP; remove the public tunnel ingress
-  and confirm the VPS firewall blocks `7777` from WAN/public IPv6.
+- [ ] Keep the addon bound to `127.0.0.1`; Cloudflare Tunnel is the only public
+  entry point and the VPS firewall blocks `7777` from WAN/public IPv6.
 - [ ] Add `helmet`, disable `X-Powered-By`, and set sensible security headers
   (`Referrer-Policy`, `X-Content-Type-Options`, HSTS at Cloudflare).
 - [ ] Scope/review CORS: Stremio clients need access, but avoid a blanket
@@ -513,8 +503,8 @@ landing page.
 Goal: make the addon private without breaking Stremio playback.
 
 **Current decision:** the Stremio SDK config-key flow is implemented through
-`ADDON_ACCESS_KEY`. LAN binding remains available for private use; the key allows
-intentional remote access through the tunnel.
+`ADDON_ACCESS_KEY`. The container is loopback-bound and Cloudflare Tunnel is the
+public entry point.
 
 ### Feasibility summary
 
@@ -562,10 +552,8 @@ install URL as a capability URL.
 
 ### Recommended direction
 
-- The SDK key flow is now implemented and can be used when exposing the addon
-  through the tunnel or LAN.
-- The private LAN remains the strongest default; the key adds protection when
-  remote access is intentional.
+- The SDK key flow is implemented for the Cloudflare Tunnel deployment.
+- The container stays on `127.0.0.1`; the tunnel is the only public entry point.
 - If every device can install **Tailscale**, that is still a stronger network
   boundary than a URL key.
 - Do **not** rely on Basic auth or Cloudflare Access as the only protection
@@ -580,7 +568,7 @@ install URL as a capability URL.
 1. **Repo hygiene** — remove `cookies.txt` from index, commit on a branch, fork/push.
 2. **Canary** — `scripts/provider-canary.js` + health history.
 3. **Automation** — daily canary, weekly discovery, agent on failure.
-4. **Docker** — Dockerfile + compose + private LAN binding, optional tunnel.
+4. **Docker** — Dockerfile + Compose + loopback binding + Cloudflare Tunnel.
 5. **Cleanup/security** — Workstream 4, then choose the auth model.
 6. **Front page** — Workstream 5.
 7. **Providers** — VidLink → Castle → VegaMovies → Streamflix → 1Shows.
@@ -595,8 +583,8 @@ install URL as a capability URL.
 - [ ] Auto-fix policy: patch + re-test automatically, or open a PR for review?
 - [ ] Auto-removal policy: disable by default vs delete code?
 - [ ] Provider discovery: only maintained Nuvio manifests, or also Stremio directories/blogs?
-- [x] Docker host: addon is LAN-bound on the VPS; Cloudflare Tunnel is optional/removed.
-- [ ] Cloudflare Tunnel: remove the public ingress or keep it intentionally?
+- [x] Docker host: addon is loopback-bound; Cloudflare Tunnel is the public entry point.
+- [x] Cloudflare Tunnel: used with `ADDON_ACCESS_KEY`.
 - [x] Authentication model: Stremio SDK config key implemented with `ADDON_ACCESS_KEY`.
 - [ ] Front page: public landing page or separately protected?
 - [ ] ShowBox cookie rotation: manual or scheduled reminder?
