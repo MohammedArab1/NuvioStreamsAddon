@@ -22,7 +22,8 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 - [x] **Begin the codebase refactor** with Phase 0–2 from [REFACTOR_PLAN.md](REFACTOR_PLAN.md): guardrails, dependency remediation, then request isolation and API hardening.
 - [x] **Continue the refactor** with Phase 3: app factory, route split, `helmet`, CORS scoping, rate limits, and HLS proxy hardening.
 - [x] **Continue the refactor** with Phase 4: stream handler extraction, registry-driven provider dispatch, and stream caching.
-- [ ] **Continue the refactor** with Phase 5: adapters and shared provider cache are in place; finish `linkResolver` URL safety, shared parse/validate helpers, and blocked-provider adapters.
+- [x] **Continue the refactor** with Phase 5: adapters, shared provider cache, `linkResolver` URL safety, shared parsing, and blocked-provider adapters.
+- [ ] **Continue the refactor** with Phase 6: frontend cleanup, self-hosted assets, and enforced CSP.
 
 ---
 

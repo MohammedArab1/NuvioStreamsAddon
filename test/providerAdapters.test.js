@@ -4,6 +4,7 @@ const test = require('node:test');
 const { loadAdapter, hasAdapter } = require('../providers/loader');
 
 const ACTIVE_ADAPTERS = ['vixsrc', 'vidzee', 'moviebox', 'hdhub4u', '4khdhub', 'moviesdrive', 'vidsrc', 'showbox'];
+const BLOCKED_ADAPTERS = ['soapertv', 'mp4hydra', 'uhdmovies', 'moviesmod', 'topmovies'];
 
 test('loads an adapter for every active provider', () => {
     for (const id of ACTIVE_ADAPTERS) {
@@ -16,9 +17,12 @@ test('loads an adapter for every active provider', () => {
     }
 });
 
-test('returns no adapter for an unmigrated provider', () => {
-    assert.equal(hasAdapter('soapertv'), false);
-    assert.equal(loadAdapter('soapertv'), null);
+test('loads adapters for blocked providers too', () => {
+    for (const id of BLOCKED_ADAPTERS) {
+        assert.equal(hasAdapter(id), true, id);
+        assert.equal(loadAdapter(id).adapter.id, id);
+    }
+    assert.equal(hasAdapter('unknown-provider'), false);
 });
 
 test('vidsrc adapter transforms grouped results into stream objects', () => {

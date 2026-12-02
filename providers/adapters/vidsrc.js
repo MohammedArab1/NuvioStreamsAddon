@@ -1,13 +1,5 @@
 const { getStreamContent } = require('../vidsrcextractor');
-
-function normalizeQuality(quality) {
-    const value = String(quality || 'Auto');
-    if (value.includes('x')) {
-        const resolution = value.split('x')[1];
-        return resolution ? `${resolution}p` : value;
-    }
-    return value;
-}
+const { normalizeQualityLabel } = require('../shared/parse');
 
 function transformResults(results) {
     if (!Array.isArray(results)) return [];
@@ -17,7 +9,7 @@ function transformResults(results) {
         return result.streams.map((stream) => ({
             title: result.name || 'VidSrc Stream',
             url: stream.url,
-            quality: normalizeQuality(stream.quality),
+            quality: normalizeQualityLabel(stream.quality),
             provider: 'VidSrc',
             size: 'Unknown size',
             languages: ['Unknown'],

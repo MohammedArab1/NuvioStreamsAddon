@@ -6,12 +6,11 @@ provider behavior or deployment URLs.
 This is a **phased, behavior-preserving refactor**, not a rewrite. Each phase
 should leave the addon working and the test/canary suite green.
 
-**Status:** Phases 0–4 are implemented and pushed. Phase 5 has standard adapters
-for all active providers, a shared HTTP helper used by Vixsrc/VidSrc, and one
-shared provider-cache module. Remaining Phase 5 work is `linkResolver` URL
-safety, shared parse/validate helpers, and blocked-provider adapters. The
-dependency baseline below was measured on 2026-12-01 and must be re-measured
-before future dependency work.
+**Status:** Phases 0–5 are implemented. All 13 providers have standard adapters,
+the cache-using providers share one cache module, and `linkResolver` enforces
+public-URL checks. Optional provider metadata is a later refinement. Phase 6
+(frontend cleanup) is next. The dependency baseline below was measured on
+2026-12-01 and must be re-measured before future dependency work.
 
 ---
 
@@ -652,7 +651,7 @@ no request-scoped globals remain; the concurrency test passes.
   - [x] re-check redirects;
   - [x] keep `no-store`.
 - [x] Add `src/net/urlSafety.js` and use it in the proxy.
-- [ ] Use `src/net/urlSafety.js` in every `linkResolver` fetch (Phase 5).
+- [x] Use `src/net/urlSafety.js` in every `linkResolver` fetch.
 - [x] Add generic error responses; no stack traces to clients.
 - [x] Add request IDs and structured request logs.
 
@@ -694,7 +693,7 @@ current harness, and protocol schema tests pass.
 
 ### Phase 5 — Provider adapters and cleanup (large, one provider at a time)
 
-- [x] Add `providers/loader.js` and standard adapters for active providers.
+- [x] Add `providers/loader.js` and standard adapters for all providers.
 - [x] Add adapters for the active providers:
   1. Vixsrc
   2. VidZee
@@ -704,14 +703,14 @@ current harness, and protocol schema tests pass.
   6. MoviesDrive
   7. VidSrc
   8. ShowBox
-  9. [ ] blocked/legacy providers last
+  9. [x] blocked/legacy providers
 - [x] Add `providers/shared/http.js` and migrate Vixsrc/VidSrc to it.
-- [ ] Move remaining parse/validate helpers to `providers/shared/`.
+- [x] Move remaining parse helpers to `providers/shared/parse.js`; URL validation
+      lives in `src/net/urlSafety.js`.
 - [x] Delete unused duplicate code after confirmation:
   - `scrapersdirect/`
   - `providers/dramadrip.js`
   - `providers/hdrezkas.js`
-- [x] Keep blocked providers disabled and documented until intentionally removed.
 - [x] Run `provider-check` + `ffprobe` for the migrated active providers.
 
 **Done when:** every active provider uses the adapter, and the provider registry
@@ -819,9 +818,8 @@ Start with **Phase 0 + Phase 1 + Phase 2**:
 This is the highest-value, lowest-risk slice: it removes the critical dependency
 findings and the cross-request credential leak before moving files around.
 
-Phase 5 adapters and shared caching are complete. Remaining Phase 5 work is
-`linkResolver` URL safety, shared parse/validate helpers, and blocked-provider
-adapters. Phase 6 (frontend cleanup) is the next major structural win.
+Phase 5 adapters, shared caching, URL safety, and provider parsing are complete.
+Phase 6 (frontend cleanup and enforced CSP) is the next major structural win.
 
 ---
 

@@ -1,10 +1,20 @@
 const cheerio = require('cheerio');
 const { URL, URLSearchParams } = require('url');
 const FormData = require('form-data');
+const { assertHttpUrl } = require('../src/net/urlSafety');
 
 // Debug logging flag - set DEBUG=true to enable verbose logging
 const DEBUG = process.env.DEBUG === 'true' || process.env.LINKRESOLVER_DEBUG === 'true';
 const defaultLog = DEBUG ? console : { log: () => {}, warn: () => {} };
+
+function isSafeHttpUrl(url) {
+  try {
+    assertHttpUrl(url);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
 
 // Shared helpers for resolving driveseed/driveleech style redirects and extracting final download URLs.
 // This util is proxy-agnostic: providers must inject their own network functions and validators.
@@ -38,6 +48,7 @@ async function defaultTryInstantDownload($, { post, origin, log = defaultLog }) 
         parts[parts.length - 1] = fn.replace(/ /g, '%20');
         finalUrl = parts.join('/');
       }
+      if (!isSafeHttpUrl(finalUrl)) return null;
       return finalUrl;
     }
 
@@ -46,10 +57,12 @@ async function defaultTryInstantDownload($, { post, origin, log = defaultLog }) 
     const keys = new URLSearchParams(urlObj.search).get('url');
     if (!keys) {
       log.log('[LinkResolver] defaultTryInstantDownload: no url parameter found, returning direct link');
+      if (/^https?:/i.test(instantLink) && !isSafeHttpUrl(instantLink)) return null;
       return instantLink; // Fallback to direct link
     }
 
     const apiUrl = `${urlObj.origin}/api`;
+    assertHttpUrl(apiUrl);
     const formData = new FormData();
     formData.append('keys', keys);
 
@@ -66,6 +79,7 @@ async function defaultTryInstantDownload($, { post, origin, log = defaultLog }) 
         finalUrl = parts.join('/');
       }
       log.log('[LinkResolver] defaultTryInstantDownload: extracted API url');
+      if (!isSafeHttpUrl(finalUrl)) return null;
       return finalUrl;
     }
     return null;
@@ -83,6 +97,7 @@ async function defaultTryResumeCloud($, { origin, get, validate, log = defaultLo
     // Try direct links on page
     const direct = $('a[href*="workers.dev"], a[href*="workerseed"], a[href*="worker"], a[href*="driveleech.net/d/"], a[href*="driveseed.org/d/"]').attr('href');
     if (direct) {
+      if (/^https?:/i.test(direct) && !isSafeHttpUrl(direct)) return null;
       const ok = validate ? await validate(direct) : true;
       if (ok) return direct;
     }
@@ -93,12 +108,14 @@ async function defaultTryResumeCloud($, { origin, get, validate, log = defaultLo
   if (!href) return null;
 
   if (href.startsWith('http') || href.includes('workers.dev')) {
+    if (!isSafeHttpUrl(href)) return null;
     const ok = validate ? await validate(href) : true;
     return ok ? href : null;
   }
 
   try {
     const resumeUrl = new URL(href, origin).href;
+    assertHttpUrl(resumeUrl);
     const res = await get(resumeUrl, { maxRedirects: 10 });
     const $$ = cheerio.load(res.data);
     let finalDownloadLink = $$('a.btn-success[href*="workers.dev"], a[href*="workerseed"], a[href*="worker"], a[href*="driveleech.net/d/"], a[href*="driveseed.org/d/"]').attr('href');
@@ -106,6 +123,7 @@ async function defaultTryResumeCloud($, { origin, get, validate, log = defaultLo
       finalDownloadLink = $$('a[href*="workers.dev"], a[href*="workerseed"], a[href*="worker"], a[href*="driveleech.net/d/"], a[href*="driveseed.org/d/"]').first().attr('href');
     }
     if (!finalDownloadLink) return null;
+    if (!isSafeHttpUrl(finalDownloadLink)) return null;
     const ok = validate ? await validate(finalDownloadLink) : true;
     return ok ? finalDownloadLink : null;
   } catch (e) {
@@ -117,6 +135,7 @@ async function defaultTryResumeCloud($, { origin, get, validate, log = defaultLo
 // --- Core steps ---
 
 async function followRedirectToFilePage({ redirectUrl, get, log = defaultLog }) {
+  assertHttpUrl(redirectUrl);
   const res = await get(redirectUrl, { maxRedirects: 10 });
   let $ = cheerio.load(res.data);
   const scriptContent = $('script').html();
@@ -125,6 +144,7 @@ async function followRedirectToFilePage({ redirectUrl, get, log = defaultLog }) 
   if (match && match[1]) {
     const base = new URL(redirectUrl).origin;
     finalFilePageUrl = new URL(match[1], base).href;
+    assertHttpUrl(finalFilePageUrl);
     log.log(`[LinkResolver] Redirect resolved to final file page: ${finalFilePageUrl}`);
     const finalRes = await get(finalFilePageUrl, { maxRedirects: 10 });
     $ = cheerio.load(finalRes.data);
@@ -149,7 +169,7 @@ async function extractFinalDownloadFromFilePage($, {
 
       const getFirstValid = async (candidates) => {
         for (const url of candidates) {
-          if (!url) continue;
+          if (!url || !isSafeHttpUrl(url)) continue;
           const ok = validate ? await validate(url) : true;
           if (ok) return url;
         }
@@ -210,6 +230,7 @@ async function extractFinalDownloadFromFilePage($, {
         if (href) {
           try {
             const workerUrl = new URL(href, origin).href;
+            assertHttpUrl(workerUrl);
             const res = await get(workerUrl);
             const html = res.data || '';
             const scripts = (html.match(/<script[\s\S]*?<\/script>/gi) || []);
@@ -248,6 +269,7 @@ async function extractFinalDownloadFromFilePage($, {
             const cfUrl = new URL(href, origin);
             // Kotlin hits ?type=1
             const urlWithType = `${cfUrl.href}${cfUrl.search ? '&' : '?'}type=1`;
+            assertHttpUrl(urlWithType);
             const res = await get(urlWithType);
             const $$ = cheerio.load(res.data || '');
             const btns = $$('.btn-success');
@@ -273,6 +295,7 @@ async function extractFinalDownloadFromFilePage($, {
         if (href) {
           try {
             const resumeUrl = new URL(href, origin).href;
+            assertHttpUrl(resumeUrl);
             const res = await get(resumeUrl);
             const $$ = cheerio.load(res.data || '');
             const link = $$('.btn-success').attr('href');
@@ -295,6 +318,7 @@ async function extractFinalDownloadFromFilePage($, {
   // First attempt: Driveseed/Driveleech button flow
   const dsUrl = await tryDriveseedButtons();
   if (dsUrl) {
+    if (!isSafeHttpUrl(dsUrl)) return null;
     const ok = validate ? await validate(dsUrl) : true;
     if (ok) return dsUrl;
   }
@@ -309,6 +333,7 @@ async function extractFinalDownloadFromFilePage($, {
     try {
       const url = await fn();
       if (url) {
+        if (!isSafeHttpUrl(url)) continue;
         const ok = validate ? await validate(url) : true;
         if (ok) return url;
       }
@@ -320,6 +345,7 @@ async function extractFinalDownloadFromFilePage($, {
   // Last resort: scan for plausible direct links
   let direct = $('a[href*="workers.dev"], a[href*="workerseed"], a[href*="worker"], a[href*="driveleech.net/d/"], a[href*="driveseed.org/d/"]').attr('href');
   if (direct) {
+    if (/^https?:/i.test(direct) && !isSafeHttpUrl(direct)) return null;
     const ok = validate ? await validate(direct) : true;
     if (ok) return direct;
   }
@@ -329,25 +355,31 @@ async function extractFinalDownloadFromFilePage($, {
 // Resolve SID (tech.unblockedgames.world etc.) to intermediate redirect (driveleech/driveseed)
 // createSession(jar) must return an axios-like instance with get/post that respects proxy and cookie jar
 async function resolveSidToRedirect({ sidUrl, createSession, jar, log = defaultLog }) {
+  assertHttpUrl(sidUrl);
   const session = await createSession(jar);
   // Step 0
   const step0 = await session.get(sidUrl);
   let $ = cheerio.load(step0.data);
   const form0 = $('#landing');
   const wp_http = form0.find('input[name="_wp_http"]').val();
-  const action0 = form0.attr('action');
-  if (!wp_http || !action0) return null;
+  const action0Value = form0.attr('action');
+  if (!wp_http || !action0Value) return null;
+  const action0 = new URL(action0Value, sidUrl).href;
   // Step 1
+  assertHttpUrl(action0);
   const step1 = await session.post(action0, new URLSearchParams({ '_wp_http': wp_http }), {
     headers: { 'Referer': sidUrl, 'Content-Type': 'application/x-www-form-urlencoded' }
   });
   // Step 2
   $ = cheerio.load(step1.data);
   const form1 = $('#landing');
-  const action1 = form1.attr('action');
+  const action1Value = form1.attr('action');
   const wp_http2 = form1.find('input[name="_wp_http2"]').val();
   const token = form1.find('input[name="token"]').val();
-  if (!action1) return null;
+  if (!action1Value) return null;
+  const actionBase = step1.request?.res?.responseUrl || sidUrl;
+  const action1 = new URL(action1Value, actionBase).href;
+  assertHttpUrl(action1);
   const step2 = await session.post(action1, new URLSearchParams({ '_wp_http2': wp_http2, token }), {
     headers: { 'Referer': step1.request?.res?.responseUrl || sidUrl, 'Content-Type': 'application/x-www-form-urlencoded' }
   });
@@ -358,6 +390,7 @@ async function resolveSidToRedirect({ sidUrl, createSession, jar, log = defaultL
   if (!m || !m[1]) return null;
   const origin = new URL(sidUrl).origin;
   const redirectUrl = new URL(m[1].replace(/"/g, '').replace(/'/g, ''), origin).href;
+  assertHttpUrl(redirectUrl);
   log.log(`[LinkResolver] SID resolved to redirect: ${redirectUrl}`);
   return redirectUrl;
 }

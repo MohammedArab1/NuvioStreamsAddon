@@ -75,19 +75,21 @@ addon.js (thin assembly)
 ```
 
 `src/services/streamService.js` owns selection, provider deadlines, retries,
-cache reads/writes, filtering, sorting, timing, and error isolation. Active
-providers expose standard adapters; legacy providers still use `buildArgs`.
-`providers/shared/http.js` provides shared timeout, size-limit, referer, and
-URL checks for fetch-based providers. Vixsrc and VidSrc use it today.
+cache reads/writes, filtering, sorting, timing, and error isolation. All 13
+providers expose standard adapters; blocked providers remain disabled through
+the registry. `providers/shared/http.js` provides shared timeout, size-limit,
+referer, and URL checks for fetch-based providers. Vixsrc and VidSrc use it
+today.
 
-All cache-using providers now use `providers/shared/cache.js`: one shared Redis
-connection with the existing provider namespaces and file fallback. Remaining
-Phase 5 cleanup is `linkResolver` URL safety, shared parse/validate helpers, and
-blocked-provider adapters.
+All cache-using providers use `providers/shared/cache.js`: one shared Redis
+connection with the existing provider namespaces and file fallback. All 13
+providers have standard adapters, shared HTTP helpers cover Vixsrc/VidSrc,
+`providers/shared/parse.js` normalizes provider labels, and `linkResolver`
+checks every outbound URL with `src/net/urlSafety`.
 
 `providers/registry.js` is the source of truth for provider metadata, status,
-and provider arguments. Provider-internal caches remain provider-specific until
-their adapters are cleaned up in Phase 5.
+and provider arguments. Optional stream metadata (`bingeGroup`, `filename`, `videoSize`) remains a
+provider-by-provider refinement.
 
 ## Security invariants
 
