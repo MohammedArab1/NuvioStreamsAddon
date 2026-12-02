@@ -18,7 +18,7 @@ const DEFAULT_TIMEOUT_MS = 45000;
 const PROVIDER_LABELS = {
     soapertv: 'Soaper TV'
 };
-const MOVIE_ONLY = new Set(['topmovies']);
+const MOVIE_ONLY = new Set(['topmovies', 'streamflix']);
 const RETRY_COUNTS = {
     showbox: 3
 };

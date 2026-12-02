@@ -48,6 +48,7 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 | VidLink | ✅ Working | 480p DASH via signed `/proxy/vidlink`; dash.js/Chrome verified; raw MP4s currently 428/429 |
 | Castle | ✅ Working | AES-CBC API; 720p HLS via signed `/proxy/castle`; Inception and Breaking Bad S1E1 verified |
 | VegaMovies | ✅ Working | Typesense + season-aware Nexdrive/fastdl → Google MKV; Inception and Breaking Bad S1E1 verified |
+| StreamFlix | ✅ Working (movies) | TMDB catalogue + s1/s2/s3 MKV mirrors; Inception verified; TV Firebase blocked |
 
 ### Blocked / disabled
 
@@ -393,7 +394,7 @@ Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic
 - [x] VidLink (general English; 480p DASH via signed proxy)
 - [x] Castle (general English; encrypted API; 720p HLS via signed proxy)
 - [x] VegaMovies (Hindi/English; direct Google MKV links)
-- [ ] Streamflix
+- [x] StreamFlix (movies; TV Firebase blocked)
 - [ ] 1Shows
 
 Then audit and choose from the P2 list.
@@ -605,7 +606,7 @@ install URL as a capability URL.
 4. **Docker** — Dockerfile + Compose + loopback binding + Cloudflare Tunnel.
 5. **Cleanup/security** — Workstream 4, then choose the auth model.
 6. **Front page** — Workstream 5.
-7. **Providers** — Streamflix → 1Shows.
+7. **Providers** — 1Shows.
 8. **Docs** — update `PROVIDERS.md` and `PROVIDER_CANDIDATES.md` after each provider.
 
 ---

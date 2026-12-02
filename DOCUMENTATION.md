@@ -239,6 +239,7 @@ ENABLE_ARABSEED_PROVIDER=true
 ENABLE_VIDLINK_PROVIDER=true
 ENABLE_CASTLE_PROVIDER=true
 ENABLE_VEGAMOVIES_PROVIDER=true
+ENABLE_STREAMFLIX_PROVIDER=true
 ENABLE_SOAPERTV_PROVIDER=true
 ```
 
@@ -259,6 +260,7 @@ ENABLE_SOAPERTV_PROVIDER=true
 | VidLink | Movies/TV | 480p DASH via signed `/proxy/vidlink` |
 | Castle | Movies/TV | Encrypted API; 720p HLS via signed `/proxy/castle` |
 | VegaMovies | Movies/TV | Hindi/English; direct Google MKV links |
+| StreamFlix | Movies | Direct s1/s2/s3 MKV mirrors; TV blocked |
 | SoaperTV | TV | Episodic content |
 
 ### Performance Settings

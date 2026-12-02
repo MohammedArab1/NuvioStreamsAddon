@@ -161,6 +161,32 @@ const PROVIDERS = [
         ]
     },
     {
+        id: 'streamflix',
+        name: 'StreamFlix',
+        modulePath: './streamflix',
+        adapterPath: './adapters/streamflix',
+        exportName: 'getStreamFlixStreams',
+        envFlag: 'ENABLE_STREAMFLIX_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: [
+            'api.streamflix.app',
+            's1.streamflixserver.site',
+            's2.streamflixserver.site',
+            's3.streamflixserver.site'
+        ],
+        status: 'working',
+        notes: 'General English movies. Uses the TMDB-keyed data.json catalogue and current s1/s2/s3 MKV mirrors with range support. Movies verified with Inception via ffprobe. TV is intentionally unsupported because the Firebase episode path returns permission_denied.',
+        buildArgs: (ctx) => [
+            ctx.tmdbId,
+            ctx.mediaType,
+            ctx.seasonNum,
+            ctx.episodeNum,
+            ctx.title || null,
+            ctx.year || null
+        ]
+    },
+    {
         id: 'soapertv',
         name: 'SoaperTV',
         modulePath: './soapertv',

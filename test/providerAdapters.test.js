@@ -10,6 +10,7 @@ const ACTIVE_ADAPTERS = [
     'vidlink',
     'castle',
     'vegamovies',
+    'streamflix',
     'vixsrc',
     'vidzee',
     'moviebox',
