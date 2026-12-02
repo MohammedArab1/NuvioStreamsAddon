@@ -106,6 +106,10 @@ test('requires the key for stream and API routes in key mode', async () => {
             const invalidStream = await fetch(`${base}/${encodedConfig}/stream/movie/not-an-id.json`);
             assert.equal(invalidStream.status, 400);
 
+            const encodedSeries = await fetch(`${base}/${encodedConfig}/stream/series/tt0111161%3A1%3A1.json`);
+            assert.equal(encodedSeries.status, 200);
+            assert.deepEqual(await encodedSeries.json(), { streams: [] });
+
             const configure = await fetch(`${base}/configure`);
             assert.equal(configure.status, 200);
             assert.match(await configure.text(), /Addon access key/);

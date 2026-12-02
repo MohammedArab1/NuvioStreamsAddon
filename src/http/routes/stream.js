@@ -6,6 +6,15 @@ const { getRequestConfig, setRequestConfigValue } = require('../context');
 const { streamLimiter } = require('../middleware/rateLimit');
 const { createProtocolRouter } = require('../../protocol/router');
 const { validateStreamParams } = require('../validation');
+const { ValidationError } = require('../../errors');
+
+function decodeSegment(value) {
+    try {
+        return decodeURIComponent(String(value || ''));
+    } catch (_) {
+        throw new ValidationError('Invalid stream path encoding');
+    }
+}
 
 function mergeBodyConfig(req, res, next) {
     if (req.path === '/stream' && req.body && req.body.config) {
@@ -30,28 +39,30 @@ function rewritePathParams(req, res, next) {
     const pathMatch = req.path.match(/^\/(.*?)\/stream\/([^/]+)\/([^/]+)\.json$/);
 
     if (pathMatch) {
-        const [, _pathParams, type, id] = pathMatch;
-        logger.info('[stream] Path-based stream request', {
-            path: addonAuth.maskSdkConfigPath(req.path),
-            type,
-            id
-        });
+        const [, _pathParams, rawType, rawId] = pathMatch;
 
         try {
+            const type = decodeSegment(rawType);
+            const id = decodeSegment(rawId);
+            logger.info('[stream] Path-based stream request', {
+                path: addonAuth.maskSdkConfigPath(req.path),
+                type,
+                id
+            });
             validateStreamParams(type, id);
+
+            const originalQuery = req.url.includes('?') ? req.url.substring(req.url.indexOf('?')) : '';
+            req.url = `/stream/${type}/${id}.json${originalQuery}`;
+            return next();
         } catch (error) {
             return next(error);
         }
-
-        const originalQuery = req.url.includes('?') ? req.url.substring(req.url.indexOf('?')) : '';
-        req.url = `/stream/${type}/${id}.json${originalQuery}`;
-        return next();
     }
 
     const directMatch = req.path.match(/^\/stream\/([^/]+)\/([^/]+)\.json$/);
     if (directMatch) {
         try {
-            validateStreamParams(directMatch[1], directMatch[2]);
+            validateStreamParams(decodeSegment(directMatch[1]), decodeSegment(directMatch[2]));
         } catch (error) {
             return next(error);
         }
