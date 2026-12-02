@@ -71,6 +71,26 @@ const PROVIDERS = [
         buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
     },
     {
+        id: 'arabseed',
+        name: 'ArabSeed',
+        modulePath: './arabseed',
+        adapterPath: './adapters/arabseed',
+        exportName: 'getArabSeedStreams',
+        envFlag: 'ENABLE_ARABSEED_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['m.myseed.tv', 'd.arabseed.top', 'cdn.makeup'],
+        status: 'working',
+        notes: 'Arabic movies and series via the MySeed (ArabSeed) mirror. Resolves the public d.arabseed.top direct-download mirrors, probes each MP4, and serves it through the signed /proxy/arabseed range proxy. Verified Inception 1080p/720p and Bab Al-Hara S13E01 720p/480p with ffprobe; Paranormal and Al Hayba resolve but their mirrors currently return transient CDN errors and are dropped.',
+        buildArgs: (ctx) => [
+            ctx.tmdbId,
+            ctx.mediaType,
+            ctx.seasonNum,
+            ctx.episodeNum,
+            ctx.title || null
+        ]
+    },
+    {
         id: 'soapertv',
         name: 'SoaperTV',
         modulePath: './soapertv',

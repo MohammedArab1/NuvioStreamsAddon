@@ -1,5 +1,5 @@
 /**
- * Signed media proxy for large MP4 files (Akwam).
+ * Signed media proxy for large MP4 files (Akwam, ArabSeed).
  *
  * HLS has its own playlist-aware proxy. This one streams a single file with
  * byte-range support so Stremio can seek without buffering the whole video in
@@ -20,21 +20,30 @@ const SECRET = config.hlsProxySecret || crypto.randomBytes(32).toString('hex');
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
 const USER_AGENT =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
-const DEFAULT_REFERER = 'https://akwam.ss/';
+const PRESET_REFERERS = {
+    akwam: 'https://akwam.ss/',
+    arabseed: 'https://m.myseed.tv/'
+};
+const DEFAULT_PRESET = 'akwam';
 
-function signUrl(encodedUrl, encodedReferer, expiresAt) {
+function safePreset(value) {
+    const preset = String(value || '').toLowerCase();
+    return /^[a-z0-9-]+$/.test(preset) ? preset : DEFAULT_PRESET;
+}
+
+function signUrl(encodedUrl, encodedReferer, expiresAt, preset = DEFAULT_PRESET) {
     return crypto
         .createHmac('sha256', SECRET)
-        .update(`akwam:${encodedUrl}:${encodedReferer}:${expiresAt}`)
+        .update(`${safePreset(preset)}:${encodedUrl}:${encodedReferer}:${expiresAt}`)
         .digest('base64url');
 }
 
-function verifySignature(encodedUrl, encodedReferer, expiresAt, signature) {
+function verifySignature(encodedUrl, encodedReferer, expiresAt, signature, preset = DEFAULT_PRESET) {
     if (!encodedUrl || !expiresAt || !signature) return false;
     const expiry = Number(expiresAt);
     if (!Number.isInteger(expiry) || expiry < Math.floor(Date.now() / 1000)) return false;
 
-    const expected = signUrl(encodedUrl, encodedReferer, expiresAt);
+    const expected = signUrl(encodedUrl, encodedReferer, expiresAt, preset);
     const actualBuffer = Buffer.from(String(signature));
     const expectedBuffer = Buffer.from(expected);
     if (actualBuffer.length !== expectedBuffer.length) return false;
@@ -48,10 +57,11 @@ function buildProxyUrl(origin, upstreamUrl, options = {}) {
         : '';
     const ttlMs = Number.isFinite(options.ttlMs) ? options.ttlMs : DEFAULT_TTL_MS;
     const expiresAt = String(Math.floor((Date.now() + ttlMs) / 1000));
-    const signature = signUrl(encodedUrl, encodedReferer, expiresAt);
+    const preset = safePreset(options.preset);
+    const signature = signUrl(encodedUrl, encodedReferer, expiresAt, preset);
     const base = String(origin).replace(/\/+$/, '');
 
-    let url = `${base}/proxy/akwam/file.mp4?u=${encodeURIComponent(encodedUrl)}` +
+    let url = `${base}/proxy/${preset}/file.mp4?u=${encodeURIComponent(encodedUrl)}` +
         `&e=${expiresAt}&s=${encodeURIComponent(signature)}`;
     if (encodedReferer) url += `&r=${encodeURIComponent(encodedReferer)}`;
     return url;
@@ -104,18 +114,19 @@ function requestUpstream(url, headers, redirects = 0) {
     });
 }
 
-async function handleRequest(req, res) {
+async function handleRequest(req, res, preset = DEFAULT_PRESET) {
+    const activePreset = safePreset(preset);
     const encodedUrl = req.query.u ? String(req.query.u) : '';
     const encodedReferer = req.query.r ? String(req.query.r) : '';
     const expiresAt = req.query.e ? String(req.query.e) : '';
     const signature = req.query.s ? String(req.query.s) : '';
 
-    if (!verifySignature(encodedUrl, encodedReferer, expiresAt, signature)) {
+    if (!verifySignature(encodedUrl, encodedReferer, expiresAt, signature, activePreset)) {
         return res.status(403).type('text/plain').send('Invalid or expired media signature');
     }
 
     let upstreamUrl;
-    let referer = DEFAULT_REFERER;
+    let referer = PRESET_REFERERS[activePreset] || PRESET_REFERERS[DEFAULT_PRESET];
     try {
         upstreamUrl = Buffer.from(encodedUrl, 'base64url').toString('utf8');
         assertHttpUrl(upstreamUrl);

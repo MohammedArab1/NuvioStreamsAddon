@@ -77,6 +77,7 @@ needs the normal harness, matching checks, and `ffprobe` verification.
 |---|---|---|---|---|
 | **CimaCloud** | Arabic movies, series, anime | HLS, MP4 | Implemented 2026-12-01; 5 playable HLS streams for *Inception*, 10 for *Breaking Bad* S01E01; signed `/proxy/cimacloud` preset. Arabic-title coverage is partial: several Arabic movies/series were not found, so audit before treating it as a primary Arabic catalogue. | **Implemented** |
 | **Akwam** | Arabic movies/series, Arabic subs | Direct MP4 | Implemented 2026-12-01 with season-aware title/year matching. *Bab Al-Hara* S01E01 and *Inception* verified with ffprobe. CDN TLS is expired, so MP4s are served through the signed HTTPS `/proxy/akwam` range proxy. | **Implemented** |
+| **ArabSeed** | Arabic movies/series | Direct MP4 | Implemented 2026-12-02 through the MySeed mirror (`m.myseed.tv`). The public `d.arabseed.top` download mirrors are probed and served through the signed `/proxy/arabseed` range proxy. *Inception* 1080p/720p and *Bab Al-Hara* S13E01 720p/480p verified with ffprobe; transient CDN 503 mirrors are dropped, and season coverage follows the MySeed catalogue. | **Implemented** |
 | **CimaNow** | Arabic movies/series | HLS/MP4 | Domain returned Cloudflare 403 in the test network. | Hold |
 | **MyCima** | Arabic movies/series | HLS/MP4 | Domain redirects/403; existing implementations target rotating domains. | Hold |
 | **FaselHD** | Arabic movies/series | HLS | Cloudflare challenge on search; source exists but extraction is gated. | Hold |
@@ -87,7 +88,7 @@ needs the normal harness, matching checks, and `ffprobe` verification.
 | **Cineby** | Arabic/English | HLS | Shut down August 2026. | Retired |
 | **Aradeb** | Arabic movies/series | Debrid/private tracker | Not a direct HTTP scraper. | Adjacent |
 
-CimaCloud and Akwam are implemented. The next Arabic audit should focus on AlooyTv, MyCima, or another source with Arabic-first catalogue coverage.
+CimaCloud, Akwam, and ArabSeed are implemented. The next Arabic audit should focus on AlooyTv, MyCima, or another source with Arabic-first catalogue coverage.
 
 ## P2 — general candidates worth auditing
 

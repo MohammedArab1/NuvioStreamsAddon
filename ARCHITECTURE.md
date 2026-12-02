@@ -61,9 +61,9 @@ host and protocol.
 
 ## Signed media proxy
 
-Akwam MP4s use `utils/mediaProxy.js`:
+Akwam and ArabSeed MP4s use `utils/mediaProxy.js`:
 
-- Signed URL with a 24h expiry
+- Signed URL with a 24h expiry (30 minutes for ArabSeed, matching the stream cache)
 - HTTPS from Stremio to the addon
 - Range/`206` passthrough for seeking
 - `video/mp4` content type
@@ -86,15 +86,15 @@ addon.js (thin assembly)
 ```
 
 `src/services/streamService.js` owns selection, provider deadlines, retries,
-cache reads/writes, filtering, sorting, timing, and error isolation. All 15
+cache reads/writes, filtering, sorting, timing, and error isolation. All 16
 providers expose standard adapters; blocked providers remain disabled through
 the registry. `providers/shared/http.js` provides shared timeout, size-limit,
 referer, and URL checks for fetch-based providers. Vixsrc and VidSrc use it
 today.
 
 All cache-using providers use `providers/shared/cache.js`: one shared Redis
-connection with the existing provider namespaces and file fallback. All 15
-providers have standard adapters, shared HTTP helpers cover Vixsrc/VidSrc,
+connection with the existing provider namespaces and file fallback. All 16
+providers have standard adapters, shared HTTP helpers cover Vixsrc/VidSrc/ArabSeed,
 `providers/shared/parse.js` normalizes provider labels, and `linkResolver`
 checks every outbound URL with `src/net/urlSafety`.
 

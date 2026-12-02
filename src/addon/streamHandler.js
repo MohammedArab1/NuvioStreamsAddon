@@ -364,6 +364,7 @@ function createStreamHandler(deps) {
                 'showbox',
                 'cimacloud',
                 'akwam',
+                'arabseed',
                 'moviebox',
                 'uhdmovies',
                 '4khdhub',

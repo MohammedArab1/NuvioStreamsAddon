@@ -36,3 +36,22 @@ test('rejects expired Akwam media URLs', () => {
         false
     );
 });
+
+test('builds a signed ArabSeed media URL with its own preset', () => {
+    const url = new URL(
+        buildProxyUrl('https://addon.example', 'https://cdn.example/video.mp4', {
+            preset: 'arabseed',
+            referer: 'https://m.myseed.tv/'
+        })
+    );
+
+    assert.equal(url.pathname, '/proxy/arabseed/file.mp4');
+
+    const encodedUrl = url.searchParams.get('u');
+    const encodedReferer = url.searchParams.get('r');
+    const expiresAt = url.searchParams.get('e');
+    const signature = url.searchParams.get('s');
+
+    assert.equal(verifySignature(encodedUrl, encodedReferer, expiresAt, signature, 'arabseed'), true);
+    assert.equal(verifySignature(encodedUrl, encodedReferer, expiresAt, signature, 'akwam'), false);
+});

@@ -233,6 +233,9 @@ ENABLE_MOVIESDRIVE_PROVIDER=true
 ENABLE_4KHDHUB_PROVIDER=true
 ENABLE_VIXSRC_PROVIDER=true
 ENABLE_MOVIEBOX_PROVIDER=true
+ENABLE_CIMACLOUD_PROVIDER=true
+ENABLE_AKWAM_PROVIDER=true
+ENABLE_ARABSEED_PROVIDER=true
 ENABLE_SOAPERTV_PROVIDER=true
 ```
 
@@ -247,6 +250,9 @@ ENABLE_SOAPERTV_PROVIDER=true
 | 4KHDHub | Movies/TV | Multiple servers; 4K/HDR/DV tagging |
 | Vixsrc | Movies/TV | Alternative source |
 | MovieBox | Movies/TV | General source |
+| CimaCloud | Movies/TV | Arabic catalogue; signed HLS proxy |
+| Akwam | Movies/TV | Arabic; season-aware matching; signed MP4 proxy |
+| ArabSeed | Movies/TV | Arabic; MySeed direct mirrors; signed MP4 proxy |
 | SoaperTV | TV | Episodic content |
 
 ### Performance Settings

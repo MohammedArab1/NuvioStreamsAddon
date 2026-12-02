@@ -18,6 +18,12 @@ function createProxyRouter() {
     router.head('/proxy/akwam', mediaProxy.handleRequest);
     router.head('/proxy/akwam/:file', mediaProxy.handleRequest);
 
+    const handleArabSeedProxy = (req, res) => mediaProxy.handleRequest(req, res, 'arabseed');
+    router.get('/proxy/arabseed', handleArabSeedProxy);
+    router.get('/proxy/arabseed/:file', handleArabSeedProxy);
+    router.head('/proxy/arabseed', handleArabSeedProxy);
+    router.head('/proxy/arabseed/:file', handleArabSeedProxy);
+
     const handleCimacloudProxy = (req, res) => hlsProxy.handleRequest(req, res, 'cimacloud');
     router.get('/proxy/cimacloud', handleCimacloudProxy);
     router.get('/proxy/cimacloud/:file', handleCimacloudProxy);

@@ -6,6 +6,7 @@ const { loadAdapter, hasAdapter } = require('../providers/loader');
 const ACTIVE_ADAPTERS = [
     'cimacloud',
     'akwam',
+    'arabseed',
     'vixsrc',
     'vidzee',
     'moviebox',

@@ -44,6 +44,7 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 | ShowBox | ✅ Working | Official ShowBox → FebBox; needs valid `ui` cookie |
 | CimaCloud | ✅ Working | Arabic-focused catalogue; signed HLS proxy; Arabic-title coverage still partial |
 | Akwam | ✅ Working | Season-aware Arabic matching; Bab Al-Hara S01E01 verified; direct MP4 |
+| ArabSeed | ✅ Working | MySeed mirror; direct MP4 via signed `/proxy/arabseed`; Inception and Bab Al-Hara S13E01 verified |
 
 ### Blocked / disabled
 
@@ -379,12 +380,13 @@ container bound to host loopback.
 
 ## Workstream 3 — Provider expansion
 
-Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic reference collections and the CimaCloud/Akwam shortlist are documented there.
+Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic reference collections and the CimaCloud/Akwam/ArabSeed shortlist are documented there.
 
 ### Recommended P1 order
 
 - [x] CimaCloud (Arabic, first)
 - [x] Akwam (Arabic, second; season-aware matching)
+- [x] ArabSeed (Arabic, third; MySeed direct mirrors)
 - [ ] VidLink
 - [ ] Castle
 - [ ] VegaMovies
