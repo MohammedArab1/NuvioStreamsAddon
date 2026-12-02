@@ -28,29 +28,18 @@ const DUNE_SUBJECT = {
 };
 
 test('extracts the detail slug from a detail URL', () => {
-    assert.equal(
-        _extractSlug('https://movie-box.co/detail/dune-part-two-6JZW2ZXFsn?x=1'),
-        'dune-part-two-6JZW2ZXFsn'
-    );
+    assert.equal(_extractSlug('https://movie-box.co/detail/dune-part-two-6JZW2ZXFsn?x=1'), 'dune-part-two-6JZW2ZXFsn');
     assert.equal(_extractSlug(''), '');
 });
 
 test('normalizes bracketed dub titles for matching', () => {
-    assert.equal(
-        _normalizeTitle('The Shawshank Redemption [Hindi] (1994)'),
-        'the shawshank redemption'
-    );
+    assert.equal(_normalizeTitle('The Shawshank Redemption [Hindi] (1994)'), 'the shawshank redemption');
     assert.equal(_normalizeTitle('Dune: Part Two [Hindi]'), 'dune part two');
 });
 
 test('scores identical titles highest', () => {
-    assert.equal(
-        _titleSimilarity('the shawshank redemption', 'the shawshank redemption'),
-        1
-    );
-    assert.ok(
-        _titleSimilarity('the shawshank redemption', 'the godfather') < 0.5
-    );
+    assert.equal(_titleSimilarity('the shawshank redemption', 'the shawshank redemption'), 1);
+    assert.ok(_titleSimilarity('the shawshank redemption', 'the godfather') < 0.5);
 });
 
 test('formats resolutions as quality labels', () => {
@@ -89,15 +78,15 @@ test('maps H5 MP4 streams to Stremio streams', () => {
     const streams = _mapPlaybackStreams(readFixture('h5-play-dune.json'), DUNE_SUBJECT);
 
     assert.equal(streams.length, 2);
-    assert.deepEqual(streams.map((stream) => stream.quality), ['480p', '360p']);
+    assert.deepEqual(
+        streams.map((stream) => stream.quality),
+        ['480p', '360p']
+    );
     assert.equal(streams[0].name, 'MovieBox - 480p');
     assert.match(streams[0].title, /Dune: Part Two/);
     assert.match(streams[0].title, /727 MB/);
     assert.equal(streams[0].behaviorHints.notWebReady, true);
-    assert.equal(
-        streams[0].behaviorHints.proxyHeaders.request.Referer,
-        'https://movieboxhd.net/'
-    );
+    assert.equal(streams[0].behaviorHints.proxyHeaders.request.Referer, 'https://movieboxhd.net/');
 });
 
 test('falls back to embedded movie resources when H5 has no streams', () => {
@@ -124,6 +113,9 @@ test('falls back to embedded movie resources when H5 has no streams', () => {
     const streams = _mapPlaybackStreams({ streams: [] }, subject);
 
     assert.equal(streams.length, 2);
-    assert.deepEqual(streams.map((stream) => stream.quality), ['1080p', '480p']);
+    assert.deepEqual(
+        streams.map((stream) => stream.quality),
+        ['1080p', '480p']
+    );
     assert.equal(streams[0].provider, 'MovieBox');
 });

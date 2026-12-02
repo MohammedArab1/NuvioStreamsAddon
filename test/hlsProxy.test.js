@@ -66,16 +66,10 @@ test('propagates the VidSrc token to same-origin child URIs', () => {
     const lines = rewritten.split('\n');
     const variantUrl = new URL(lines[2]);
     const variantUpstream = Buffer.from(variantUrl.searchParams.get('u'), 'base64url').toString('utf8');
-    assert.equal(
-        variantUpstream,
-        'https://willowandwisp.space/pl/hash/high?token=segment-token'
-    );
+    assert.equal(variantUpstream, 'https://willowandwisp.space/pl/hash/high?token=segment-token');
 
     const audioMatch = lines[3].match(/URI="([^"]+)"/);
-    const audioUpstream = Buffer.from(
-        new URL(audioMatch[1]).searchParams.get('u'),
-        'base64url'
-    ).toString('utf8');
+    const audioUpstream = Buffer.from(new URL(audioMatch[1]).searchParams.get('u'), 'base64url').toString('utf8');
     assert.equal(audioUpstream, 'https://cdn.example.test/audio.m3u8');
 });
 
@@ -91,10 +85,8 @@ test('rewrites playlist URIs and variant URLs through the proxy', () => {
         'segments/0001.ts'
     ].join('\n');
 
-    const rewritten = rewritePlaylist(
-        playlist,
-        PLAYLIST_URL,
-        (uri, extension) => buildProxyUrl(PROXY_ORIGIN, 'vidzee', uri, extension)
+    const rewritten = rewritePlaylist(playlist, PLAYLIST_URL, (uri, extension) =>
+        buildProxyUrl(PROXY_ORIGIN, 'vidzee', uri, extension)
     );
 
     const lines = rewritten.split('\n');
@@ -123,11 +115,7 @@ test('rewrites playlist URIs and variant URLs through the proxy', () => {
 
 test('keeps data URIs untouched', () => {
     const playlist = '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="data:text/plain;base64,AAAA"\n';
-    const rewritten = rewritePlaylist(
-        playlist,
-        PLAYLIST_URL,
-        (uri) => `proxied:${uri}`
-    );
+    const rewritten = rewritePlaylist(playlist, PLAYLIST_URL, (uri) => `proxied:${uri}`);
 
     assert.ok(rewritten.includes('data:text/plain;base64,AAAA'));
 });

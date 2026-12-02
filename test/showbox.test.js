@@ -128,5 +128,8 @@ test('formats and sorts quality labels', () => {
         { quality: '1080p', size: '4 GB', provider: 'ShowBox' }
     ]);
 
-    assert.deepEqual(sorted.map((stream) => stream.size), ['4 GB', '2 GB', '1 GB']);
+    assert.deepEqual(
+        sorted.map((stream) => stream.size),
+        ['4 GB', '2 GB', '1 GB']
+    );
 });

@@ -17,10 +17,7 @@ test('builds a WordPress REST search URL', () => {
 });
 
 test('decodes WordPress title entities', () => {
-    assert.equal(
-        _decodeHtmlEntities('Dune (2021) &#8211; BluRay &amp; WEB-DL'),
-        'Dune (2021) – BluRay & WEB-DL'
-    );
+    assert.equal(_decodeHtmlEntities('Dune (2021) &#8211; BluRay &amp; WEB-DL'), 'Dune (2021) – BluRay & WEB-DL');
 });
 
 test('parses WordPress search results and strips the Download prefix', () => {
@@ -63,10 +60,7 @@ test('reads the JavaScript-injected PixelDrain mirror', () => {
         </body></html>
     `;
 
-    assert.equal(
-        _extractJsPixeldrainUrl(html),
-        'https://pixeldrain.dev/u/a9xS6TYn'
-    );
+    assert.equal(_extractJsPixeldrainUrl(html), 'https://pixeldrain.dev/u/a9xS6TYn');
 });
 
 test('converts PixelDrain share URLs to direct API URLs', () => {

@@ -7,9 +7,11 @@
 
 const crypto = require('crypto');
 const axios = require('axios');
+const { getConfig } = require('../src/config');
 
+const config = getConfig();
 const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
-const SECRET = process.env.HLS_PROXY_SECRET || crypto.randomBytes(32).toString('hex');
+const SECRET = config.hlsProxySecret || crypto.randomBytes(32).toString('hex');
 const REQUEST_TIMEOUT_MS = 30000;
 
 const PRESETS = {
@@ -82,12 +84,16 @@ function buildProxyUrl(origin, presetName, upstreamUrl, extension = 'bin', optio
 }
 
 function getRequestOrigin(req) {
-    const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+    if (config.publicBaseUrl) return config.publicBaseUrl;
+
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+        .split(',')[0]
+        .trim();
     const protocol = forwardedProto || req.protocol;
     const host = req.get('host');
 
     if (host) return `${protocol}://${host}`;
-    return `${protocol}://localhost:${process.env.PORT || 7777}`;
+    return `${protocol}://localhost:${config.port}`;
 }
 
 const MEDIA_EXTENSIONS = new Set([

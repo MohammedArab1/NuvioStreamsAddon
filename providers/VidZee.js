@@ -14,6 +14,7 @@
 
 const axios = require('axios');
 const hlsProxy = require('../utils/hlsProxy');
+const { getRequestOrigin } = require('../src/http/context');
 
 const CORE_URL = 'https://core.vidzee.wtf';
 const PLAYER_ORIGIN = 'https://player.vidzee.wtf';
@@ -111,7 +112,7 @@ async function getVidZeeStreams(tmdbId, mediaType = 'movie', seasonNum = null, e
         const language = streamData.language && streamData.language !== 'Auto'
             ? ` • ${streamData.language}`
             : '';
-        const origin = global.getRequestOrigin ? global.getRequestOrigin() : null;
+        const origin = getRequestOrigin();
         const streamUrl = buildStreamUrl(streamData, origin);
         const behaviorHints = origin
             ? { notWebReady: true }

@@ -1,0 +1,14 @@
+node_modules
+package-lock.json
+.env
+.env.*
+cookies.txt
+.streams_cache
+providers/.cache
+views
+providers
+scrapersdirect
+addon.js
+server.js
+utils
+static

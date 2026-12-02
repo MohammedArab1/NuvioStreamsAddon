@@ -22,6 +22,7 @@ const fs = require('fs').promises;
 const path = require('path');
 const crypto = require('crypto'); // For hashing cookies
 const Redis = require('ioredis');
+const { getRequestConfig } = require('./src/http/context');
 
 // Add Redis client if enabled
 const USE_REDIS_CACHE = process.env.USE_REDIS_CACHE === 'true';
@@ -773,9 +774,8 @@ builder.defineStreamHandler(async (args) => {
 
     const { type, id, config: sdkConfig } = args;
 
-    // Read config from global set by server.js middleware
-    // Use getRequestConfig() (AsyncLocalStorage) for thread safety, fall back to global legacy variable
-    const requestSpecificConfig = (global.getRequestConfig ? global.getRequestConfig() : null) || global.currentRequestConfig || {};
+    // Read request-scoped config from AsyncLocalStorage; never from a global.
+    const requestSpecificConfig = getRequestConfig();
 
     // Defense in depth: server.js rejects unauthorized stream requests first.
     if (process.env.ADDON_ACCESS_KEY && requestSpecificConfig.authorized !== true) {
@@ -797,7 +797,7 @@ builder.defineStreamHandler(async (args) => {
             return { masked: true };
         }
     })();
-    console.log(`[addon.js] Read from global.currentRequestConfig: ${JSON.stringify(maskedForLog)}`);
+    console.log(`[addon.js] Read request config: ${JSON.stringify(maskedForLog)}`);
 
     // NEW: Get minimum quality preferences
     const minQualitiesPreferences = requestSpecificConfig.minQualities || {};
@@ -2113,14 +2113,8 @@ builder.defineStreamHandler(async (args) => {
                 sizeWithAudio += ' • ' + stream.audioMetadata.join(' • ');
             }
 
-            // Build quota remaining info for ShowBox/PStream when a personal cookie was selected (on next line)
-            if ((stream.provider === 'ShowBox' || stream.provider === 'PStream') && hasAnyCookies) {
-                const remainingMb = global.currentRequestUserCookieRemainingMB;
-                if (typeof remainingMb === 'number' && remainingMb >= 0) {
-                    const remainingGb = remainingMb >= 1024 ? `${(remainingMb / 1024).toFixed(2)} GB` : `${Math.round(remainingMb)} MB`;
-                    quotaLine = `\nQuota left: ${remainingGb}`;
-                }
-            }
+            // Quota remaining is not part of the request context yet. When it
+            // is added, it belongs in the context, not a global variable.
 
             titleParts.push(sizeWithAudio);
         }

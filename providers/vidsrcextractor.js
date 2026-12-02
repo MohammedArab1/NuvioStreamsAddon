@@ -17,6 +17,7 @@
 
 const cheerio = require('cheerio');
 const hlsProxy = require('../utils/hlsProxy');
+const { getRequestOrigin } = require('../src/http/context');
 
 const BASE_URL = (process.env.VIDSRC_BASE_URL || 'https://vidsrc.sh').replace(/\/+$/, '');
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
@@ -302,8 +303,7 @@ async function decryptStreamUrls(raw, vs) {
 }
 
 function getProxyOrigin() {
-    if (global.getRequestOrigin) return global.getRequestOrigin();
-    return `http://localhost:${process.env.PORT || 7777}`;
+    return getRequestOrigin() || `http://localhost:${process.env.PORT || 7777}`;
 }
 
 async function getPlaylistToken(playlistUrl, apiToken, referer) {

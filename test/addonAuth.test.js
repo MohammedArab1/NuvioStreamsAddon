@@ -22,21 +22,14 @@ function withKey(key, fn) {
 
 test('parses SDK config from an encoded path segment', () => {
     const encoded = encodeURIComponent(JSON.stringify({ key: 'secret-key' }));
-    assert.deepEqual(
-        parseSdkConfigFromPath(`/${encoded}/manifest.json`),
-        { key: 'secret-key' }
-    );
+    assert.deepEqual(parseSdkConfigFromPath(`/${encoded}/manifest.json`), { key: 'secret-key' });
 });
 
 test('parses SDK config from a decoded path segment', () => {
-    assert.deepEqual(
-        parseSdkConfigFromPath('/{"key":"secret-key"}/stream/movie/tt0111161.json'),
-        { key: 'secret-key' }
-    );
-    assert.equal(
-        getAccessKeyFromPath('/%7B%22key%22%3A%22secret-key%22%7D/manifest.json'),
-        'secret-key'
-    );
+    assert.deepEqual(parseSdkConfigFromPath('/{"key":"secret-key"}/stream/movie/tt0111161.json'), {
+        key: 'secret-key'
+    });
+    assert.equal(getAccessKeyFromPath('/%7B%22key%22%3A%22secret-key%22%7D/manifest.json'), 'secret-key');
 });
 
 test('returns null for ordinary paths', () => {
@@ -57,6 +50,11 @@ test('validates the configured key in constant-time mode', () => {
         assert.equal(isAuthEnabled(), false);
         assert.equal(isValidAccessKey(''), true);
     });
+});
+
+test('rejects unsafe or oversized SDK config segments', () => {
+    assert.equal(parseSdkConfigFromPath('/{"__proto__":{"polluted":true}}/manifest.json'), null);
+    assert.equal(parseSdkConfigFromPath(`/${'a'.repeat(9000)}/manifest.json`), null);
 });
 
 test('masks encoded and decoded SDK config segments in logs', () => {

@@ -2,8 +2,9 @@
 
 Single entry point for the remaining work.
 
-**Last updated:** 2026-11-30  
-**Current state:** local clone of `tapframe/NuvioStreamsAddon` with uncommitted provider fixes.  
+**Last updated:** 2026-12-01  
+**Current state:** fork deployed through Cloudflare Tunnel; refactor plan and
+dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).  
 **Rule:** do these in order. If the list feels too large, work only on the next unchecked item.
 
 ---
@@ -18,6 +19,8 @@ Single entry point for the remaining work.
 - [ ] **Deploy to the VPS and test through Cloudflare Tunnel.** See [Workstream 2](#workstream-2--docker-compose-and-vps-deployment).
 - [ ] **Build the provider canary** before adding more providers. See [Workstream 1](#workstream-1--provider-health-checks-and-weekly-automation).
 - [ ] **Add providers one at a time**, starting with the P1 list. See [Workstream 3](#workstream-3--provider-expansion).
+- [x] **Begin the codebase refactor** with Phase 0–2 from [REFACTOR_PLAN.md](REFACTOR_PLAN.md): guardrails, dependency remediation, then request isolation and API hardening.
+- [ ] **Continue the refactor** with Phase 3: app factory, route split, `helmet`, CORS scoping, rate limits, and HLS proxy hardening.
 
 ---
 
@@ -66,6 +69,8 @@ Single entry point for the remaining work.
 |---|---|
 | [README.md](README.md) | Project overview, install, general setup |
 | [DOCUMENTATION.md](DOCUMENTATION.md) | Original detailed setup, provider notes, FebBox cookie, proxy notes |
+| [REFACTOR_PLAN.md](REFACTOR_PLAN.md) | Phased plan for Stremio compliance, security hardening, dependency remediation, module split, and cleanup |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Current request/provider flow, request-context rules, security invariants, and checks |
 | [PROVIDERS.md](PROVIDERS.md) | Current provider status matrix, blocked reasons, verification workflow, definition of done |
 | [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md) | Future provider backlog, P1/P2/P3 priorities, auth/gate notes, sources |
 | [DEPLOY.md](DEPLOY.md) | Docker Compose, Ansible deployment, Cloudflare Tunnel, VPS diagnostics |
@@ -422,49 +427,61 @@ Then audit and choose from the P2 list.
 Goal: make the code idiomatic, reduce the attack surface, and remove known
 production vulnerabilities before adding more providers.
 
+**Current baseline (2026-12-01 after Phase 1):** `npm audit --omit=dev` reports
+6 findings — 2 low, 4 high, 0 critical. All six come from `stremio-addon-sdk`;
+they are accepted for now per the decision to keep the SDK. The earlier baseline
+was 28 findings (4 critical).
+
 ### Code quality and idiomatic cleanup
 
-- [ ] Replace remaining `global.currentRequestConfig` and global cookie state
-  with `AsyncLocalStorage`/`utils/requestContext.js` everywhere. The current
-  mixture can leak state between concurrent requests.
-- [ ] Centralize configuration and validate required env vars at startup
-  (`TMDB_API_KEY`, `HLS_PROXY_SECRET`, cookie settings).
+- [x] Replace remaining `global.currentRequestConfig` and global cookie state
+  with `AsyncLocalStorage` (`src/http/context.js`). Concurrency test added.
+- [x] Centralize configuration and validate required env vars at startup
+  (`src/config/index.js`; `HLS_PROXY_SECRET`/`ADDON_ACCESS_KEY` required in
+  production).
 - [ ] Standardize the provider interface: one return shape, consistent
   quality/size/header fields, registry-driven enable/disable.
 - [ ] Add central error handling, request timeouts/abort signals, and bounded
   retries.
-- [ ] Add consistent structured logging with token/cookie/URL redaction.
-- [ ] Validate query/path parameters and add body-size limits.
-- [ ] Remove dead provider code, unused imports, and stale docs.
-- [ ] Add lint/format checks and keep `node --check`/`npm test` in CI.
+- [x] Add token/cookie/URL redaction helpers (`src/logger.js`) and remove the
+  cookie-prefix log from `/api/validate-cookie`.
+- [x] Validate query/path parameters and add body-size limits
+  (`src/http/validation.js`, `src/http/requestConfig.js`, `express.json` limit).
+- [x] Remove confirmed-dead `scrapersdirect/`, `providers/dramadrip.js`, and
+  `providers/hdrezkas.js`.
+- [x] Add lint/format checks and a basic CI workflow.
 - [ ] Add graceful shutdown handling.
 - [ ] Bound cache sizes/TTLs and document what is safe to delete.
-- [ ] Decide whether `/api/validate-cookie` and `/api/febbox-flow` should remain
-  public; protect or remove them if they can be abused.
+- [x] Protect `/api/validate-cookie`, `/api/febbox-flow`, and
+  `/api/region-status` with the addon key when auth is enabled.
 
 ### Dependency and supply-chain security
 
-- [ ] Run `npm audit --omit=dev` and fix non-breaking issues.
-- [ ] Replace or remove `vm2`; it is deprecated and reported critical.
-- [ ] Remove `puppeteer` if unused, or switch to `puppeteer-core` with an
-  explicitly managed browser.
+- [x] Reach zero critical findings in `npm audit --omit=dev`; the remaining 6
+  findings are accepted `stremio-addon-sdk` findings (4 high, 2 low).
+- [x] Remove unused direct dependencies before upgrading: `vm2`, `puppeteer`,
+  `jsdom`, `body-parser`, `aromanize`, `hls-parser`, `p-limit`, `redis`,
+  `ttl-cache`, and `yargs`. (`axios-cookiejar-support` is used by dynamic
+  imports and was kept.)
+- [x] Upgrade `express` to 4.22.x, `axios` to 1.21.x, `form-data` to 4.0.6+,
+  `cheerio` to 1.2.x, `cors` to 2.8.6+, and refresh transitive dependencies.
+- [x] Keep `stremio-addon-sdk` for now; revisit only if a patched release
+  appears.
 - [ ] Regenerate and verify `package-lock.json` with the Node 22/npm 10 toolchain.
-- [ ] Add Dependabot/Renovate for dependency updates.
-- [ ] Add container scanning (Trivy/Grype) and secret scanning (gitleaks) to CI.
 - [ ] Pin/update the Docker base image and review its OS packages.
-- [ ] Review `npm audit` output before exposing the addon broadly.
+- [x] Review `npm audit` output before exposing the addon broadly.
 
 ### Hosting and application security
 
-- [ ] Keep the addon bound to `127.0.0.1`; Cloudflare Tunnel is the only public
+- [x] Keep the addon bound to `127.0.0.1`; Cloudflare Tunnel is the only public
   entry point and the VPS firewall blocks `7777` from WAN/public IPv6.
-- [ ] Add `helmet`, disable `X-Powered-By`, and set sensible security headers
-  (`Referrer-Policy`, `X-Content-Type-Options`, HSTS at Cloudflare).
+- [x] Disable `X-Powered-By`.
+- [ ] Add `helmet` and the remaining security headers in Phase 3.
 - [ ] Scope/review CORS: Stremio clients need access, but avoid a blanket
   wildcard if it is not required.
 - [ ] Add rate limiting for `/stream`, `/manifest`, provider lookups, and proxy
   routes. Tune it for Cloudflare Tunnel.
-- [ ] Add request size limits and reject malformed IDs/URLs early.
+- [x] Add request size limits and reject malformed config early.
 - [ ] Harden the container: `no-new-privileges`, drop capabilities, non-root,
   writable cache volumes only, log rotation.
 - [ ] Audit the signed HLS proxy: fixed host allowlists, signature scope,
@@ -596,6 +613,7 @@ install URL as a capability URL.
 
 Never commit or paste into logs:
 
+- `ADDON_ACCESS_KEY`
 - `TMDB_API_KEY`
 - `FEBBOX_UI_COOKIE` / `FEBBOX_UI_COOKIES`
 - `cookies.txt`

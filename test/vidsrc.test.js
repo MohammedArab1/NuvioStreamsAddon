@@ -23,14 +23,8 @@ test('parses movie and TV IDs', () => {
 });
 
 test('builds the new vidsrc.sh embed URLs', () => {
-    assert.equal(
-        _buildEmbedUrl('tt0111161', 'movie'),
-        'https://vidsrc.sh/embed/movie/tt0111161'
-    );
-    assert.equal(
-        _buildEmbedUrl('tt0903747:1:2', 'series'),
-        'https://vidsrc.sh/embed/tv/tt0903747/1-2'
-    );
+    assert.equal(_buildEmbedUrl('tt0111161', 'movie'), 'https://vidsrc.sh/embed/movie/tt0111161');
+    assert.equal(_buildEmbedUrl('tt0903747:1:2', 'series'), 'https://vidsrc.sh/embed/tv/tt0903747/1-2');
 });
 
 test('extracts window.CFG and window.CONFIG objects', () => {
@@ -55,10 +49,12 @@ test('builds movie and TV stream API URLs', () => {
         'https://data.vidsrc.sh/api.php?type=movie&imdb=tt0111161&stream_urls'
     );
 
-    const tvUrl = new URL(_buildStreamApiUrl(
-        { streamBase: 'https://data.vidsrc.sh/api.php?type=tv&imdb=tt0903747' },
-        { season: 1, episode: 2 }
-    ));
+    const tvUrl = new URL(
+        _buildStreamApiUrl(
+            { streamBase: 'https://data.vidsrc.sh/api.php?type=tv&imdb=tt0903747' },
+            { season: 1, episode: 2 }
+        )
+    );
     assert.equal(tvUrl.searchParams.get('season'), '1');
     assert.equal(tvUrl.searchParams.get('episode'), '2');
     assert.equal(tvUrl.searchParams.get('stream_urls'), '1');
@@ -75,12 +71,12 @@ test('parses master playlists and sorts by resolution', () => {
         'https://cdn.example.test/mid.m3u8'
     ].join('\n');
 
-    const variants = _parseMasterPlaylist(
-        playlist,
-        'https://willowandwisp.space/pl/hash?token=abc'
-    );
+    const variants = _parseMasterPlaylist(playlist, 'https://willowandwisp.space/pl/hash?token=abc');
 
-    assert.deepEqual(variants.map(variant => variant.quality), ['1080p', '720p', '360p']);
+    assert.deepEqual(
+        variants.map((variant) => variant.quality),
+        ['1080p', '720p', '360p']
+    );
     assert.equal(variants[0].url, 'https://willowandwisp.space/pl/hash/high');
     assert.equal(variants[1].url, 'https://cdn.example.test/mid.m3u8');
     assert.equal(variants[2].url, 'https://willowandwisp.space/pl/low/index.m3u8');

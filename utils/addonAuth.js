@@ -12,6 +12,11 @@
  */
 
 const crypto = require('crypto');
+const {
+    assertSafeObject,
+    isPlainObject,
+    MAX_CONFIG_LENGTH
+} = require('../src/http/validation');
 
 function getConfiguredKey() {
     return String(process.env.ADDON_ACCESS_KEY || '').trim();
@@ -40,7 +45,10 @@ function isValidAccessKey(value) {
 }
 
 function parseSdkConfigFromPath(pathname) {
-    const segments = String(pathname || '').split('/').filter(Boolean);
+    const path = String(pathname || '');
+    if (path.length > MAX_CONFIG_LENGTH * 4) return null;
+
+    const segments = path.split('/').filter(Boolean);
 
     for (const segment of segments) {
         const candidates = [segment];
@@ -52,15 +60,16 @@ function parseSdkConfigFromPath(pathname) {
 
         for (const candidate of candidates) {
             const value = String(candidate || '').trim();
+            if (value.length > MAX_CONFIG_LENGTH) continue;
             if (!value.startsWith('{') || !value.endsWith('}')) continue;
 
             try {
                 const parsed = JSON.parse(value);
-                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-                    return parsed;
-                }
+                if (!isPlainObject(parsed)) continue;
+                assertSafeObject(parsed);
+                return parsed;
             } catch (_) {
-                // Not a JSON config segment.
+                // Not a valid or safe JSON config segment.
             }
         }
     }

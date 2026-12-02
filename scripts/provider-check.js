@@ -19,12 +19,7 @@
 require('dotenv').config();
 
 const util = require('util');
-const {
-    PROVIDERS,
-    getProvider,
-    isProviderEnabled,
-    loadProvider
-} = require('../providers/registry');
+const { PROVIDERS, getProvider, isProviderEnabled, loadProvider } = require('../providers/registry');
 
 const DEFAULT_TIMEOUT_MS = 45000;
 
@@ -72,9 +67,7 @@ function toNumber(value, name) {
 function buildContext(options) {
     const mediaType = normalizeMediaType(options.type);
     const rawId = options.id ? String(options.id).trim() : null;
-    const imdbId = options.imdb
-        ? String(options.imdb).trim()
-        : (rawId && rawId.startsWith('tt') ? rawId : null);
+    const imdbId = options.imdb ? String(options.imdb).trim() : rawId && rawId.startsWith('tt') ? rawId : null;
 
     if (!rawId && !imdbId) {
         throw new Error('Missing input. Pass --id <tmdbId> (or IMDb ID for VidSrc) or --imdb <tt...>.');
@@ -185,10 +178,12 @@ function installConsoleCapture(verbose) {
     const logs = [];
     const timers = new Map();
 
-    const record = (level) => (...args) => {
-        logs.push({ level, message: util.format(...args) });
-        if (verbose) original[level](...args);
-    };
+    const record =
+        (level) =>
+        (...args) => {
+            logs.push({ level, message: util.format(...args) });
+            if (verbose) original[level](...args);
+        };
 
     console.log = record('log');
     console.info = record('info');
@@ -234,10 +229,7 @@ async function runWithTimeout(fn, args, timeoutMs) {
     });
 
     try {
-        return await Promise.race([
-            Promise.resolve().then(() => fn(...args)),
-            timeout
-        ]);
+        return await Promise.race([Promise.resolve().then(() => fn(...args)), timeout]);
     } finally {
         if (timer) clearTimeout(timer);
     }
@@ -308,7 +300,9 @@ async function runCheck(provider, ctx, options = {}) {
 
     const durationMs = Date.now() - startedAt;
     let status = skippedReason
-        ? (skippedReason.startsWith('disabled') ? 'DISABLED' : 'SKIPPED')
+        ? skippedReason.startsWith('disabled')
+            ? 'DISABLED'
+            : 'SKIPPED'
         : classifyResult(streams, error, timedOut);
     let diagnostic = null;
 
@@ -350,7 +344,7 @@ function printTable(results) {
     const printRow = (cells) => {
         console.log(
             `${pad(cells[0], widths[0] + 2)}${pad(cells[1], widths[1] + 2)}` +
-            `${pad(cells[2], widths[2] + 2)}${pad(cells[3], widths[3] + 2)}${cells[4]}`
+                `${pad(cells[2], widths[2] + 2)}${pad(cells[3], widths[3] + 2)}${cells[4]}`
         );
     };
 
@@ -358,19 +352,18 @@ function printTable(results) {
     printRow([...widths.map((width) => '-'.repeat(width)), '']);
 
     for (const result of results) {
-        const note = result.diagnostic
-            || (result.error
+        const note =
+            result.diagnostic ||
+            (result.error
                 ? result.error
-                : (result.notes || (result.sample.length > 0
-                    ? result.sample.map((stream) => stream.quality || stream.name).filter(Boolean).join(', ')
-                    : '')));
-        printRow([
-            result.name,
-            result.status,
-            String(result.streams),
-            `${result.durationMs}ms`,
-            note
-        ]);
+                : result.notes ||
+                  (result.sample.length > 0
+                      ? result.sample
+                            .map((stream) => stream.quality || stream.name)
+                            .filter(Boolean)
+                            .join(', ')
+                      : ''));
+        printRow([result.name, result.status, String(result.streams), `${result.durationMs}ms`, note]);
     }
 }
 
@@ -424,9 +417,7 @@ async function main() {
         return;
     }
 
-    const providers = providerArg.toLowerCase() === 'all'
-        ? PROVIDERS
-        : [getProvider(providerArg)];
+    const providers = providerArg.toLowerCase() === 'all' ? PROVIDERS : [getProvider(providerArg)];
 
     const results = [];
     for (const provider of providers) {
@@ -445,11 +436,17 @@ async function main() {
     }
 
     if (options.json) {
-        console.log(JSON.stringify({
-            generatedAt: new Date().toISOString(),
-            input: ctx,
-            results
-        }, null, 2));
+        console.log(
+            JSON.stringify(
+                {
+                    generatedAt: new Date().toISOString(),
+                    input: ctx,
+                    results
+                },
+                null,
+                2
+            )
+        );
     } else {
         console.log('');
         printTable(results);

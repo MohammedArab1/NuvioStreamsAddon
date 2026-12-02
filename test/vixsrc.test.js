@@ -3,11 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 
-const {
-    _buildPlaylistUrl,
-    _extractEmbedData,
-    _parseM3U8Playlist
-} = require('../providers/vixsrc');
+const { _buildPlaylistUrl, _extractEmbedData, _parseM3U8Playlist } = require('../providers/vixsrc');
 
 const FIXTURES = path.join(__dirname, 'fixtures', 'vixsrc');
 
@@ -50,19 +46,16 @@ test('builds a tokenized playlist URL without mutating the original', () => {
 
 test('parses video renditions and audio tracks from the master playlist', () => {
     const playlistUrl = 'https://vixsrc.to/playlist/776028?token=fixture-token&expires=9999999999';
-    const { streams, audioTracks } = _parseM3U8Playlist(
-        readFixture('master-movie-278.m3u8'),
-        playlistUrl
-    );
+    const { streams, audioTracks } = _parseM3U8Playlist(readFixture('master-movie-278.m3u8'), playlistUrl);
 
     assert.equal(streams.length, 2);
-    assert.deepEqual(streams.map((stream) => stream.quality), ['720p', '480p']);
+    assert.deepEqual(
+        streams.map((stream) => stream.quality),
+        ['720p', '480p']
+    );
     assert.ok(streams.every((stream) => stream.url.startsWith('https://')));
     assert.equal(audioTracks.length, 2);
-    assert.deepEqual(
-        audioTracks.map((track) => track.language).sort(),
-        ['eng', 'ita']
-    );
+    assert.deepEqual(audioTracks.map((track) => track.language).sort(), ['eng', 'ita']);
 });
 
 test('returns null for pages without master playlist metadata', () => {

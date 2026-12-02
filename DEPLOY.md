@@ -46,12 +46,19 @@ At minimum:
 
 ```env
 PORT=7777
+PUBLIC_BASE_URL=https://stremiohttpaddon.memory-lane-app.com
 TMDB_API_KEY=...
 FEBBOX_UI_COOKIE=eyJ...
-HLS_PROXY_SECRET=<long-random-string>
+HLS_PROXY_SECRET=<openssl rand -hex 32>
 ADDON_ACCESS_KEY=<openssl rand -hex 32>
 MOVIEBOX_XFF=49.36.83.1
 ```
+
+In production, startup validation requires `HLS_PROXY_SECRET` and
+`ADDON_ACCESS_KEY` to be at least 32 characters. To intentionally run without
+auth, set `ALLOW_UNAUTHENTICATED=true`; that is not recommended for a public
+tunnel. `PUBLIC_BASE_URL` is optional but recommended so signed proxy URLs do
+not depend on forwarded host headers.
 
 `ADDON_ACCESS_KEY` enables the Stremio SDK config flow:
 
@@ -66,8 +73,8 @@ Generate a key with:
 openssl rand -hex 32
 ```
 
-Do not commit it. Leave `ADDON_ACCESS_KEY` empty only when you intentionally
-want an unauthenticated addon.
+Do not commit it. Leave `ADDON_ACCESS_KEY` empty only in development, or when
+you intentionally set `ALLOW_UNAUTHENTICATED=true` for a public deployment.
 
 To rotate the key:
 
@@ -235,6 +242,7 @@ Chrome also keeps its own host cache at `chrome://net-internals/#dns`; use
 | Symptom | Check |
 |---|---|
 | `env file .env not found` | Create `.env` on the VPS before running Ansible |
+| Container exits at startup | Set `HLS_PROXY_SECRET` and `ADDON_ACCESS_KEY` (32+ chars) or intentionally set `ALLOW_UNAUTHENTICATED=true` |
 | Manifest 502 through tunnel | `docker compose ps`; `curl http://127.0.0.1:7777/manifest.json` on the VPS |
 | `Failed to fetch: Load failed` in Stremio | Flush local DNS/browser cache; verify the tunnel host and forwarded proto |
 | Invalid addon key | Check `ADDON_ACCESS_KEY`; open `/configure` and regenerate the install URL |

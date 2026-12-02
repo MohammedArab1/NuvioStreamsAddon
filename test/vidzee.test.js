@@ -18,17 +18,11 @@ function readFixture(name) {
 }
 
 test('builds the movie stream endpoint', () => {
-    assert.equal(
-        _buildApiUrl('278', 'movie'),
-        'https://core.vidzee.wtf/streams/movie/278?s=peak&e=0'
-    );
+    assert.equal(_buildApiUrl('278', 'movie'), 'https://core.vidzee.wtf/streams/movie/278?s=peak&e=0');
 });
 
 test('builds the TV stream endpoint with season and episode', () => {
-    assert.equal(
-        _buildApiUrl('1396', 'tv', 1, 1),
-        'https://core.vidzee.wtf/streams/tv/1396/1/1?s=peak&e=0'
-    );
+    assert.equal(_buildApiUrl('1396', 'tv', 1, 1), 'https://core.vidzee.wtf/streams/tv/1396/1/1?s=peak&e=0');
 });
 
 test('rejects TV requests without season or episode', () => {
@@ -62,10 +56,7 @@ test('routes API requests through a configured proxy', () => {
     try {
         const apiUrl = 'https://core.vidzee.wtf/streams/movie/278?s=peak&e=0';
         process.env.VIDZEE_PROXY_URL = 'https://proxy.example/?url=';
-        assert.equal(
-            _buildRequestUrl(apiUrl),
-            `https://proxy.example/?url=${encodeURIComponent(apiUrl)}`
-        );
+        assert.equal(_buildRequestUrl(apiUrl), `https://proxy.example/?url=${encodeURIComponent(apiUrl)}`);
     } finally {
         if (previousProxy === undefined) {
             delete process.env.VIDZEE_PROXY_URL;

@@ -32,7 +32,10 @@ function toNumber(value, name) {
 
 function parseSelection(value, allItems) {
     if (!value || String(value).toLowerCase() === 'all') return allItems;
-    const ids = String(value).split(',').map((id) => id.trim()).filter(Boolean);
+    const ids = String(value)
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean);
     return ids.map((id) => {
         const match = allItems.find((item) => String(item.id || item).toLowerCase() === id.toLowerCase());
         if (!match) {
@@ -50,8 +53,8 @@ function buildCaseContext(testCase) {
         imdbId: testCase.imdbId || null,
         title: testCase.title || null,
         year: testCase.year || null,
-        seasonNum: mediaType === 'tv' ? (testCase.season || null) : null,
-        episodeNum: mediaType === 'tv' ? (testCase.episode || null) : null,
+        seasonNum: mediaType === 'tv' ? testCase.season || null : null,
+        episodeNum: mediaType === 'tv' ? testCase.episode || null : null,
         region: null,
         cookie: null
     };
@@ -75,7 +78,7 @@ function printResults(testCase, results) {
     const printRow = (cells) => {
         console.log(
             `${pad(cells[0], widths[0] + 2)}${pad(cells[1], widths[1] + 2)}` +
-            `${pad(cells[2], widths[2] + 2)}${pad(cells[3], widths[3] + 2)}${cells[4]}`
+                `${pad(cells[2], widths[2] + 2)}${pad(cells[3], widths[3] + 2)}${cells[4]}`
         );
     };
 
@@ -83,19 +86,18 @@ function printResults(testCase, results) {
     printRow([...widths.map((width) => '-'.repeat(width)), '']);
 
     for (const result of results) {
-        const notes = result.diagnostic
-            || (result.error
+        const notes =
+            result.diagnostic ||
+            (result.error
                 ? result.error
-                : (result.notes || (result.sample.length > 0
-                    ? result.sample.map((stream) => stream.quality || stream.name).filter(Boolean).join(', ')
-                    : '')));
-        printRow([
-            result.name,
-            result.status,
-            String(result.streams),
-            `${result.durationMs}ms`,
-            notes
-        ]);
+                : result.notes ||
+                  (result.sample.length > 0
+                      ? result.sample
+                            .map((stream) => stream.quality || stream.name)
+                            .filter(Boolean)
+                            .join(', ')
+                      : ''));
+        printRow([result.name, result.status, String(result.streams), `${result.durationMs}ms`, notes]);
     }
 }
 
@@ -151,10 +153,16 @@ Options:
     }
 
     if (options.json) {
-        console.log(JSON.stringify({
-            generatedAt: new Date().toISOString(),
-            cases: report
-        }, null, 2));
+        console.log(
+            JSON.stringify(
+                {
+                    generatedAt: new Date().toISOString(),
+                    cases: report
+                },
+                null,
+                2
+            )
+        );
     } else {
         const allResults = report.flatMap((entry) => entry.results);
         const counts = allResults.reduce((accumulator, result) => {

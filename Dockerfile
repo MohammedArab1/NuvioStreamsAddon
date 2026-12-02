@@ -1,7 +1,6 @@
 FROM node:22.15.1-bookworm-slim
 
 ENV NODE_ENV=production \
-    PUPPETEER_SKIP_DOWNLOAD=true \
     PORT=7777
 
 # ffmpeg provides ffprobe for provider diagnostics/canaries. The addon itself

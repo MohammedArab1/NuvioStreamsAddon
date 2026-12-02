@@ -258,7 +258,7 @@ async function resolveSidToDriveleech(sidUrl) {
             // Extract cookies from jar and add to headers
             const cookieString = await getCookiesForUrl(jar, url);
             if (cookieString) {
-                console.log(`[TopMovies] Adding cookies to proxied request: ${cookieString}`);
+                console.log('[TopMovies] Adding cookies to proxied request');
                 options.headers = {
                     ...options.headers,
                     'Cookie': cookieString
@@ -275,7 +275,7 @@ async function resolveSidToDriveleech(sidUrl) {
             // Extract cookies from jar and add to headers
             const cookieString = await getCookiesForUrl(jar, url);
             if (cookieString) {
-                console.log(`[TopMovies] Adding cookies to proxied request: ${cookieString}`);
+                console.log('[TopMovies] Adding cookies to proxied request');
                 options.headers = {
                     ...options.headers,
                     'Cookie': cookieString
