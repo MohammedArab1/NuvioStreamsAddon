@@ -6,11 +6,11 @@ provider behavior or deployment URLs.
 This is a **phased, behavior-preserving refactor**, not a rewrite. Each phase
 should leave the addon working and the test/canary suite green.
 
-**Status:** Phases 0–3 are implemented in the working tree. Phase 3 leaves two
-optional hardening items open: strict proxy host allowlists (provider CDN hosts
-vary) and applying `urlSafety` to every `linkResolver` fetch. Phase 4 is next.
-The dependency baseline below was measured on 2026-12-01 and must be re-measured
-before future dependency work.
+**Status:** Phases 0–4 are implemented in the working tree. Stream dispatch is
+now registry-driven and lives in `src/services/streamService.js`; the stream
+handler is in `src/addon/streamHandler.js`. Phase 5 (provider adapters and
+provider-internal cache cleanup) is next. The dependency baseline below was
+measured on 2026-12-01 and must be re-measured before future dependency work.
 
 ---
 
@@ -662,26 +662,27 @@ schema, proxy signature/expiry/SSRF rejection, CORS, rate limits, and API auth.
 
 ### Phase 4 — Stream orchestration and caching (medium/large)
 
-- [ ] Extract the stream handler from `addon.js` into
+- [x] Extract the stream handler from `addon.js` into
       `src/addon/streamHandler.js`.
-- [ ] Extract the 13 repeated provider fetch functions into
+- [x] Extract the 13 repeated provider fetch functions into
       `src/services/streamService.js`.
-- [ ] Make provider fetches registry-driven instead of hand-written.
-- [ ] Centralize:
+- [x] Make provider fetches registry-driven instead of hand-written.
+- [x] Centralize:
   - enable/selection checks
   - timeout/deadline handling
   - retries/backoff
   - cache read/write
   - error isolation
   - provider labeling
-- [ ] Unify stream cache and provider cache behind `src/services/cache.js`.
-- [ ] Preserve current stream ordering, titles, sizes, codecs, and behavior hints.
-- [ ] Normalize/validate stream objects before returning them:
-  - exactly one locator;
-  - `proxyHeaders` implies `notWebReady`;
-  - stable `bingeGroup`;
-  - optional `filename`/`videoSize`;
-  - no secrets in logs.
+- [x] Unify the stream cache behind `src/services/streamCache.js`.
+- [ ] Replace provider-internal caches with the shared cache in Phase 5.
+- [x] Preserve current stream ordering, titles, sizes, codecs, and behavior hints.
+- [x] Normalize/validate stream objects before returning them:
+  - [x] exactly one locator;
+  - [x] `proxyHeaders` implies `notWebReady`;
+  - [ ] stable `bingeGroup` (provider-specific, Phase 5);
+  - [ ] optional `filename`/`videoSize` where known;
+  - [x] no secrets in logs.
 - [ ] Remove analytics side effects from the stream handler; make analytics a
       no-op unless explicitly configured.
 
@@ -816,9 +817,9 @@ Start with **Phase 0 + Phase 1 + Phase 2**:
 This is the highest-value, lowest-risk slice: it removes the critical dependency
 findings and the cross-request credential leak before moving files around.
 
-Phase 3 (app factory, protocol routes, HTTP security) is complete. Phase 4
-(stream orchestration and registry-driven provider dispatch) is the next
-meaningful structural win.
+Phase 4 (stream handler extraction, registry-driven provider dispatch, and
+stream caching) is complete. Phase 5 (provider adapters and provider-internal
+cache cleanup) is the next meaningful structural win.
 
 ---
 

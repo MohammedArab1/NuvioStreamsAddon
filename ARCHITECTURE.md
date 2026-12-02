@@ -62,16 +62,23 @@ host and protocol.
 ## Provider flow
 
 ```text
-addon.js stream handler
-  -> provider enable/selection checks
-  -> provider module (providers/*.js)
-  -> provider cache / stream cache
-  -> stream normalization and filtering
-  -> Stremio stream objects
+addon.js (thin assembly)
+  -> src/addon/streamHandler.js
+     -> src/services/streamService.js
+        -> providers/registry.js (enablement + buildArgs)
+        -> src/services/streamCache.js (Redis/file)
+        -> src/services/streamFilters.js (quality/codec filters)
+        -> provider modules (providers/*.js)
+     -> stream formatting + Stremio response
 ```
 
-`providers/registry.js` is the source of truth for provider metadata and status.
-Provider adapters and registry-driven dispatch are Phase 4–5 work.
+`src/services/streamService.js` owns selection, provider deadlines, retries,
+cache reads/writes, filtering, sorting, timing, and error isolation. Provider
+modules still own their upstream-specific scraping.
+
+`providers/registry.js` is the source of truth for provider metadata, status,
+and provider arguments. Provider-internal caches remain provider-specific until
+their adapters are cleaned up in Phase 5.
 
 ## Security invariants
 

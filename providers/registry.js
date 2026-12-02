@@ -33,8 +33,12 @@ const PROVIDERS = [
             ctx.seasonNum,
             ctx.episodeNum,
             ctx.region || null,
-            ctx.cookie || null,
-            null
+            Array.isArray(ctx.cookies) && ctx.cookies.length > 0
+                ? ctx.cookies
+                : ctx.cookie
+                  ? [ctx.cookie]
+                  : [],
+            ctx.scraperApiKey || null
         ]
     },
     {

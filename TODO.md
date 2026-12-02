@@ -21,7 +21,8 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 - [ ] **Add providers one at a time**, starting with the P1 list. See [Workstream 3](#workstream-3--provider-expansion).
 - [x] **Begin the codebase refactor** with Phase 0–2 from [REFACTOR_PLAN.md](REFACTOR_PLAN.md): guardrails, dependency remediation, then request isolation and API hardening.
 - [x] **Continue the refactor** with Phase 3: app factory, route split, `helmet`, CORS scoping, rate limits, and HLS proxy hardening.
-- [ ] **Continue the refactor** with Phase 4: stream orchestration, registry-driven provider dispatch, and unified caching.
+- [x] **Continue the refactor** with Phase 4: stream handler extraction, registry-driven provider dispatch, and stream caching.
+- [ ] **Continue the refactor** with Phase 5: provider adapters, shared HTTP/parse helpers, and provider-internal cache cleanup.
 
 ---
 
@@ -440,8 +441,9 @@ was 28 findings (4 critical).
 - [x] Centralize configuration and validate required env vars at startup
   (`src/config/index.js`; `HLS_PROXY_SECRET`/`ADDON_ACCESS_KEY` required in
   production).
-- [ ] Standardize the provider interface: one return shape, consistent
-  quality/size/header fields, registry-driven enable/disable.
+- [x] Make provider dispatch registry-driven with centralized selection, cache,
+  retry, filtering, timing, and stream normalization.
+- [ ] Standardize the provider return shape: consistent quality/size/header fields.
 - [ ] Add central error handling, request timeouts/abort signals, and bounded
   retries.
 - [x] Add token/cookie/URL redaction helpers (`src/logger.js`) and remove the
