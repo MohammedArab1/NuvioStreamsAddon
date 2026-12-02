@@ -6,7 +6,7 @@ const rot13Cipher = require('rot13-cipher');
 const { URL } = require('url');
 const path = require('path');
 const fs = require('fs').promises;
-const RedisCache = require('../utils/redisCache');
+const { createProviderCache } = require('./shared/cache');
 
 // Debug logging flag - set DEBUG=true to enable verbose logging
 const DEBUG = process.env.DEBUG === 'true' || process.env['4KHDHUB_DEBUG'] === 'true';
@@ -16,7 +16,7 @@ const logWarn = DEBUG ? console.warn : () => { };
 // Cache configuration
 const CACHE_ENABLED = process.env.DISABLE_CACHE !== 'true';
 const CACHE_DIR = process.env.VERCEL ? path.join('/tmp', '.4khdhub_cache') : path.join(__dirname, '.cache', '4khdhub');
-const redisCache = new RedisCache('4KHDHub');
+const redisCache = createProviderCache('4KHDHub');
 
 // Helper to ensure cache directory exists
 const ensureCacheDir = async () => {

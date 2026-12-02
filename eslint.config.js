@@ -15,7 +15,7 @@ module.exports = [
             'node_modules/**',
             'scrapersdirect/**',
             'views/**',
-            'providers/**',
+            'providers/*.js',
             'utils/**',
             'addon.js',
             'server.js',

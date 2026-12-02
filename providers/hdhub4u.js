@@ -10,7 +10,7 @@ const https = require('https');
 const { findBestMatch } = require('string-similarity');
 const fs = require('fs').promises;
 const path = require('path');
-const RedisCache = require('../utils/redisCache');
+const { createProviderCache } = require('./shared/cache');
 
 // Debug logging flag - set DEBUG=true to enable verbose logging
 const DEBUG = process.env.DEBUG === 'true' || process.env.HDHUB4U_DEBUG === 'true';
@@ -32,7 +32,7 @@ const CACHE_DIR = process.env.VERCEL ? path.join('/tmp', '.hdhub4u_cache') : pat
 const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
 
 // Initialize Redis cache
-const redisCache = new RedisCache('HDHub4u');
+const redisCache = createProviderCache('HDHub4u');
 
 // --- Caching Helper Functions ---
 const ensureCacheDir = async () => {

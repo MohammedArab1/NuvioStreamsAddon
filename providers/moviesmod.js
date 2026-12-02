@@ -20,7 +20,7 @@ const { URLSearchParams, URL } = require('url');
 const fs = require('fs').promises;
 const path = require('path');
 const { findBestMatch } = require('string-similarity');
-const RedisCache = require('../utils/redisCache');
+const { createProviderCache } = require('./shared/cache');
 const { followRedirectToFilePage, extractFinalDownloadFromFilePage } = require('../utils/linkResolver');
 
 // Debug logging flag - set DEBUG=true to enable verbose logging
@@ -106,7 +106,7 @@ log(`[MoviesMod Cache] Internal cache is ${CACHE_ENABLED ? 'enabled' : 'disabled
 const CACHE_DIR = process.env.VERCEL ? path.join('/tmp', '.moviesmod_cache') : path.join(__dirname, '.cache', 'moviesmod');
 
 // Initialize Redis cache
-const redisCache = new RedisCache('MoviesMod');
+const redisCache = createProviderCache('MoviesMod');
 
 // --- Caching Helper Functions ---
 const ensureCacheDir = async () => {

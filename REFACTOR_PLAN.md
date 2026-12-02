@@ -6,12 +6,12 @@ provider behavior or deployment URLs.
 This is a **phased, behavior-preserving refactor**, not a rewrite. Each phase
 should leave the addon working and the test/canary suite green.
 
-**Status:** Phases 0–4 are implemented and pushed. Phase 5 is in progress:
-now registry-driven and lives in `src/services/streamService.js`; the stream
-handler is in `src/addon/streamHandler.js`. Phase 5 has standard adapters for
-all active providers and a shared HTTP helper used by Vixsrc/VidSrc; remaining
-work is provider-internal cache cleanup and blocked-provider adapters. The dependency baseline below was
-measured on 2026-12-01 and must be re-measured before future dependency work.
+**Status:** Phases 0–4 are implemented and pushed. Phase 5 has standard adapters
+for all active providers, a shared HTTP helper used by Vixsrc/VidSrc, and one
+shared provider-cache module. Remaining Phase 5 work is `linkResolver` URL
+safety, shared parse/validate helpers, and blocked-provider adapters. The
+dependency baseline below was measured on 2026-12-01 and must be re-measured
+before future dependency work.
 
 ---
 
@@ -676,7 +676,7 @@ schema, proxy signature/expiry/SSRF rejection, CORS, rate limits, and API auth.
   - error isolation
   - provider labeling
 - [x] Unify the stream cache behind `src/services/streamCache.js`.
-- [ ] Replace provider-internal caches with the shared cache in Phase 5.
+- [x] Replace provider-internal caches with `providers/shared/cache.js`.
 - [x] Preserve current stream ordering, titles, sizes, codecs, and behavior hints.
 - [x] Normalize/validate stream objects before returning them:
   - [x] exactly one locator;
@@ -819,9 +819,9 @@ Start with **Phase 0 + Phase 1 + Phase 2**:
 This is the highest-value, lowest-risk slice: it removes the critical dependency
 findings and the cross-request credential leak before moving files around.
 
-Phase 4 (stream handler extraction, registry-driven provider dispatch, and
-stream caching) is complete. Phase 5 (provider adapters and provider-internal
-cache cleanup) is the next meaningful structural win.
+Phase 5 adapters and shared caching are complete. Remaining Phase 5 work is
+`linkResolver` URL safety, shared parse/validate helpers, and blocked-provider
+adapters. Phase 6 (frontend cleanup) is the next major structural win.
 
 ---
 

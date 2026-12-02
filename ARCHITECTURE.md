@@ -80,9 +80,10 @@ providers expose standard adapters; legacy providers still use `buildArgs`.
 `providers/shared/http.js` provides shared timeout, size-limit, referer, and
 URL checks for fetch-based providers. Vixsrc and VidSrc use it today.
 
-Provider-internal caches for HDHub4u, 4KHDHub, MoviesDrive, and the blocked
-providers are still provider-specific; moving them onto a shared provider-cache
-interface is the remaining Phase 5 cleanup.
+All cache-using providers now use `providers/shared/cache.js`: one shared Redis
+connection with the existing provider namespaces and file fallback. Remaining
+Phase 5 cleanup is `linkResolver` URL safety, shared parse/validate helpers, and
+blocked-provider adapters.
 
 `providers/registry.js` is the source of truth for provider metadata, status,
 and provider arguments. Provider-internal caches remain provider-specific until

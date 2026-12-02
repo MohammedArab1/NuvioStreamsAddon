@@ -23,7 +23,7 @@ const http = require('http');
 const cheerio = require('cheerio');
 const fs = require('fs').promises;
 const path = require('path');
-const RedisCache = require('../utils/redisCache');
+const { createProviderCache } = require('./shared/cache');
 
 // Debug logging flag - set DEBUG=true to enable verbose logging
 const DEBUG = process.env.DEBUG === 'true' || process.env.MOVIESDRIVE_DEBUG === 'true';
@@ -38,7 +38,7 @@ log(`[MoviesDrive] Internal cache is ${CACHE_ENABLED ? 'enabled' : 'disabled'}.`
 const CACHE_DIR = process.env.VERCEL ? path.join('/tmp', '.moviesdrive_cache') : path.join(__dirname, '.cache', 'moviesdrive');
 
 // Initialize Redis cache
-const redisCache = new RedisCache('MoviesDrive');
+const redisCache = createProviderCache('MoviesDrive');
 
 // Main URL for MoviesDrive
 let mainUrl = 'https://moviesdrive.design';

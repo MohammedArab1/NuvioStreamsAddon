@@ -16,7 +16,7 @@ const { CookieJar } = require('tough-cookie');
 const { URLSearchParams, URL } = require('url');
 const FormData = require('form-data');
 const { findBestMatch } = require('string-similarity');
-const RedisCache = require('../utils/redisCache');
+const { createProviderCache } = require('./shared/cache');
 const { followRedirectToFilePage, extractFinalDownloadFromFilePage } = require('../utils/linkResolver');
 
 // Dynamic import for axios-cookiejar-support
@@ -650,7 +650,7 @@ const ensureCacheDir = async () => {
 };
 
 // Initialize Redis cache
-const redisCache = new RedisCache('TopMovies');
+const redisCache = createProviderCache('TopMovies');
 
 const getFromCache = async (key) => {
     if (!CACHE_ENABLED) return null;

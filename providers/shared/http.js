@@ -56,7 +56,9 @@ async function fetchText(url, options = {}) {
         return text;
     } catch (error) {
         if (error.name === 'AbortError') {
-            throw new Error(`Request timed out after ${timeoutMs}ms for ${maskUrl(target)}`);
+            throw new Error(`Request timed out after ${timeoutMs}ms for ${maskUrl(target)}`, {
+                cause: error
+            });
         }
         throw error;
     } finally {
@@ -77,7 +79,7 @@ async function fetchJson(url, options = {}) {
     try {
         return JSON.parse(text);
     } catch (error) {
-        throw new Error(`Invalid JSON from ${maskUrl(url)}: ${error.message}`);
+        throw new Error(`Invalid JSON from ${maskUrl(url)}: ${error.message}`, { cause: error });
     }
 }
 

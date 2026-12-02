@@ -6,7 +6,7 @@ cookies.txt
 .streams_cache
 providers/.cache
 views
-providers
+providers/*.js
 scrapersdirect
 addon.js
 server.js

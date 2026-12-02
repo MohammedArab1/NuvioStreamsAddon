@@ -14,7 +14,7 @@ const FormData = require('form-data');
 const { CookieJar } = require('tough-cookie');
 const fs = require('fs').promises;
 const path = require('path');
-const RedisCache = require('../utils/redisCache');
+const { createProviderCache } = require('./shared/cache');
 const { followRedirectToFilePage, extractFinalDownloadFromFilePage } = require('../utils/linkResolver');
 
 // Debug logging flag - set DEBUG=true to enable verbose logging
@@ -75,7 +75,7 @@ log(`[UHDMovies] Internal cache is ${CACHE_ENABLED ? 'enabled' : 'disabled'}.`);
 const CACHE_DIR = process.env.VERCEL ? path.join('/tmp', '.uhd_cache') : path.join(__dirname, '.cache', 'uhdmovies'); // Cache directory inside providers/uhdmovies
 
 // Initialize Redis cache
-const redisCache = new RedisCache('UHDMovies');
+const redisCache = createProviderCache('UHDMovies');
 
 // --- Caching Helper Functions ---
 const ensureCacheDir = async () => {
