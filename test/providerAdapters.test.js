@@ -3,7 +3,18 @@ const test = require('node:test');
 
 const { loadAdapter, hasAdapter } = require('../providers/loader');
 
-const ACTIVE_ADAPTERS = ['vixsrc', 'vidzee', 'moviebox', 'hdhub4u', '4khdhub', 'moviesdrive', 'vidsrc', 'showbox'];
+const ACTIVE_ADAPTERS = [
+    'cimacloud',
+    'akwam',
+    'vixsrc',
+    'vidzee',
+    'moviebox',
+    'hdhub4u',
+    '4khdhub',
+    'moviesdrive',
+    'vidsrc',
+    'showbox'
+];
 const BLOCKED_ADAPTERS = ['soapertv', 'mp4hydra', 'uhdmovies', 'moviesmod', 'topmovies'];
 
 test('loads an adapter for every active provider', () => {

@@ -362,6 +362,8 @@ function createStreamHandler(deps) {
             // Preserve the existing combined-stream ordering.
             const providerOrder = [
                 'showbox',
+                'cimacloud',
+                'akwam',
                 'moviebox',
                 'uhdmovies',
                 '4khdhub',

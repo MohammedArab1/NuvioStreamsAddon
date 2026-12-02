@@ -2,7 +2,7 @@
 
 Future stream-provider backlog for NuvioStreamsAddon.
 
-**Last researched:** 2026-11-30  
+**Last researched:** 2026-12-01  
 **Status:** candidate inventory, not a claim that any provider currently works.
 
 The provider names below come from actively maintained Nuvio scraper manifests,
@@ -60,6 +60,35 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 **Recommended first three:** VidLink → Castle → VegaMovies. They are the fastest
 wins and cover general English, multi-server, and Hindi/4K respectively.
 
+## Arabic content — researched 2026-12-01
+
+Reference collections used for this shortlist:
+
+- [SafaaSalam/Arabic-Nuvio](https://github.com/SafaaSalam/Arabic-Nuvio) — 56 Nuvio providers covering Arabic, Turkish, Asian, anime, and live content
+- [mo7AmMeD64/nuvio-plugins](https://github.com/mo7AmMeD64/nuvio-plugins) — smaller curated Nuvio set including CimaCloud, CinemaBox, OscarTV
+- [yoruix/nuvio-providers](https://github.com/yoruix/nuvio-providers) — community provider collection; includes a MyCima implementation
+- [mo7AmMeD64/cs-ar](https://github.com/mo7AmMeD64/cs-ar) — Arabic CloudStream extensions
+- [ImZaw/cloudstream-extensions-arabic](https://github.com/ImZaw/cloudstream-extensions-arabic) — CloudStream reference implementations for Akwam, CimaNow, EgyBest, FaselHD, MyCima, Shahid4U, and others
+
+These are **reference sources**, not code to copy blindly. Each provider still
+needs the normal harness, matching checks, and `ffprobe` verification.
+
+| Provider | Content | Compatibility | Current assessment | Priority |
+|---|---|---|---|---|
+| **CimaCloud** | Arabic movies, series, anime | HLS, MP4 | Implemented 2026-12-01; 5 playable HLS streams for *Inception*, 10 for *Breaking Bad* S01E01; signed `/proxy/cimacloud` preset. Arabic-title coverage is partial: several Arabic movies/series were not found, so audit before treating it as a primary Arabic catalogue. | **Implemented** |
+| **Akwam** | Arabic movies/series, Arabic subs | Direct MP4 | Implemented 2026-12-01 with season-aware title/year matching. *Bab Al-Hara* S01E01 and *Inception* verified with ffprobe. CDN TLS is expired, so CDN URLs use HTTP for native clients. | **Implemented** |
+| **CimaNow** | Arabic movies/series | HLS/MP4 | Domain returned Cloudflare 403 in the test network. | Hold |
+| **MyCima** | Arabic movies/series | HLS/MP4 | Domain redirects/403; existing implementations target rotating domains. | Hold |
+| **FaselHD** | Arabic movies/series | HLS | Cloudflare challenge on search; source exists but extraction is gated. | Hold |
+| **AlooyTv** | Gulf/Arabic/Turkish series | MP4/HLS | Source and gateway reachable; quick test returned 0. | Audit |
+| **3isk** | Turkish series with Arabic subs | HLS/MP4 | Source reachable; quick test returned 0. | Audit |
+| **Shahid4U / TopCinema / CimaTN / Aflaam / TuniFlix** | Arabic movies/series | MP4/HLS | Source reachable; quick tests returned 0. | Audit |
+| **Cinemana / CEE** | Iraqi Arabic content | MP4/HLS | Cinemana is Iraq-network-only; CEE fetch failed from the test network. | Hold |
+| **Cineby** | Arabic/English | HLS | Shut down August 2026. | Retired |
+| **Aradeb** | Arabic movies/series | Debrid/private tracker | Not a direct HTTP scraper. | Adjacent |
+
+CimaCloud and Akwam are implemented. The next Arabic audit should focus on AlooyTv, MyCima, or another source with Arabic-first catalogue coverage.
+
 ## P2 — general candidates worth auditing
 
 These are open movie/TV scrapers, but with less evidence, regional focus, or a
@@ -69,7 +98,7 @@ known caveat. Audit with the live harness before writing a port.
 |---|---|---|---|---|
 | **Adimoviebox** | en | MP4, HLS | michat | General English |
 | **AllMovieLand** | en, hi, ta, te | HLS | allinone, yoruix | Indian-language breadth |
-| **Cineby** | ar, en | HLS | allinone | Arabic/English |
+| **Cineby** | ar, en | HLS | allinone | **Retired:** shut down August 2026; do not port |
 | **CineFreak** | en, hi | MP4, MKV | allinone | General |
 | **DahmerMovies** | en | MP4, MKV, HLS | allinone, cb, michat, phisher, yoruix | Manifest itself warns it is slow; use only as fallback |
 | **DahmerMovies-TV** | en | MP4, MKV, HLS | allinone, cb | TV-only variant of the above |

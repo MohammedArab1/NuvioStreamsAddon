@@ -12,6 +12,12 @@ function createProxyRouter() {
     router.head('/proxy/vidzee', handleVidzeeProxy);
     router.head('/proxy/vidzee/:file', handleVidzeeProxy);
 
+    const handleCimacloudProxy = (req, res) => hlsProxy.handleRequest(req, res, 'cimacloud');
+    router.get('/proxy/cimacloud', handleCimacloudProxy);
+    router.get('/proxy/cimacloud/:file', handleCimacloudProxy);
+    router.head('/proxy/cimacloud', handleCimacloudProxy);
+    router.head('/proxy/cimacloud/:file', handleCimacloudProxy);
+
     const handleVidsrcProxy = (req, res) => hlsProxy.handleRequest(req, res, 'vidsrc');
     router.get('/proxy/vidsrc', handleVidsrcProxy);
     router.get('/proxy/vidsrc/:file', handleVidsrcProxy);

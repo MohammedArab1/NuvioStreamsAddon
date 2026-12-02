@@ -40,7 +40,10 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 | HDHub4u | ✅ Working | Direct Google MP4s |
 | MoviesDrive | ✅ Working | REST search → mdrive → HubCloud → PixelDrain; needs `TMDB_API_KEY` |
 | VidSrc | ✅ Working | `vidsrc.sh` → encrypted API → signed HLS proxy |
+| 4KHDHub | ✅ Working | Multiple servers and quality options |
 | ShowBox | ✅ Working | Official ShowBox → FebBox; needs valid `ui` cookie |
+| CimaCloud | ✅ Working | Arabic-focused catalogue; signed HLS proxy; Arabic-title coverage still partial |
+| Akwam | ✅ Working | Season-aware Arabic matching; Bab Al-Hara S01E01 verified; direct MP4 |
 
 ### Blocked / disabled
 
@@ -54,7 +57,7 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 
 ### Known constraints
 
-- Tests: **53/53 offline tests passing**.
+- Tests: **119/119 offline tests passing**.
 - `npm test` is offline only. It does **not** detect upstream breakage.
 - Live checks exist in `scripts/provider-check.js` and `scripts/provider-matrix.js`.
 - Live checks currently verify stream counts, not playback. `ffprobe` is manual.
@@ -376,10 +379,12 @@ container bound to host loopback.
 
 ## Workstream 3 — Provider expansion
 
-Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md).
+Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic reference collections and the CimaCloud/Akwam shortlist are documented there.
 
 ### Recommended P1 order
 
+- [x] CimaCloud (Arabic, first)
+- [x] Akwam (Arabic, second; season-aware matching)
 - [ ] VidLink
 - [ ] Castle
 - [ ] VegaMovies

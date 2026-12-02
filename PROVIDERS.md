@@ -3,7 +3,7 @@
 This file tracks provider health and the workflow used to revive them. It is a
 snapshot, not a guarantee: these sites rotate domains and change markup often.
 
-**Last baseline:** 2026-11-30  
+**Last baseline:** 2026-12-01  
 **Environment:** macOS, Node 24, no VPN/proxy, provider caches bypassed.
 
 **Future backlog:** see [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md) for the
@@ -79,6 +79,8 @@ verified with *Breaking Bad* S01E01.
 | Provider | Status | Evidence / next step |
 |---|---|---|
 | **4KHDHub** | ✅ Working | 6 streams. Only provider returning results at baseline. |
+| **Akwam** | ✅ Working | Arabic movies and series. Season-aware title matching resolves *Bab Al-Hara* S01E01 correctly; direct MP4 verified with ffprobe. Akwam CDN hosts currently have expired TLS, so `downet.net`/`dl365s.com` URLs use HTTP; native Stremio playback works, but HTTPS-only web clients may block mixed content. Added 2026-12-01. |
+| **CimaCloud** | ✅ Working | Arabic-focused catalogue. Live-verified with *Inception* (5 HLS streams) and *Breaking Bad* S01E01 (10 streams); HLS playback uses the signed `/proxy/cimacloud` preset. Arabic-title coverage needs more work: several Arabic movies/series were not found, and one Arabic-dubbed series matched but had no playable servers. Added 2026-12-01. |
 | **Vixsrc** | ✅ Working | Fixed. `/api/{movie,tv}` → embed → tokenized master playlist. Movie and series verified. |
 | **VidZee** | ✅ Working | Fixed. `core.vidzee.wtf/streams/{movie,tv}` with `e=0`; verified on 3 movies and 1 TV episode. Playback uses the signed HLS proxy because child playlists/segments need `Origin`/`Referer` and libmpv requires file extensions. |
 | **ShowBox** | ✅ Working | Fixed. Replaced the dead `febapi.nuvioapp.space` gateway with the official chain: `showbox.media` search → `/index/share_link` → FebBox file API. Discovery and public file listing are anonymous; quality links and playback require a valid FebBox `ui` cookie (`cookies.txt` or `FEBBOX_UI_COOKIE`). Verified Shawshank 4K/1080p and Breaking Bad S01E01 1080p/4K with ffprobe. |
@@ -101,7 +103,7 @@ before assuming a domain is the problem.
 
 All providers in the current queue are handled.
 
-Completed: **Vixsrc** (2026-11-30), **VidZee** (2026-11-30), **MovieBox** (2026-11-30), **HDHub4u** (2026-11-30), **MoviesDrive** (2026-11-30), **VidSrc** (2026-11-30), **ShowBox** (2026-11-30).
+Completed: **Akwam** (2026-12-01), **CimaCloud** (2026-12-01), **Vixsrc** (2026-11-30), **VidZee** (2026-11-30), **MovieBox** (2026-11-30), **HDHub4u** (2026-11-30), **MoviesDrive** (2026-11-30), **VidSrc** (2026-11-30), **ShowBox** (2026-11-30).
 
 Blocked / offline: **SoaperTV** (service shut down), **TopMovies**, **MoviesMod**, **UHDMovies** (expired ad/SID download chain), and **MP4Hydra** (maintenance mode). All are disabled by default.
 

@@ -53,6 +53,11 @@ const PRESETS = {
         userAgent: USER_AGENT,
         unwrapPngTs: true
     },
+    cimacloud: {
+        origin: 'https://cima-cloud.com',
+        referer: 'https://cima-cloud.com/',
+        userAgent: USER_AGENT
+    },
     vidsrc: {
         origin: 'https://stellarconductornexus.com',
         referer: 'https://stellarconductornexus.com/',

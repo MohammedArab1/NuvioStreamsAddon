@@ -43,6 +43,34 @@ const PROVIDERS = [
         ]
     },
     {
+        id: 'cimacloud',
+        name: 'CimaCloud',
+        modulePath: './cimacloud',
+        adapterPath: './adapters/cimacloud',
+        exportName: 'getCimaCloudStreams',
+        envFlag: 'ENABLE_CIMACLOUD_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['cima-cloud.com', 'cloud-day.online', '1654865.xyz'],
+        status: 'working',
+        notes: 'Arabic-focused catalogue with Arabic subs/dubs. Live-verified with Inception and Breaking Bad S01E01; HLS playback uses the cimacloud signed proxy preset. Several Arabic-title searches were not found, so coverage needs further auditing.',
+        buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
+    },
+    {
+        id: 'akwam',
+        name: 'Akwam',
+        modulePath: './akwam',
+        adapterPath: './adapters/akwam',
+        exportName: 'getAkwamStreams',
+        envFlag: 'ENABLE_AKWAM_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['akwam.ss', 'akwam.cx', 'downet.net', 'dl365s.com'],
+        status: 'working',
+        notes: 'Arabic movies and series. Search is title/season/year-scored so season pages such as Bab Al-Hara S01 resolve correctly. Direct MP4 CDN hosts with expired TLS are served over HTTP with Referer headers.',
+        buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
+    },
+    {
         id: 'soapertv',
         name: 'SoaperTV',
         modulePath: './soapertv',
