@@ -6,8 +6,8 @@ function createConfigureRouter() {
     const router = express.Router();
 
     router.get('*configure', (req, res) => {
-        const configurePage = addonAuth.isAuthEnabled() ? 'configure-auth.html' : 'index.html';
-        res.sendFile(path.join(__dirname, '..', '..', '..', 'views', configurePage));
+        const configurePage = addonAuth.isAuthEnabled() ? 'configure.html' : 'index.html';
+        res.sendFile(path.join(__dirname, '..', '..', '..', 'public', configurePage));
     });
 
     return router;

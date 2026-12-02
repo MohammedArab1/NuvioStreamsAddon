@@ -6,10 +6,10 @@ provider behavior or deployment URLs.
 This is a **phased, behavior-preserving refactor**, not a rewrite. Each phase
 should leave the addon working and the test/canary suite green.
 
-**Status:** Phases 0–5 are implemented. All 13 providers have standard adapters,
-the cache-using providers share one cache module, and `linkResolver` enforces
-public-URL checks. Optional provider metadata is a later refinement. Phase 6
-(frontend cleanup) is next. The dependency baseline below was measured on
+**Status:** Phases 0–6 are implemented. The HTTP app is split, all providers
+have adapters, caches are shared, `linkResolver` enforces public-URL checks, and
+the frontend is self-contained with enforced CSP. Optional provider metadata
+and operational hardening remain. The dependency baseline below was measured on
 2026-12-01 and must be re-measured before future dependency work.
 
 ---
@@ -160,7 +160,7 @@ Add these as automated tests, not manual checks:
 | **High** | HLS proxy has `maxContentLength: Infinity` and no host/private-IP guard | A signed URL or compromised provider can make the server fetch huge responses or internal/metadata endpoints | Cap playlist/segment bytes; stream segments; validate `http(s)`; block private/loopback/link-local/metadata IPs on every redirect; preset host allowlist for initial URLs | 3 |
 | **High** | 28 dependency findings, including 4 critical | `vm2` sandbox escape, `form-data` boundary weakness, `basic-ftp` path traversal, `proxy-addr` IP spoofing; several are reachable at runtime | Remove unused packages, upgrade direct dependencies, add a critical-only CI audit gate, and document the accepted SDK findings | 1 |
 | **Medium** | Global `cors()` on every route | `/api/*` and `/configure` inherit wildcard CORS; browser origins can probe/abuse them | Scope CORS to protocol routes; keep the wildcard only where Stremio Web requires it; add `Vary: Origin` | 3 |
-| **Medium** | No security headers or CSP | No `nosniff`, frame protection, referrer policy, or script policy | `helmet`; CSP report-only first, enforce after the frontend rewrite; HSTS at Cloudflare | 3 and 6 |
+| **Medium** | No security headers or CSP | No `nosniff`, frame protection, referrer policy, or script policy | `helmet`; CSP enforced after the Phase 6 frontend rewrite; HSTS at Cloudflare | 3 and 6 |
 | **Medium** | Access key in URL path | Capability URLs leak through logs, screenshots, and referrers | Redact all logs; `Referrer-Policy: no-referrer`; no third-party assets on `/configure`; rotate key; document the risk | 2 and 6 |
 | **Medium** | `Host` and `X-Forwarded-Proto` trusted for signed proxy URLs | Host-header poisoning can generate proxy URLs pointing at an attacker-controlled origin; forwarded headers can be spoofed if not behind a trusted proxy | Add `PUBLIC_BASE_URL`; configure `trust proxy` explicitly; validate host/proto | 2–3 |
 | **Medium** | Secrets and cookies logged | `validate-cookie` logs a cookie prefix; other logs include lengths/URLs | Structured logger with redaction; remove cookie fragments; require `HLS_PROXY_SECRET` in production | 2 |
@@ -226,7 +226,7 @@ Add these as automated tests, not manual checks:
 **HTTP hardening**
 
 - `helmet` with sensible defaults.
-- CSP report-only in Phase 3; enforce after inline scripts are removed.
+- CSP is enforced now that the frontend uses same-origin external scripts/styles.
 - `Referrer-Policy: no-referrer` on configure and protocol responses.
 - `X-Content-Type-Options: nosniff`, frame protection, and a minimal
   permissions policy.
@@ -268,7 +268,7 @@ Add these as automated tests, not manual checks:
 - [ ] Auth covers stream, manifest, and sensitive `/api/*` routes.
 - [ ] Auth failures and API routes are rate-limited.
 - [ ] CORS is scoped; protocol routes still work in Stremio Web.
-- [ ] Security headers and CSP are present (CSP enforced after Phase 6).
+- [x] Security headers and CSP are present and enforced.
 - [ ] Proxy URLs expire; signatures are timing-safe; upstream size/time caps
       exist; private IPs are blocked.
 - [ ] Secrets are required in production and absent from logs/images.
@@ -627,7 +627,7 @@ no request-scoped globals remain; the concurrency test passes.
 - [x] Add route-level integration tests with `createApp()` and an ephemeral
       listener.
 - [x] Add `helmet`:
-  - CSP report-only initially;
+  - CSP report-only initially (enforced in Phase 6);
   - `Referrer-Policy: no-referrer`;
   - `X-Content-Type-Options: nosniff`;
   - frame protection;
@@ -720,22 +720,22 @@ is the only place that defines enablement/status.
 
 ### Phase 6 — Frontend and browser security (medium)
 
-- [ ] Replace `views/index.html` with a small `public/index.html`.
-- [ ] Move `views/configure-auth.html` to `public/configure.html`.
-- [ ] Remove ElfHosted copy, links, logos, banners, and hostname logic.
-- [ ] Remove Google Analytics and remote fonts/assets.
-- [ ] Self-host the addon logo and required assets.
-- [ ] Remove inline scripts so a strict CSP can be enforced.
-- [ ] Keep only:
+- [x] Replace `views/index.html` with a small `public/index.html`.
+- [x] Move `views/configure-auth.html` to `public/configure.html`.
+- [x] Remove ElfHosted copy, links, logos, banners, and hostname logic.
+- [x] Remove Google Analytics and remote fonts/assets.
+- [x] Self-host the addon logo and required assets.
+- [x] Remove inline scripts so a strict CSP can be enforced.
+- [x] Keep the page focused:
   - addon name/description
   - install/configure link
   - key input when auth is enabled
-  - optional provider status summary
-- [ ] Ensure no token, cookie, or install URL appears in the DOM unless the user
+  - compact provider, region, cookie, and quality controls
+- [x] Ensure no token, cookie, or install URL appears in the DOM unless the user
       explicitly generated it.
-- [ ] Add `Referrer-Policy: no-referrer` and a strict CSP.
-- [ ] Update `manifest.json` name/description/logo/version.
-- [ ] Remove the stale `stremioAddonsConfig` signature unless republished.
+- [x] Add `Referrer-Policy: no-referrer` and a strict CSP.
+- [x] Update `manifest.json` name/description/logo/version.
+- [x] Remove the stale `stremioAddonsConfig` signature unless republished.
 
 **Done when:** the page is self-contained, responsive, passes a CSP check, and
 works through the tunnel with `ADDON_ACCESS_KEY`.
@@ -819,7 +819,7 @@ This is the highest-value, lowest-risk slice: it removes the critical dependency
 findings and the cross-request credential leak before moving files around.
 
 Phase 5 adapters, shared caching, URL safety, and provider parsing are complete.
-Phase 6 (frontend cleanup and enforced CSP) is the next major structural win.
+Phase 6 (frontend cleanup and enforced CSP) is complete. Phase 7 (operations and ongoing hardening) is next.
 
 ---
 

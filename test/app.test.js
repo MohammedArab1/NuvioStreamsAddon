@@ -62,6 +62,7 @@ test('serves the manifest with protocol CORS and a public cache policy', async (
             assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
             const manifest = await response.json();
             assert.equal(manifest.id, baseManifest.id);
+            assert.equal(manifest.logo, `${base}/assets/logo.svg`);
         } finally {
             await closeServer(server);
         }
@@ -104,6 +105,14 @@ test('requires the key for stream and API routes in key mode', async () => {
 
             const invalidStream = await fetch(`${base}/${encodedConfig}/stream/movie/not-an-id.json`);
             assert.equal(invalidStream.status, 400);
+
+            const configure = await fetch(`${base}/configure`);
+            assert.equal(configure.status, 200);
+            assert.match(await configure.text(), /Addon access key/);
+
+            const directIndex = await fetch(`${base}/index.html`, { redirect: 'manual' });
+            assert.equal(directIndex.status, 302);
+            assert.equal(directIndex.headers.get('location'), '/configure');
         } finally {
             await closeServer(server);
         }
@@ -158,6 +167,31 @@ test('rate-limits API requests', async () => {
                 lastStatus = response.status;
             }
             assert.equal(lastStatus, 429);
+        } finally {
+            await closeServer(server);
+        }
+    });
+});
+
+test('serves the self-contained landing page with enforced CSP', async () => {
+    await withEnv('ADDON_ACCESS_KEY', undefined, async () => {
+        const { server, base } = await startApp();
+        try {
+            const response = await fetch(`${base}/`);
+            assert.equal(response.status, 200);
+            assert.match(response.headers.get('content-type'), /text\/html/);
+            const csp = response.headers.get('content-security-policy') || '';
+            assert.match(csp, /script-src 'self'/);
+            assert.ok(!csp.includes('unsafe-inline'));
+            assert.equal(response.headers.get('content-security-policy-report-only'), null);
+            const html = await response.text();
+            assert.match(html, /Nuvio Streams/);
+            assert.ok(!html.includes('ElfHosted'));
+            assert.ok(!/<script(?![^>]*\bsrc=)/i.test(html));
+            assert.ok(!/\sstyle=/i.test(html));
+
+            const asset = await fetch(`${base}/assets/logo.svg`);
+            assert.equal(asset.status, 200);
         } finally {
             await closeServer(server);
         }

@@ -11,9 +11,9 @@ server.js (compatibility shim)
      -> dotenv
      -> src/config (validated, frozen)
      -> src/app.js: createApp()
-        -> helmet security headers + CSP report-only
+        -> helmet security headers + enforced CSP
         -> JSON body limit
-        -> / redirect / configure / static views
+        -> / redirect / configure / static public pages
         -> src/http/middleware/requestContext (ALS + request ID + timing)
         -> auth-abuse and auth middleware
         -> src/http/routes/api (rate-limited, key-protected)
@@ -37,8 +37,8 @@ host and protocol.
 
 ## HTTP security
 
-- `helmet` adds `nosniff`, frame protection, referrer policy, and CSP
-  report-only. Phase 6 removes inline scripts and enforces CSP.
+- `helmet` adds `nosniff`, frame protection, referrer policy, and enforced CSP.
+  Public pages use only same-origin CSS/JS; inline scripts/styles are not allowed.
 - CORS is wildcard only on Stremio protocol routes. API/configure/static routes
   do not inherit it.
 - `/stream` and sensitive `/api/*` routes require `ADDON_ACCESS_KEY` when auth is

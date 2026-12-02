@@ -1,6 +1,6 @@
 const express = require('express');
 const addonAuth = require('../../../utils/addonAuth');
-const { getRequestConfig } = require('../context');
+const { getRequestConfig, getRequestOrigin } = require('../context');
 const { manifestLimiter } = require('../middleware/rateLimit');
 const { protocolCors } = require('../middleware/security');
 const { buildPersonalizedManifest } = require('../../protocol/manifest');
@@ -14,6 +14,9 @@ function createManifestRouter({ addonInterface }) {
                 baseManifest: addonInterface.manifest,
                 requestConfig: getRequestConfig()
             });
+
+            const origin = getRequestOrigin();
+            if (origin) manifest.logo = `${origin}/assets/logo.svg`;
 
             const isPersonalized = manifest.id !== addonInterface.manifest.id;
             const cacheControl = addonAuth.isAuthEnabled() || isPersonalized ? 'no-store' : 'public, max-age=300';

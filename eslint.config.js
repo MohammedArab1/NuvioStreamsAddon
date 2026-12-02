@@ -4,17 +4,15 @@ const globals = require('globals');
 /**
  * Guardrails for new and refactored code.
  *
- * The legacy entrypoints, providers, and views are intentionally ignored for
- * now. They will be brought into the linted surface as they are split in
- * REFACTOR_PLAN.md Phase 3-5. This keeps the first refactor slice from turning
- * into a whole-repository formatting change.
+ * Legacy provider implementations remain ignored until Phase 5 cleanup is
+ * complete. New server modules, adapters, tests, and public browser assets are
+ * linted.
  */
 module.exports = [
     {
         ignores: [
             'node_modules/**',
             'scrapersdirect/**',
-            'views/**',
             'providers/*.js',
             'utils/**',
             'addon.js',
@@ -44,6 +42,16 @@ module.exports = [
             ],
             'no-console': 'off',
             'no-process-exit': 'off'
+        }
+    },
+    {
+        files: ['public/assets/**/*.js'],
+        languageOptions: {
+            ecmaVersion: 2022,
+            sourceType: 'script',
+            globals: {
+                ...globals.browser
+            }
         }
     }
 ];

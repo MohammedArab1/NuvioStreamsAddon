@@ -5,7 +5,6 @@ package-lock.json
 cookies.txt
 .streams_cache
 providers/.cache
-views
 providers/*.js
 scrapersdirect
 addon.js

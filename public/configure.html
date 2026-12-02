@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="color-scheme" content="dark" />
+        <title>Configure Nuvio Streams Addon</title>
+        <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+        <link rel="stylesheet" href="/assets/site.css" />
+    </head>
+    <body>
+        <main class="centered">
+            <section class="card">
+                <h1>Nuvio Streams Addon</h1>
+                <p>Enter your addon access key. The generated install URL contains the key, so keep it private.</p>
+
+                <form id="keyForm">
+                    <label for="accessKey">Addon access key</label>
+                    <input
+                        id="accessKey"
+                        name="accessKey"
+                        type="password"
+                        autocomplete="current-password"
+                        spellcheck="false"
+                        required
+                        placeholder="Paste the key from your .env file"
+                    />
+
+                    <div class="actions spaced">
+                        <button class="primary" type="submit" id="generateBtn">Generate install link</button>
+                        <button type="button" id="testBtn">Test key</button>
+                    </div>
+                </form>
+
+                <div id="status" class="status" role="status" aria-live="polite"></div>
+
+                <div id="result" class="result" hidden>
+                    <label for="manifestUrl">Manifest URL</label>
+                    <input id="manifestUrl" readonly />
+                    <div class="actions spaced">
+                        <a id="installLink" class="button primary" href="#">Install in Stremio</a>
+                        <button type="button" id="copyBtn">Copy manifest URL</button>
+                    </div>
+                </div>
+
+                <p class="note">
+                    The key is not stored by this page. The install URL is a capability URL: anyone who has it can use
+                    the addon.
+                </p>
+            </section>
+        </main>
+
+        <script src="/assets/configure.js" defer></script>
+    </body>
+</html>

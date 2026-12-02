@@ -34,9 +34,13 @@ function createApp(options = {}) {
         next();
     });
 
+    app.get('/index.html', (req, res, next) => {
+        if (addonAuth.isAuthEnabled()) return res.redirect('/configure');
+        next();
+    });
+
     app.use(createConfigureRouter());
-    app.use(express.static(path.join(__dirname, '..', 'views')));
-    app.use('/static', express.static(path.join(__dirname, '..', 'static')));
+    app.use(express.static(path.join(__dirname, '..', 'public')));
 
     app.use(requestContextMiddleware);
     app.use(authAbuseLimiter);

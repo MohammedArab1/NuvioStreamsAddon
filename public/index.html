@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="color-scheme" content="dark" />
+        <title>Nuvio Streams · Stremio addon</title>
+        <link rel="icon" href="/assets/logo.svg" type="image/svg+xml" />
+        <link rel="stylesheet" href="/assets/site.css" />
+    </head>
+    <body>
+        <header class="site-header">
+            <a class="brand" href="/">
+                <img src="/assets/logo.svg" alt="" width="42" height="42" />
+                <span>Nuvio Streams</span>
+            </a>
+            <span class="pill">Stremio addon</span>
+        </header>
+
+        <main class="shell">
+            <section class="hero">
+                <h1>Direct streams, your configuration.</h1>
+                <p>
+                    Add high-quality HTTP streams to Stremio without P2P. Choose providers, optionally add a FebBox
+                    cookie, and install from a generated manifest URL.
+                </p>
+                <div class="actions">
+                    <a id="defaultInstall" class="button primary" href="#">Install in Stremio</a>
+                    <button id="defaultCopy" class="button" type="button">Copy manifest URL</button>
+                </div>
+                <div id="defaultStatus" class="status" role="status" aria-live="polite"></div>
+            </section>
+
+            <section class="panel" aria-labelledby="configTitle">
+                <h2 id="configTitle">Configure the addon</h2>
+                <p>Uncheck providers you do not want. Defaults use every working provider.</p>
+
+                <form id="configForm">
+                    <fieldset>
+                        <legend>Providers</legend>
+                        <div id="providerList" class="provider-grid"></div>
+                    </fieldset>
+
+                    <div class="field-grid">
+                        <div>
+                            <label for="region">Region <span class="note">(optional, two letters)</span></label>
+                            <input id="region" maxlength="2" placeholder="US" autocomplete="country" />
+                        </div>
+                        <div>
+                            <label for="quality">Minimum quality</label>
+                            <select id="quality">
+                                <option value="all">All qualities</option>
+                                <option value="480p">480p and up</option>
+                                <option value="720p">720p and up</option>
+                                <option value="1080p">1080p and up</option>
+                                <option value="2160p">4K only</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="field-grid">
+                        <div>
+                            <label for="cookie">FebBox cookie <span class="note">(optional)</span></label>
+                            <input
+                                id="cookie"
+                                type="password"
+                                autocomplete="off"
+                                spellcheck="false"
+                                placeholder="ui=..."
+                            />
+                        </div>
+                        <div class="actions spaced">
+                            <button id="validateCookie" class="button" type="button">Validate cookie</button>
+                        </div>
+                    </div>
+
+                    <div class="check-row">
+                        <label class="checkbox"><input id="excludeDV" type="checkbox" /> Exclude Dolby Vision</label>
+                        <label class="checkbox"><input id="excludeHDR" type="checkbox" /> Exclude HDR</label>
+                    </div>
+
+                    <div class="actions spaced">
+                        <button class="primary" type="submit">Generate install link</button>
+                        <button id="testManifest" class="button" type="button">Test manifest</button>
+                    </div>
+                </form>
+
+                <div id="result" class="result" hidden>
+                    <label for="manifestUrl">Manifest URL</label>
+                    <input id="manifestUrl" readonly />
+                    <div class="actions spaced">
+                        <a id="installLink" class="button primary" href="#">Install in Stremio</a>
+                        <button id="copyManifest" class="button" type="button">Copy manifest URL</button>
+                    </div>
+                </div>
+
+                <div id="status" class="status" role="status" aria-live="polite"></div>
+            </section>
+
+            <section class="panel note">
+                <h2>Notes</h2>
+                <p>
+                    The FebBox cookie is optional. It improves ShowBox quality and quota, but it is sent in the manifest
+                    URL and should be treated as a secret.
+                </p>
+                <p>
+                    Provider availability changes upstream. If a provider returns no streams, check the project status
+                    page or try another provider.
+                </p>
+            </section>
+        </main>
+
+        <footer class="footer">Nuvio Streams · direct HTTP streams for Stremio</footer>
+
+        <script src="/assets/index.js" defer></script>
+    </body>
+</html>

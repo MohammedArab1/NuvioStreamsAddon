@@ -9,7 +9,8 @@
         "memory": 1024,
         "includeFiles": [
           "providers/**",
-          "views/**"
+          "public/**",
+          "manifest.json"
         ]
       }
     }

@@ -272,8 +272,7 @@ Chrome also keeps its own host cache at `chrome://net-internals/#dns`; use
 - Keep `TRUST_PROXY=1` in Compose so rate limits and `req.ip` use the
   cloudflared client address rather than the Docker bridge gateway.
 - The addon sends `nosniff`, frame protection, `Referrer-Policy: no-referrer`,
-  and a CSP in report-only mode. CSP becomes enforcing after the frontend
-  rewrite; do not treat report-only as a complete control yet.
+  and an enforcing CSP. The public pages use only same-origin CSS/JS.
 - Auth failures, API calls, manifests, streams, and the HLS proxy are
   rate-limited. A `429` under abuse is expected; do not disable limits to work
   around a client issue.

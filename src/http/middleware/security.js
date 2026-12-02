@@ -3,24 +3,23 @@ const cors = require('cors');
 const { getConfig } = require('../../config');
 
 /**
- * Security headers apply to every response. CSP starts in report-only mode
- * because the legacy landing page still contains inline scripts; Phase 6
- * removes those and flips it to enforcing.
+ * Security headers apply to every response. The public pages load only
+ * same-origin CSS/JS, so CSP is enforced rather than report-only.
  */
 function createSecurityHeaders(config = getConfig()) {
     return helmet({
         contentSecurityPolicy: {
-            reportOnly: true,
             directives: {
                 defaultSrc: ["'self'"],
                 baseUri: ["'self'"],
-                fontSrc: ["'self'", 'https:', 'data:'],
-                imgSrc: ["'self'", 'data:', 'https:'],
+                fontSrc: ["'self'"],
+                imgSrc: ["'self'", 'data:'],
                 objectSrc: ["'none'"],
-                scriptSrc: ["'self'", "'unsafe-inline'"],
-                styleSrc: ["'self'", "'unsafe-inline'"],
+                scriptSrc: ["'self'"],
+                styleSrc: ["'self'"],
                 connectSrc: ["'self'"],
                 frameAncestors: ["'none'"],
+                formAction: ["'self'"],
                 upgradeInsecureRequests: config.isProduction ? [] : null
             }
         },

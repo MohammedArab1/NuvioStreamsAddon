@@ -17,3 +17,10 @@ test('manifest advertises the stream resource and supported types', () => {
 test('manifest stays under the 8 KB addon-collection limit', () => {
     assert.ok(Buffer.byteLength(JSON.stringify(manifest), 'utf8') < 8192);
 });
+
+test('manifest has owned branding and no stale directory signature', () => {
+    assert.equal(manifest.name, 'Nuvio Streams');
+    assert.ok(!manifest.name.includes('Elfhosted'));
+    assert.match(manifest.logo, /\/public\/assets\/logo\.svg$/);
+    assert.equal(manifest.stremioAddonsConfig, undefined);
+});
