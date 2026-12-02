@@ -21,8 +21,10 @@ test('builds a signed proxy URL with a player-friendly extension', () => {
 
     const encodedUrl = proxyUrl.searchParams.get('u');
     const signature = proxyUrl.searchParams.get('s');
+    const expiresAt = proxyUrl.searchParams.get('e');
     assert.equal(Buffer.from(encodedUrl, 'base64url').toString('utf8'), upstreamUrl);
-    assert.equal(verifySignature('vidzee', encodedUrl, signature), true);
+    assert.ok(Number(expiresAt) > Math.floor(Date.now() / 1000));
+    assert.equal(verifySignature('vidzee', encodedUrl, signature, '', expiresAt), true);
 });
 
 test('rejects a forged proxy signature', () => {
@@ -41,10 +43,21 @@ test('signs the VidSrc player referer into the proxy URL', () => {
     const encodedUrl = proxyUrl.searchParams.get('u');
     const encodedReferer = proxyUrl.searchParams.get('r');
     const signature = proxyUrl.searchParams.get('s');
+    const expiresAt = proxyUrl.searchParams.get('e');
 
     assert.equal(Buffer.from(encodedReferer, 'base64url').toString('utf8'), referer);
-    assert.equal(verifySignature('vidsrc', encodedUrl, signature, encodedReferer), true);
-    assert.equal(verifySignature('vidsrc', encodedUrl, signature, ''), false);
+    assert.equal(verifySignature('vidsrc', encodedUrl, signature, encodedReferer, expiresAt), true);
+    assert.equal(verifySignature('vidsrc', encodedUrl, signature, '', expiresAt), false);
+    assert.equal(verifySignature('vidsrc', encodedUrl, signature, encodedReferer, ''), false);
+});
+
+test('rejects an expired proxy signature', () => {
+    const proxyUrl = new URL(buildProxyUrl(PROXY_ORIGIN, 'vidzee', PLAYLIST_URL, 'm3u8', { ttlMs: -1000 }));
+    const encodedUrl = proxyUrl.searchParams.get('u');
+    const signature = proxyUrl.searchParams.get('s');
+    const expiresAt = proxyUrl.searchParams.get('e');
+
+    assert.equal(verifySignature('vidzee', encodedUrl, signature, '', expiresAt), false);
 });
 
 test('propagates the VidSrc token to same-origin child URIs', () => {

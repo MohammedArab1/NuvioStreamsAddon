@@ -60,6 +60,11 @@ auth, set `ALLOW_UNAUTHENTICATED=true`; that is not recommended for a public
 tunnel. `PUBLIC_BASE_URL` is optional but recommended so signed proxy URLs do
 not depend on forwarded host headers.
 
+Compose sets `TRUST_PROXY=1` by default because cloudflared connects from the
+host and the container sees the Docker bridge gateway. Rate limiting and
+`req.ip` use the forwarded client address through that one trusted hop. If you
+run the addon directly on the host instead, `TRUST_PROXY=loopback` is correct.
+
 `ADDON_ACCESS_KEY` enables the Stremio SDK config flow:
 
 - `/` redirects to `/configure`
@@ -264,5 +269,15 @@ Chrome also keeps its own host cache at `chrome://net-internals/#dns`; use
   not put the install URL in screenshots or public tickets.
 - Treat `.env` and FebBox cookies as credentials.
 - If a token was ever committed or pushed, rotate it.
+- Keep `TRUST_PROXY=1` in Compose so rate limits and `req.ip` use the
+  cloudflared client address rather than the Docker bridge gateway.
+- The addon sends `nosniff`, frame protection, `Referrer-Policy: no-referrer`,
+  and a CSP in report-only mode. CSP becomes enforcing after the frontend
+  rewrite; do not treat report-only as a complete control yet.
+- Auth failures, API calls, manifests, streams, and the HLS proxy are
+  rate-limited. A `429` under abuse is expected; do not disable limits to work
+  around a client issue.
+- Signed proxy URLs expire after 24 hours by default. Keep
+  `HLS_PROXY_SECRET` stable across restarts.
 - Consider Cloudflare Access only if Stremio can still reach the addon; Access
   challenges can break non-browser clients.

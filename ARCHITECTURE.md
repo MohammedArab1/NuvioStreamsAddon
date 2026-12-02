@@ -1,25 +1,26 @@
 # Architecture
 
-Current state after the first refactor slice (Phase 0–2 of
-[REFACTOR_PLAN.md](REFACTOR_PLAN.md)). The large legacy files still exist; the
-new modules are the preferred home for new code.
+Current state after Phase 3 of [REFACTOR_PLAN.md](REFACTOR_PLAN.md). The large
+legacy `addon.js` and provider modules remain; the HTTP layer is now split.
 
 ## Request flow
 
 ```text
-server.js
-  -> dotenv
-  -> src/config (validated, frozen)
-  -> Express app
-     -> CORS + JSON body limit
-     -> static views / proxy routes
-     -> src/http/requestConfig (path + query config)
-     -> src/http/context (AsyncLocalStorage)
-     -> auth middleware (stream + sensitive /api routes)
-     -> manifest personalization
-     -> signed HLS proxy
-     -> stremio-addon-sdk router
-     -> /api routes
+server.js (compatibility shim)
+  -> src/index.js
+     -> dotenv
+     -> src/config (validated, frozen)
+     -> src/app.js: createApp()
+        -> helmet security headers + CSP report-only
+        -> JSON body limit
+        -> / redirect / configure / static views
+        -> src/http/middleware/requestContext (ALS + request ID + timing)
+        -> auth-abuse and auth middleware
+        -> src/http/routes/api (rate-limited, key-protected)
+        -> src/http/routes/manifest (CORS + cache policy)
+        -> src/http/routes/proxy (signed, rate-limited)
+        -> src/http/routes/stream (SDK router adapter)
+        -> JSON 404 + error handler
 ```
 
 The container is bound to `127.0.0.1`; Cloudflare Tunnel is the public entry
@@ -33,6 +34,30 @@ host and protocol.
 - `addon.js` and providers read the context through `getRequestConfig()` and
   `getRequestOrigin()`.
 - Tests cover concurrent isolation in `test/context.test.js`.
+
+## HTTP security
+
+- `helmet` adds `nosniff`, frame protection, referrer policy, and CSP
+  report-only. Phase 6 removes inline scripts and enforces CSP.
+- CORS is wildcard only on Stremio protocol routes. API/configure/static routes
+  do not inherit it.
+- `/stream` and sensitive `/api/*` routes require `ADDON_ACCESS_KEY` when auth is
+  enabled.
+- Rate limits: auth abuse, API, manifest, stream, and a high-ceiling proxy
+  limiter. The proxy also caps concurrent upstream requests.
+- Request logs include a request ID and duration; capability URLs, cookies,
+  tokens, and signed parameters are masked.
+
+## HLS proxy
+
+- Signed URLs include an expiry (24h by default). Legacy URLs without `e`
+  remain valid for existing playback sessions until the secret rotates.
+- Upstream URLs must be public `http(s)`; loopback, private, link-local,
+  metadata, and reserved addresses are blocked through DNS lookup and redirect
+  guards.
+- Playlist and segment response sizes are capped; upstream requests use a
+  bounded concurrency queue.
+- `HLS_PROXY_SECRET` must stay stable across restarts.
 
 ## Provider flow
 
@@ -52,11 +77,9 @@ Provider adapters and registry-driven dispatch are Phase 4–5 work.
 
 - Production requires `ADDON_ACCESS_KEY` (32+ chars) unless
   `ALLOW_UNAUTHENTICATED=true`, and requires `HLS_PROXY_SECRET` (32+ chars).
-- `/stream` and sensitive `/api/*` routes require the access key when auth is on.
 - Request config is capped and rejects prototype-pollution keys.
 - Logs mask capability URLs, cookies, tokens, and signed proxy parameters.
-- `HLS_PROXY_SECRET` must stay stable across restarts so existing signed URLs
-  remain valid.
+- The SDK remains in place; its six accepted audit findings are documented.
 
 ## Checks
 
@@ -68,5 +91,4 @@ npm audit --omit=dev --audit-level=critical
 ```
 
 `npm audit` currently reports six findings from `stremio-addon-sdk` (four high,
-two low). They are accepted for now; there are no critical findings. The CI gate
-fails only on critical findings.
+two low). They are accepted for now; there are no critical findings.

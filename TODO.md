@@ -20,7 +20,8 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 - [ ] **Build the provider canary** before adding more providers. See [Workstream 1](#workstream-1--provider-health-checks-and-weekly-automation).
 - [ ] **Add providers one at a time**, starting with the P1 list. See [Workstream 3](#workstream-3--provider-expansion).
 - [x] **Begin the codebase refactor** with Phase 0–2 from [REFACTOR_PLAN.md](REFACTOR_PLAN.md): guardrails, dependency remediation, then request isolation and API hardening.
-- [ ] **Continue the refactor** with Phase 3: app factory, route split, `helmet`, CORS scoping, rate limits, and HLS proxy hardening.
+- [x] **Continue the refactor** with Phase 3: app factory, route split, `helmet`, CORS scoping, rate limits, and HLS proxy hardening.
+- [ ] **Continue the refactor** with Phase 4: stream orchestration, registry-driven provider dispatch, and unified caching.
 
 ---
 
@@ -450,7 +451,7 @@ was 28 findings (4 critical).
 - [x] Remove confirmed-dead `scrapersdirect/`, `providers/dramadrip.js`, and
   `providers/hdrezkas.js`.
 - [x] Add lint/format checks and a basic CI workflow.
-- [ ] Add graceful shutdown handling.
+- [x] Add graceful shutdown handling (`src/index.js`).
 - [ ] Bound cache sizes/TTLs and document what is safe to delete.
 - [x] Protect `/api/validate-cookie`, `/api/febbox-flow`, and
   `/api/region-status` with the addon key when auth is enabled.
@@ -476,16 +477,19 @@ was 28 findings (4 critical).
 - [x] Keep the addon bound to `127.0.0.1`; Cloudflare Tunnel is the only public
   entry point and the VPS firewall blocks `7777` from WAN/public IPv6.
 - [x] Disable `X-Powered-By`.
-- [ ] Add `helmet` and the remaining security headers in Phase 3.
-- [ ] Scope/review CORS: Stremio clients need access, but avoid a blanket
-  wildcard if it is not required.
-- [ ] Add rate limiting for `/stream`, `/manifest`, provider lookups, and proxy
-  routes. Tune it for Cloudflare Tunnel.
+- [x] Add `helmet` and security headers (CSP report-only until the frontend
+  rewrite).
+- [x] Scope CORS to Stremio protocol routes; API and configure routes do not
+  inherit the wildcard.
+- [x] Add rate limiting for auth failures, `/stream`, `/manifest`, API routes,
+  and the HLS proxy; add a proxy concurrency cap.
 - [x] Add request size limits and reject malformed config early.
 - [ ] Harden the container: `no-new-privileges`, drop capabilities, non-root,
   writable cache volumes only, log rotation.
-- [ ] Audit the signed HLS proxy: fixed host allowlists, signature scope,
-  expiry, and no arbitrary upstream URLs.
+- [x] Add HLS proxy signature expiry, private-IP blocking, redirect guards,
+  response-size caps, and concurrency limits.
+- [ ] Optional: add fixed HLS proxy host allowlists where provider CDN hosts are
+  stable.
 - [ ] Ensure tokens/cookies never appear in logs, error responses, or frontend
   DOM.
 - [ ] Add monitoring/uptime checks and a backup plan for `.env`/cookies.

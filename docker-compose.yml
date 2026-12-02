@@ -19,6 +19,9 @@ services:
     environment:
       NODE_ENV: production
       PORT: 7777
+      # cloudflared connects from the host; inside the container the peer is
+      # the Docker bridge gateway, so trust exactly one proxy hop.
+      TRUST_PROXY: ${TRUST_PROXY:-1}
     volumes:
       # Persist provider caches across `docker compose down` and redeploys.
       - nuvio_stream_cache:/app/.streams_cache

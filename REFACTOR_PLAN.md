@@ -6,11 +6,11 @@ provider behavior or deployment URLs.
 This is a **phased, behavior-preserving refactor**, not a rewrite. Each phase
 should leave the addon working and the test/canary suite green.
 
-**Status:** Phase 0 and Phase 1 are implemented in the working tree. Phase 2 is
-substantially implemented (config, context, validation, API auth); the remaining
-Phase 2 logging cleanup and Phase 3 HTTP hardening are next. The dependency
-baseline below was measured on 2026-12-01 and must be re-measured before future
-dependency work.
+**Status:** Phases 0–3 are implemented in the working tree. Phase 3 leaves two
+optional hardening items open: strict proxy host allowlists (provider CDN hosts
+vary) and applying `urlSafety` to every `linkResolver` fetch. Phase 4 is next.
+The dependency baseline below was measured on 2026-12-01 and must be re-measured
+before future dependency work.
 
 ---
 
@@ -611,7 +611,7 @@ no request-scoped globals remain; the concurrency test passes.
 
 ### Phase 3 — App factory, protocol routes, and HTTP security (medium)
 
-- [ ] Split `server.js` into:
+- [x] Split `server.js` into:
   - `src/index.js`
   - `src/app.js`
   - `src/http/routes/configure.js`
@@ -620,40 +620,40 @@ no request-scoped globals remain; the concurrency test passes.
   - `src/http/routes/proxy.js`
   - `src/http/routes/api.js`
   - middleware modules
-- [ ] Keep all public paths unchanged.
-- [ ] Move manifest personalization into `src/protocol/manifest.js`.
-- [ ] Implement `src/protocol/router.js` and `src/protocol/stream.js` as a thin
-      adapter around the retained `stremio-addon-sdk` router. Do not remove the
-      SDK in this refactor.
-- [ ] Add route-level integration tests with `createApp()` and an ephemeral
+- [x] Keep all public paths unchanged.
+- [x] Move manifest personalization into `src/protocol/manifest.js`.
+- [x] Implement `src/protocol/router.js` as a thin adapter around the retained
+      `stremio-addon-sdk` router. Do not remove the SDK in this refactor.
+- [x] Add route-level integration tests with `createApp()` and an ephemeral
       listener.
-- [ ] Add `helmet`:
+- [x] Add `helmet`:
   - CSP report-only initially;
   - `Referrer-Policy: no-referrer`;
   - `X-Content-Type-Options: nosniff`;
   - frame protection;
   - disable `X-Powered-By`.
-- [ ] Scope CORS to protocol routes; keep `*` only where Stremio Web requires
-      it; add `Vary: Origin`.
-- [ ] Set `express.json({ limit: '64kb', strict: true })`; add body limits to
+- [x] Scope CORS to protocol routes; keep `*` only where Stremio Web requires
+      it.
+- [x] Set `express.json({ limit: '64kb', strict: true })`; add body limits to
       API routes.
-- [ ] Add `express-rate-limit`:
+- [x] Add `express-rate-limit`:
   - auth failures: strict per IP;
   - manifest/stream: moderate;
   - API: strict;
-  - proxy segments: high burst + concurrency cap, not a per-segment lockout.
-- [ ] Set explicit manifest/stream cache headers.
-- [ ] Harden the HLS proxy:
-  - add expiry to signatures;
-  - add preset host allowlists;
-  - block private/loopback/link-local/metadata IPs;
-  - cap playlist/segment bytes;
-  - stream media segments;
-  - re-check redirects;
-  - keep `no-store`.
-- [ ] Add `src/net/urlSafety.js` and use it in `linkResolver` and the proxy.
-- [ ] Add generic error responses; no stack traces to clients.
-- [ ] Add request IDs and structured request logs.
+  - proxy segments: high burst + concurrency cap.
+- [x] Set explicit manifest/stream cache headers.
+- [x] Harden the HLS proxy:
+  - [x] add expiry to signatures;
+  - [ ] add preset host allowlists (deferred: provider CDN hosts vary);
+  - [x] block private/loopback/link-local/metadata IPs;
+  - [x] cap playlist/segment bytes;
+  - [ ] stream media segments (currently bounded buffers);
+  - [x] re-check redirects;
+  - [x] keep `no-store`.
+- [x] Add `src/net/urlSafety.js` and use it in the proxy.
+- [ ] Use `src/net/urlSafety.js` in every `linkResolver` fetch (Phase 5).
+- [x] Add generic error responses; no stack traces to clients.
+- [x] Add request IDs and structured request logs.
 
 **Done when:** route tests cover manifest root/config/401, stream auth, provided
 schema, proxy signature/expiry/SSRF rejection, CORS, rate limits, and API auth.
@@ -816,7 +816,8 @@ Start with **Phase 0 + Phase 1 + Phase 2**:
 This is the highest-value, lowest-risk slice: it removes the critical dependency
 findings and the cross-request credential leak before moving files around.
 
-After that, Phase 3 (app factory, protocol routes, HTTP security) is the next
+Phase 3 (app factory, protocol routes, HTTP security) is complete. Phase 4
+(stream orchestration and registry-driven provider dispatch) is the next
 meaningful structural win.
 
 ---

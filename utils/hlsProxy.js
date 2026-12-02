@@ -8,11 +8,43 @@
 const crypto = require('crypto');
 const axios = require('axios');
 const { getConfig } = require('../src/config');
+const logger = require('../src/logger');
+const { assertHttpUrl, redirectGuard, safeLookup } = require('../src/net/urlSafety');
 
 const config = getConfig();
 const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const SECRET = config.hlsProxySecret || crypto.randomBytes(32).toString('hex');
 const REQUEST_TIMEOUT_MS = 30000;
+const MAX_PLAYLIST_BYTES = 4 * 1024 * 1024;
+const MAX_SEGMENT_BYTES = 32 * 1024 * 1024;
+const DEFAULT_SIGNATURE_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_CONCURRENT_UPSTREAM = 32;
+const MAX_QUEUED_UPSTREAM = 100;
+
+let activeUpstream = 0;
+const upstreamQueue = [];
+
+function acquireUpstreamSlot() {
+    if (activeUpstream < MAX_CONCURRENT_UPSTREAM) {
+        activeUpstream += 1;
+        return Promise.resolve();
+    }
+    if (upstreamQueue.length >= MAX_QUEUED_UPSTREAM) {
+        const error = new Error('Proxy is busy');
+        error.status = 503;
+        return Promise.reject(error);
+    }
+    return new Promise((resolve) => upstreamQueue.push(resolve));
+}
+
+function releaseUpstreamSlot() {
+    const next = upstreamQueue.shift();
+    if (next) {
+        next();
+        return;
+    }
+    activeUpstream = Math.max(0, activeUpstream - 1);
+}
 
 const PRESETS = {
     vidzee: {
@@ -44,17 +76,24 @@ function getPreset(name) {
     return preset;
 }
 
-function signUrl(presetName, encodedUrl, encodedReferer = '') {
-    return crypto
-        .createHmac('sha256', SECRET)
-        .update(`${presetName}:${encodedUrl}:${encodedReferer}`)
-        .digest('base64url');
+function signUrl(presetName, encodedUrl, encodedReferer = '', expiresAt = '') {
+    let payload = `${presetName}:${encodedUrl}:${encodedReferer}`;
+    if (expiresAt) payload += `:${expiresAt}`;
+
+    return crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
 
-function verifySignature(presetName, encodedUrl, signature, encodedReferer = '') {
+function verifySignature(presetName, encodedUrl, signature, encodedReferer = '', expiresAt = '') {
     if (!encodedUrl || !signature) return false;
 
-    const expected = signUrl(presetName, encodedUrl, encodedReferer);
+    // New URLs always include an expiry. Legacy URLs without `e` remain valid
+    // for existing playback sessions until the signing secret is rotated.
+    if (expiresAt) {
+        const expiry = Number(expiresAt);
+        if (!Number.isInteger(expiry) || expiry < Math.floor(Date.now() / 1000)) return false;
+    }
+
+    const expected = signUrl(presetName, encodedUrl, encodedReferer, expiresAt);
     const actualBuffer = Buffer.from(String(signature));
     const expectedBuffer = Buffer.from(expected);
 
@@ -69,14 +108,16 @@ function buildProxyUrl(origin, presetName, upstreamUrl, extension = 'bin', optio
     const encodedReferer = options.referer
         ? Buffer.from(String(options.referer), 'utf8').toString('base64url')
         : '';
-    const signature = signUrl(presetName, encodedUrl, encodedReferer);
+    const ttlMs = Number.isFinite(options.ttlMs) ? options.ttlMs : DEFAULT_SIGNATURE_TTL_MS;
+    const expiresAt = String(Math.floor((Date.now() + ttlMs) / 1000));
+    const signature = signUrl(presetName, encodedUrl, encodedReferer, expiresAt);
     const base = String(origin).replace(/\/+$/, '');
     const safeExtension = String(extension || 'bin').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'bin';
 
     // HLS players (libmpv/ffmpeg) use the URL extension to decide whether a
     // child URI is a playlist or a media segment, so keep an explicit filename.
     let url = `${base}/proxy/${presetName}/file.${safeExtension}` +
-        `?u=${encodeURIComponent(encodedUrl)}&s=${encodeURIComponent(signature)}`;
+        `?u=${encodeURIComponent(encodedUrl)}&s=${encodeURIComponent(signature)}&e=${expiresAt}`;
     if (encodedReferer) {
         url += `&r=${encodeURIComponent(encodedReferer)}`;
     }
@@ -248,20 +289,20 @@ async function handleRequest(req, res, presetName) {
     const encodedUrl = req.query.u ? String(req.query.u) : '';
     const signature = req.query.s ? String(req.query.s) : '';
     const encodedReferer = req.query.r ? String(req.query.r) : '';
+    const expiresAt = req.query.e ? String(req.query.e) : '';
 
-    if (!verifySignature(presetName, encodedUrl, signature, encodedReferer)) {
-        console.warn(
-            `[HLS Proxy] Invalid signature from ua="${req.get('user-agent') || ''}" ` +
-            `path="${req.path}"`
-        );
+    if (!verifySignature(presetName, encodedUrl, signature, encodedReferer, expiresAt)) {
+        logger.warn('[hls-proxy] Invalid or expired signature', {
+            userAgent: req.get('user-agent') || '',
+            path: req.path
+        });
         return res.status(403).type('text/plain').send('Invalid proxy signature');
     }
 
     let upstreamUrl;
     try {
         upstreamUrl = Buffer.from(encodedUrl, 'base64url').toString('utf8');
-        const parsed = new URL(upstreamUrl);
-        if (!/^https?:$/.test(parsed.protocol)) throw new Error('Unsupported protocol');
+        assertHttpUrl(upstreamUrl);
     } catch (_) {
         return res.status(400).type('text/plain').send('Invalid upstream URL');
     }
@@ -271,8 +312,7 @@ async function handleRequest(req, res, presetName) {
     if (encodedReferer) {
         try {
             upstreamReferer = Buffer.from(encodedReferer, 'base64url').toString('utf8');
-            const parsedReferer = new URL(upstreamReferer);
-            if (!/^https?:$/.test(parsedReferer.protocol)) throw new Error('Unsupported protocol');
+            const parsedReferer = assertHttpUrl(upstreamReferer);
             upstreamOrigin = parsedReferer.origin;
         } catch (_) {
             return res.status(400).type('text/plain').send('Invalid upstream referer');
@@ -282,10 +322,11 @@ async function handleRequest(req, res, presetName) {
     // Log playlist requests only: this is enough to identify which stream was
     // selected without flooding the log with every media segment.
     if (req.path.endsWith('.m3u8') || req.path === `/proxy/${presetName}`) {
-        console.log(
-            `[HLS Proxy] ${req.method} ${req.originalUrl} ` +
-            `ua="${req.get('user-agent') || ''}"`
-        );
+        logger.info('[hls-proxy] playlist request', {
+            method: req.method,
+            path: req.path,
+            userAgent: req.get('user-agent') || ''
+        });
     }
 
     const requestHeaders = {
@@ -300,18 +341,34 @@ async function handleRequest(req, res, presetName) {
     }
 
     try {
+        await acquireUpstreamSlot();
+    } catch (error) {
+        return res.status(error.status || 503).type('text/plain').send('Proxy is busy');
+    }
+
+    const maxResponseBytes =
+        req.path.endsWith('.m3u8') || req.path === `/proxy/${presetName}`
+            ? MAX_PLAYLIST_BYTES
+            : MAX_SEGMENT_BYTES;
+
+    try {
         const upstream = await axios.get(upstreamUrl, {
             headers: requestHeaders,
             responseType: 'arraybuffer',
             timeout: REQUEST_TIMEOUT_MS,
-            maxRedirects: 5,
-            maxContentLength: Infinity,
-            maxBodyLength: Infinity,
+            maxRedirects: 3,
+            maxContentLength: maxResponseBytes,
+            maxBodyLength: maxResponseBytes,
+            lookup: safeLookup,
+            beforeRedirect: redirectGuard,
             validateStatus: () => true
         });
 
         if (upstream.status >= 400) {
-            console.error(`[HLS Proxy] Upstream ${upstream.status} for ${maskUrl(upstreamUrl)}`);
+            logger.warn('[hls-proxy] Upstream returned an error', {
+                status: upstream.status,
+                url: maskUrl(upstreamUrl)
+            });
             return res.status(upstream.status).type('text/plain').send('Upstream request failed');
         }
 
@@ -369,8 +426,13 @@ async function handleRequest(req, res, presetName) {
         res.set('Cache-Control', 'no-store');
         return res.send(payload);
     } catch (error) {
-        console.error(`[HLS Proxy] Error for ${maskUrl(upstreamUrl)}: ${error.message}`);
+        logger.error('[hls-proxy] Upstream request failed', {
+            url: maskUrl(upstreamUrl),
+            error: error.message
+        });
         return res.status(502).type('text/plain').send('Proxy request failed');
+    } finally {
+        releaseUpstreamSlot();
     }
 }
 
