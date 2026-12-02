@@ -59,6 +59,17 @@ host and protocol.
   bounded concurrency queue.
 - `HLS_PROXY_SECRET` must stay stable across restarts.
 
+## Signed media proxy
+
+Akwam MP4s use `utils/mediaProxy.js`:
+
+- Signed URL with a 24h expiry
+- HTTPS from Stremio to the addon
+- Range/`206` passthrough for seeking
+- `video/mp4` content type
+- Forwarded Referer/User-Agent
+- Streaming body, not a full-file buffer
+
 ## Provider flow
 
 ```text

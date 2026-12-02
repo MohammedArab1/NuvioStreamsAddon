@@ -76,7 +76,7 @@ needs the normal harness, matching checks, and `ffprobe` verification.
 | Provider | Content | Compatibility | Current assessment | Priority |
 |---|---|---|---|---|
 | **CimaCloud** | Arabic movies, series, anime | HLS, MP4 | Implemented 2026-12-01; 5 playable HLS streams for *Inception*, 10 for *Breaking Bad* S01E01; signed `/proxy/cimacloud` preset. Arabic-title coverage is partial: several Arabic movies/series were not found, so audit before treating it as a primary Arabic catalogue. | **Implemented** |
-| **Akwam** | Arabic movies/series, Arabic subs | Direct MP4 | Implemented 2026-12-01 with season-aware title/year matching. *Bab Al-Hara* S01E01 and *Inception* verified with ffprobe. CDN TLS is expired, so CDN URLs use HTTP for native clients. | **Implemented** |
+| **Akwam** | Arabic movies/series, Arabic subs | Direct MP4 | Implemented 2026-12-01 with season-aware title/year matching. *Bab Al-Hara* S01E01 and *Inception* verified with ffprobe. CDN TLS is expired, so MP4s are served through the signed HTTPS `/proxy/akwam` range proxy. | **Implemented** |
 | **CimaNow** | Arabic movies/series | HLS/MP4 | Domain returned Cloudflare 403 in the test network. | Hold |
 | **MyCima** | Arabic movies/series | HLS/MP4 | Domain redirects/403; existing implementations target rotating domains. | Hold |
 | **FaselHD** | Arabic movies/series | HLS | Cloudflare challenge on search; source exists but extraction is gated. | Hold |

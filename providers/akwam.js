@@ -10,6 +10,8 @@
 const cheerio = require('cheerio');
 
 const { fetchJson, fetchText } = require('./shared/http');
+const mediaProxy = require('../utils/mediaProxy');
+const { getRequestOrigin } = require('../src/http/context');
 
 const BASE_URL = (process.env.AKWAM_BASE_URL || 'https://akwam.ss').replace(/\/+$/, '');
 const TMDB_API = 'https://api.themoviedb.org/3';
@@ -50,6 +52,19 @@ function playableUrl(value) {
     } catch (_) {
         return String(value || '');
     }
+}
+
+function proxiedStream(stream) {
+    const origin = getRequestOrigin();
+    if (!origin || !/\.mp4(?:$|\?)/i.test(stream.url)) return stream;
+
+    const referer = stream.headers?.Referer || stream.headers?.referer || null;
+    return {
+        ...stream,
+        url: mediaProxy.buildProxyUrl(origin, stream.url, referer ? { referer } : {}),
+        headers: undefined,
+        behaviorHints: { notWebReady: true }
+    };
 }
 
 function absoluteUrl(value) {
@@ -349,7 +364,7 @@ async function getAkwamStreams(tmdbId, mediaType = 'movie', seasonNum = null, ep
         }
 
         log(`streams: ${unique.length}`);
-        return unique;
+        return unique.map(proxiedStream);
     } catch (error) {
         log(`error: ${error.message}`);
         return [];
@@ -362,5 +377,6 @@ module.exports = {
     _findItem: findItem,
     _normalizeTitle: normalizeTitle,
     _playableUrl: playableUrl,
+    _proxiedStream: proxiedStream,
     _seasonNumber: seasonNumber
 };

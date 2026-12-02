@@ -64,6 +64,8 @@ extension-less segment URLs, which libmpv/ffmpeg rejects for HLS.
 - URLs are signed with HMAC; set `HLS_PROXY_SECRET` in `.env` to keep signatures
   valid across restarts, otherwise a random secret is generated at startup.
 
+Akwam MP4s use `utils/mediaProxy.js`: HTTPS, signed expiry, `Range`/`206` passthrough, and a fixed `video/mp4` content type. HLS providers use the playlist-aware proxy below.
+
 Playback can be verified without Stremio:
 
 ```bash
@@ -79,7 +81,7 @@ verified with *Breaking Bad* S01E01.
 | Provider | Status | Evidence / next step |
 |---|---|---|
 | **4KHDHub** | ✅ Working | 6 streams. Only provider returning results at baseline. |
-| **Akwam** | ✅ Working | Arabic movies and series. Season-aware title matching resolves *Bab Al-Hara* S01E01 correctly; direct MP4 verified with ffprobe. Akwam CDN hosts currently have expired TLS, so `downet.net`/`dl365s.com` URLs use HTTP; native Stremio playback works, but HTTPS-only web clients may block mixed content. Added 2026-12-01. |
+| **Akwam** | ✅ Working | Arabic movies and series. Season-aware title matching resolves *Bab Al-Hara* S01E01 correctly; direct MP4 verified with ffprobe. Akwam CDN hosts currently have expired TLS, so streams are served through the signed HTTPS `/proxy/akwam` media proxy with byte-range support, `video/mp4`, and forwarded Referer/User-Agent headers. Added 2026-12-01. |
 | **CimaCloud** | ✅ Working | Arabic-focused catalogue. Live-verified with *Inception* (5 HLS streams) and *Breaking Bad* S01E01 (10 streams); HLS playback uses the signed `/proxy/cimacloud` preset. Arabic-title coverage needs more work: several Arabic movies/series were not found, and one Arabic-dubbed series matched but had no playable servers. Added 2026-12-01. |
 | **Vixsrc** | ✅ Working | Fixed. `/api/{movie,tv}` → embed → tokenized master playlist. Movie and series verified. |
 | **VidZee** | ✅ Working | Fixed. `core.vidzee.wtf/streams/{movie,tv}` with `e=0`; verified on 3 movies and 1 TV episode. Playback uses the signed HLS proxy because child playlists/segments need `Origin`/`Referer` and libmpv requires file extensions. |

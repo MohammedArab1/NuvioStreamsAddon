@@ -1,5 +1,6 @@
 const express = require('express');
 const hlsProxy = require('../../../utils/hlsProxy');
+const mediaProxy = require('../../../utils/mediaProxy');
 const { proxyLimiter } = require('../middleware/rateLimit');
 
 function createProxyRouter() {
@@ -11,6 +12,11 @@ function createProxyRouter() {
     router.get('/proxy/vidzee/:file', handleVidzeeProxy);
     router.head('/proxy/vidzee', handleVidzeeProxy);
     router.head('/proxy/vidzee/:file', handleVidzeeProxy);
+
+    router.get('/proxy/akwam', mediaProxy.handleRequest);
+    router.get('/proxy/akwam/:file', mediaProxy.handleRequest);
+    router.head('/proxy/akwam', mediaProxy.handleRequest);
+    router.head('/proxy/akwam/:file', mediaProxy.handleRequest);
 
     const handleCimacloudProxy = (req, res) => hlsProxy.handleRequest(req, res, 'cimacloud');
     router.get('/proxy/cimacloud', handleCimacloudProxy);
