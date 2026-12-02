@@ -30,6 +30,12 @@ function createProxyRouter() {
     router.head('/proxy/vidlink/manifest', dashProxy.handleRequest);
     router.head('/proxy/vidlink/segment', dashProxy.handleRequest);
 
+    const handleCastleProxy = (req, res) => hlsProxy.handleRequest(req, res, 'castle');
+    router.get('/proxy/castle', handleCastleProxy);
+    router.get('/proxy/castle/:file', handleCastleProxy);
+    router.head('/proxy/castle', handleCastleProxy);
+    router.head('/proxy/castle/:file', handleCastleProxy);
+
     const handleCimacloudProxy = (req, res) => hlsProxy.handleRequest(req, res, 'cimacloud');
     router.get('/proxy/cimacloud', handleCimacloudProxy);
     router.get('/proxy/cimacloud/:file', handleCimacloudProxy);

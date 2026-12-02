@@ -57,6 +57,8 @@ host and protocol.
   guards.
 - Playlist and segment response sizes are capped; upstream requests use a
   bounded concurrency queue.
+- Presets cover VidZee, CimaCloud, VidSrc, and Castle; Castle’s `.jpg` MPEG-TS
+  segments are exposed as `.ts` with `video/mp2t`.
 - `HLS_PROXY_SECRET` must stay stable across restarts.
 
 ## Signed media proxy
@@ -96,15 +98,15 @@ addon.js (thin assembly)
 ```
 
 `src/services/streamService.js` owns selection, provider deadlines, retries,
-cache reads/writes, filtering, sorting, timing, and error isolation. All 17
+cache reads/writes, filtering, sorting, timing, and error isolation. All 18
 providers expose standard adapters; blocked providers remain disabled through
 the registry. `providers/shared/http.js` provides shared timeout, size-limit,
 referer, and URL checks for fetch-based providers. Vixsrc and VidSrc use it
 today.
 
 All cache-using providers use `providers/shared/cache.js`: one shared Redis
-connection with the existing provider namespaces and file fallback. All 17
-providers have standard adapters, shared HTTP helpers cover Vixsrc/VidSrc/ArabSeed/VidLink,
+connection with the existing provider namespaces and file fallback. All 18
+providers have standard adapters, shared HTTP helpers cover Vixsrc/VidSrc/ArabSeed/VidLink/Castle,
 `providers/shared/parse.js` normalizes provider labels, and `linkResolver`
 checks every outbound URL with `src/net/urlSafety`.
 

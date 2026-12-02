@@ -112,6 +112,27 @@ const PROVIDERS = [
         ]
     },
     {
+        id: 'castle',
+        name: 'Castle',
+        modulePath: './castle',
+        adapterPath: './adapters/castle',
+        exportName: 'getCastleStreams',
+        envFlag: 'ENABLE_CASTLE_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['api.hlowb.com', 'img1.hscow.com', 'img.hscow.com'],
+        status: 'working',
+        notes: 'General English movies and TV. Decrypts Castle’s AES-CBC API responses and serves its 720p HLS streams through the signed /proxy/castle preset; Castle’s .jpg segment URLs are MPEG-TS and are exposed as .ts with video/mp2t. Verified Inception and Breaking Bad S01E01 with ffprobe.',
+        buildArgs: (ctx) => [
+            ctx.tmdbId,
+            ctx.mediaType,
+            ctx.seasonNum,
+            ctx.episodeNum,
+            ctx.title || null,
+            ctx.year || null
+        ]
+    },
+    {
         id: 'soapertv',
         name: 'SoaperTV',
         modulePath: './soapertv',

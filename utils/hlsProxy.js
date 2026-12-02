@@ -66,6 +66,13 @@ const PRESETS = {
         propagateQuery: ['token'],
         // The stream host serves MPEG-TS with a text/html header.
         forceMediaType: 'video/mp2t'
+    },
+    castle: {
+        origin: 'https://api.hlowb.com',
+        referer: 'https://api.hlowb.com/',
+        userAgent: USER_AGENT,
+        // Castle HLS segments are MPEG-TS with .jpg URLs.
+        forceMediaType: 'video/mp2t'
     }
 };
 
