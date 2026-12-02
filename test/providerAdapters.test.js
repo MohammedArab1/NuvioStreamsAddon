@@ -9,6 +9,7 @@ const ACTIVE_ADAPTERS = [
     'arabseed',
     'vidlink',
     'castle',
+    'vegamovies',
     'vixsrc',
     'vidzee',
     'moviebox',

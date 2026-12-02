@@ -238,6 +238,7 @@ ENABLE_AKWAM_PROVIDER=true
 ENABLE_ARABSEED_PROVIDER=true
 ENABLE_VIDLINK_PROVIDER=true
 ENABLE_CASTLE_PROVIDER=true
+ENABLE_VEGAMOVIES_PROVIDER=true
 ENABLE_SOAPERTV_PROVIDER=true
 ```
 
@@ -257,6 +258,7 @@ ENABLE_SOAPERTV_PROVIDER=true
 | ArabSeed | Movies/TV | Arabic; MySeed direct mirrors; signed MP4 proxy |
 | VidLink | Movies/TV | 480p DASH via signed `/proxy/vidlink` |
 | Castle | Movies/TV | Encrypted API; 720p HLS via signed `/proxy/castle` |
+| VegaMovies | Movies/TV | Hindi/English; direct Google MKV links |
 | SoaperTV | TV | Episodic content |
 
 ### Performance Settings

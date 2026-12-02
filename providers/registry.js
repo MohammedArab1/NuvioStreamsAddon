@@ -133,6 +133,34 @@ const PROVIDERS = [
         ]
     },
     {
+        id: 'vegamovies',
+        name: 'VegaMovies',
+        modulePath: './vegamovies',
+        adapterPath: './adapters/vegamovies',
+        exportName: 'getVegaMoviesStreams',
+        envFlag: 'ENABLE_VEGAMOVIES_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: [
+            'vegamovies.latino',
+            'nexdrive.beer',
+            'fastdl.beer',
+            'video-downloads.googleusercontent.com',
+            'pixeldrain.com'
+        ],
+        status: 'working',
+        notes: 'Hindi/English movies and TV. Uses VegaMovies Typesense search (with a WordPress fallback), season-aware post sections, and Nexdrive -> fastdl.beer -> direct Google MKV resolution. Verified Inception and Breaking Bad S01E01 with ffprobe.',
+        buildArgs: (ctx) => [
+            ctx.tmdbId,
+            ctx.mediaType,
+            ctx.seasonNum,
+            ctx.episodeNum,
+            ctx.title || null,
+            ctx.year || null,
+            ctx.imdbId || null
+        ]
+    },
+    {
         id: 'soapertv',
         name: 'SoaperTV',
         modulePath: './soapertv',

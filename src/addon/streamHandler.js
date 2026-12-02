@@ -370,6 +370,7 @@ function createStreamHandler(deps) {
                 '4khdhub',
                 'vidlink',
                 'castle',
+                'vegamovies',
                 'hdhub4u',
                 'moviesmod',
                 'topmovies',

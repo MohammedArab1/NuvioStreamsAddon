@@ -47,6 +47,7 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 | ArabSeed | ✅ Working | MySeed mirror; direct MP4 via signed `/proxy/arabseed`; Inception and Bab Al-Hara S13E01 verified |
 | VidLink | ✅ Working | 480p DASH via signed `/proxy/vidlink`; dash.js/Chrome verified; raw MP4s currently 428/429 |
 | Castle | ✅ Working | AES-CBC API; 720p HLS via signed `/proxy/castle`; Inception and Breaking Bad S1E1 verified |
+| VegaMovies | ✅ Working | Typesense + season-aware Nexdrive/fastdl → Google MKV; Inception and Breaking Bad S1E1 verified |
 
 ### Blocked / disabled
 
@@ -391,7 +392,7 @@ Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic
 - [x] ArabSeed (Arabic, third; MySeed direct mirrors)
 - [x] VidLink (general English; 480p DASH via signed proxy)
 - [x] Castle (general English; encrypted API; 720p HLS via signed proxy)
-- [ ] VegaMovies
+- [x] VegaMovies (Hindi/English; direct Google MKV links)
 - [ ] Streamflix
 - [ ] 1Shows
 
@@ -604,7 +605,7 @@ install URL as a capability URL.
 4. **Docker** — Dockerfile + Compose + loopback binding + Cloudflare Tunnel.
 5. **Cleanup/security** — Workstream 4, then choose the auth model.
 6. **Front page** — Workstream 5.
-7. **Providers** — VegaMovies → Streamflix → 1Shows.
+7. **Providers** — Streamflix → 1Shows.
 8. **Docs** — update `PROVIDERS.md` and `PROVIDER_CANDIDATES.md` after each provider.
 
 ---

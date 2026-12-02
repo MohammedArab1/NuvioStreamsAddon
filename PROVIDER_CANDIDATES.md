@@ -44,7 +44,7 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **VidLink** | Movie/TV | en | DASH 480p | allinone, michat, phisher, yoruix | **Implemented 2026-12-02**: signed `/proxy/vidlink` DASH proxy; verified with dash.js in Chrome; raw MP4s currently return 428/429 | Player `Referer`/`Origin`; this ffprobe build cannot parse DASH |
 | **Castle** | Movie/TV | en | HLS 720p | allinone, cb, michat, phisher, yoruix | **Implemented 2026-12-02**: AES-CBC API + signed `/proxy/castle` HLS preset; verified Inception and Breaking Bad S01E01 with ffprobe | Reverse-engineered app API and hardcoded client values |
 | **Streamflix** | Movie/TV | en | MP4, MKV | michat, phisher, yoruix | Direct API/file links; general English | TV lookup uses a WebSocket; more moving parts |
-| **VegaMovies** | Movie/TV | en, hi | MP4, MKV | allinone, cb | Strong Indian/Hindi + 4K replacement for TopMovies/UHDMovies | Shares download-host ecosystem with HDHub4u/MoviesDrive |
+| **VegaMovies** | Movie/TV | en, hi | MKV 1080p | allinone, cb | **Implemented 2026-12-02**: Typesense + season-aware Nexdrive/fastdl → Google MKV; verified Inception and Breaking Bad S01E01 with ffprobe | Google MKV lacks range support; 1080p can be V-Cloud/Cloudflare-gated |
 | **1Shows** | Movie/TV | en, hi | MP4, MKV, HLS | allinone | Separate API, 4K/Hindi, AES-GCM responses | Heavily obfuscated; highest porting effort |
 | **VidRock** | Movie/TV | en | MP4, HLS | allinone, cb, michat, phisher | Present in four maintained bundles | Less public evidence than Castle/VidLink |
 | **Cinevibe** | Movie/TV | en | MP4, HLS | michat, phisher, yoruix | General English fallback | Single upstream |
@@ -57,8 +57,8 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **Goated** | Movie/TV | en, hi, ru, es | MP4, MKV, HLS | allinone | Multi-language general source | Single maintained source |
 | **Peachify** | Movie/TV | en, hi, te, ta, pt | MP4, HLS | allinone | Multi-language general source | Single maintained source |
 
-**Next up:** VegaMovies → Streamflix → 1Shows. VidLink and Castle are implemented;
-VegaMovies is the next fast win for Hindi/4K coverage.
+**Next up:** Streamflix → 1Shows. VidLink, Castle, and VegaMovies are implemented;
+Streamflix is the next general English candidate.
 
 ## Arabic content — researched 2026-12-01
 
