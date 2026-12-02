@@ -27,48 +27,25 @@ function log(message) {
     console.log(`[VidSrc] ${message}`);
 }
 
-async function fetchText(url, options = {}) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+const {
+    fetchJson: fetchJsonShared,
+    fetchText: fetchTextShared
+} = require('./shared/http');
 
-    try {
-        const headers = {
-            'User-Agent': USER_AGENT,
-            'Accept': '*/*',
-            ...(options.headers || {})
-        };
-        if (options.referer) headers.Referer = options.referer;
-
-        const response = await fetch(url, {
-            headers,
-            redirect: 'follow',
-            signal: controller.signal
-        });
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status} for ${url}`);
-        }
-
-        return await response.text();
-    } finally {
-        clearTimeout(timer);
-    }
+function fetchText(url, options = {}) {
+    return fetchTextShared(url, {
+        timeoutMs: REQUEST_TIMEOUT_MS,
+        userAgent: USER_AGENT,
+        ...options
+    });
 }
 
-async function fetchJson(url, options = {}) {
-    const text = await fetchText(url, {
-        ...options,
-        headers: {
-            Accept: 'application/json',
-            ...(options.headers || {})
-        }
+function fetchJson(url, options = {}) {
+    return fetchJsonShared(url, {
+        timeoutMs: REQUEST_TIMEOUT_MS,
+        userAgent: USER_AGENT,
+        ...options
     });
-
-    try {
-        return JSON.parse(text);
-    } catch (error) {
-        throw new Error(`Invalid JSON from ${url}: ${error.message}`);
-    }
 }
 
 function parseId(id, type) {

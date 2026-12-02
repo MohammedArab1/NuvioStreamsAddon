@@ -13,46 +13,9 @@
  * so it is returned as a single "Auto" stream (same UX as the old provider).
  */
 
+const { fetchText, maskUrl } = require('./shared/http');
+
 const BASE_URL = 'https://vixsrc.to';
-const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
-const REQUEST_TIMEOUT_MS = 15000;
-
-function maskUrl(url) {
-    return String(url).replace(/([?&]token=)[^&]+/g, '$1***');
-}
-
-async function fetchText(url, options = {}) {
-    const timeoutMs = options.timeoutMs || REQUEST_TIMEOUT_MS;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-    try {
-        const response = await fetch(url, {
-            method: 'GET',
-            redirect: 'follow',
-            signal: controller.signal,
-            headers: {
-                'User-Agent': USER_AGENT,
-                'Accept': options.accept || '*/*',
-                'Accept-Language': 'en-US,en;q=0.9',
-                ...(options.referer ? { Referer: options.referer } : {})
-            }
-        });
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status} ${response.statusText} for ${maskUrl(url)}`);
-        }
-
-        return await response.text();
-    } catch (error) {
-        if (error.name === 'AbortError') {
-            throw new Error(`Request timed out after ${timeoutMs}ms for ${maskUrl(url)}`);
-        }
-        throw error;
-    } finally {
-        clearTimeout(timer);
-    }
-}
 
 function buildApiUrl(tmdbId, mediaType, seasonNum, episodeNum) {
     if (mediaType === 'movie') {

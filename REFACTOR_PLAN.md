@@ -6,10 +6,11 @@ provider behavior or deployment URLs.
 This is a **phased, behavior-preserving refactor**, not a rewrite. Each phase
 should leave the addon working and the test/canary suite green.
 
-**Status:** Phases 0–4 are implemented in the working tree. Stream dispatch is
+**Status:** Phases 0–4 are implemented and pushed. Phase 5 is in progress:
 now registry-driven and lives in `src/services/streamService.js`; the stream
-handler is in `src/addon/streamHandler.js`. Phase 5 (provider adapters and
-provider-internal cache cleanup) is next. The dependency baseline below was
+handler is in `src/addon/streamHandler.js`. Phase 5 has standard adapters for
+all active providers and a shared HTTP helper used by Vixsrc/VidSrc; remaining
+work is provider-internal cache cleanup and blocked-provider adapters. The dependency baseline below was
 measured on 2026-12-01 and must be re-measured before future dependency work.
 
 ---
@@ -693,8 +694,8 @@ current harness, and protocol schema tests pass.
 
 ### Phase 5 — Provider adapters and cleanup (large, one provider at a time)
 
-- [ ] Add `providers/loader.js` and standard adapters.
-- [ ] Migrate providers in this order:
+- [x] Add `providers/loader.js` and standard adapters for active providers.
+- [x] Add adapters for the active providers:
   1. Vixsrc
   2. VidZee
   3. MovieBox
@@ -703,14 +704,15 @@ current harness, and protocol schema tests pass.
   6. MoviesDrive
   7. VidSrc
   8. ShowBox
-  9. blocked/legacy providers last
-- [ ] Move shared HTTP/parse/validate helpers to `providers/shared/`.
-- [ ] Delete unused duplicate code after confirmation:
+  9. [ ] blocked/legacy providers last
+- [x] Add `providers/shared/http.js` and migrate Vixsrc/VidSrc to it.
+- [ ] Move remaining parse/validate helpers to `providers/shared/`.
+- [x] Delete unused duplicate code after confirmation:
   - `scrapersdirect/`
   - `providers/dramadrip.js`
   - `providers/hdrezkas.js`
-- [ ] Keep blocked providers disabled and documented until intentionally removed.
-- [ ] Run `provider-check` + `ffprobe` after each provider migration.
+- [x] Keep blocked providers disabled and documented until intentionally removed.
+- [x] Run `provider-check` + `ffprobe` for the migrated active providers.
 
 **Done when:** every active provider uses the adapter, and the provider registry
 is the only place that defines enablement/status.

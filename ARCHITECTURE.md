@@ -65,16 +65,24 @@ host and protocol.
 addon.js (thin assembly)
   -> src/addon/streamHandler.js
      -> src/services/streamService.js
-        -> providers/registry.js (enablement + buildArgs)
+        -> providers/registry.js (enablement + adapter path + buildArgs)
+        -> providers/loader.js (standard adapters, legacy fallback)
         -> src/services/streamCache.js (Redis/file)
         -> src/services/streamFilters.js (quality/codec filters)
+        -> provider adapters (providers/adapters/*.js)
         -> provider modules (providers/*.js)
      -> stream formatting + Stremio response
 ```
 
 `src/services/streamService.js` owns selection, provider deadlines, retries,
-cache reads/writes, filtering, sorting, timing, and error isolation. Provider
-modules still own their upstream-specific scraping.
+cache reads/writes, filtering, sorting, timing, and error isolation. Active
+providers expose standard adapters; legacy providers still use `buildArgs`.
+`providers/shared/http.js` provides shared timeout, size-limit, referer, and
+URL checks for fetch-based providers. Vixsrc and VidSrc use it today.
+
+Provider-internal caches for HDHub4u, 4KHDHub, MoviesDrive, and the blocked
+providers are still provider-specific; moving them onto a shared provider-cache
+interface is the remaining Phase 5 cleanup.
 
 `providers/registry.js` is the source of truth for provider metadata, status,
 and provider arguments. Provider-internal caches remain provider-specific until

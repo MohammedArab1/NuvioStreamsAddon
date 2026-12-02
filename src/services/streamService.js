@@ -11,6 +11,7 @@ const axios = require('axios');
 
 const logger = require('../logger');
 const { PROVIDERS, isProviderEnabled, loadProvider } = require('../../providers/registry');
+const { loadAdapter } = require('../../providers/loader');
 const { applyAllStreamFilters, parseQuality, parseSize } = require('./streamFilters');
 
 const DEFAULT_TIMEOUT_MS = 45000;
@@ -110,6 +111,8 @@ function buildProviderContext(context) {
         mediaType: context.mediaType,
         title: context.title || null,
         year: context.year || null,
+        season: context.seasonNum,
+        episode: context.episodeNum,
         seasonNum: context.seasonNum,
         episodeNum: context.episodeNum,
         region: context.region || null,
@@ -137,6 +140,22 @@ async function fetchOneProvider(provider, context) {
         return [];
     }
 
+    let adapterEntry;
+    try {
+        adapterEntry = loadAdapter(provider.id);
+    } catch (error) {
+        logger.warn('[stream-service] Provider adapter failed to load', {
+            provider: provider.id,
+            error
+        });
+        return [];
+    }
+
+    if (adapterEntry?.adapter.supports && !adapterEntry.adapter.supports[context.mediaType]) {
+        logger.info('[stream-service] Skipping unsupported media type', { provider: provider.id });
+        return [];
+    }
+
     const label = providerLabel(provider);
     const cacheRegion = USER_SCOPED_CACHE.has(provider.id) ? context.region : null;
     const cacheCookie = USER_SCOPED_CACHE.has(provider.id) ? context.cookie : null;
@@ -161,11 +180,16 @@ async function fetchOneProvider(provider, context) {
 
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
         try {
-            const providerModule = loadProvider(provider.id);
             const externalUrl = context.externalProviders?.[provider.id];
-            const streams = externalUrl
-                ? await fetchFromExternalProvider(externalUrl, provider.id, context)
-                : await providerModule.fn(...provider.buildArgs(buildProviderContext(context)));
+            let streams;
+            if (externalUrl) {
+                streams = await fetchFromExternalProvider(externalUrl, provider.id, context);
+            } else if (adapterEntry) {
+                streams = await adapterEntry.adapter.getStreams(buildProviderContext(context));
+            } else {
+                const providerModule = loadProvider(provider.id);
+                streams = await providerModule.fn(...provider.buildArgs(buildProviderContext(context)));
+            }
 
             if (streams && streams.length > 0) {
                 if (context.cache) {
