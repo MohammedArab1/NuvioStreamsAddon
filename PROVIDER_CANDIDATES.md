@@ -45,7 +45,7 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **Castle** | Movie/TV | en | HLS 720p | allinone, cb, michat, phisher, yoruix | **Implemented 2026-12-02**: AES-CBC API + signed `/proxy/castle` HLS preset; verified Inception and Breaking Bad S01E01 with ffprobe | Reverse-engineered app API and hardcoded client values |
 | **Streamflix** | Movies | en | MKV 720p | michat, phisher, yoruix | **Implemented 2026-12-02 (movies)**: TMDB-keyed data.json + s1/s2/s3 direct MKV; verified Inception with ffprobe | TV Firebase episode path returns `permission_denied` |
 | **VegaMovies** | Movie/TV | en, hi | MKV 1080p | allinone, cb | **Implemented 2026-12-02**: Typesense + season-aware Nexdrive/fastdl → Google MKV; verified Inception and Breaking Bad S01E01 with ffprobe | Google MKV lacks range support; 1080p can be V-Cloud/Cloudflare-gated |
-| **1Shows** | Movie/TV | en, hi | MP4, MKV, HLS | allinone | Separate API, 4K/Hindi, AES-GCM responses | Heavily obfuscated; highest porting effort |
+| **1Shows** | Movie/TV | en, hi | MP4, MKV, HLS | allinone | **Blocked 2026-12-02**: `api.viduki.net` returns Cloudflare `cf-mitigated: challenge`; no bypass | Heavily obfuscated; highest porting effort |
 | **VidRock** | Movie/TV | en | MP4, HLS | allinone, cb, michat, phisher | Present in four maintained bundles | Less public evidence than Castle/VidLink |
 | **Cinevibe** | Movie/TV | en | MP4, HLS | michat, phisher, yoruix | General English fallback | Single upstream |
 | **CinemaCity** | Movie/TV | en, hi, ar | MP4, HLS | allinone, yoruix | English/Hindi/Arabic coverage | Less tested than the top five |
@@ -57,8 +57,8 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **Goated** | Movie/TV | en, hi, ru, es | MP4, MKV, HLS | allinone | Multi-language general source | Single maintained source |
 | **Peachify** | Movie/TV | en, hi, te, ta, pt | MP4, HLS | allinone | Multi-language general source | Single maintained source |
 
-**Next up:** 1Shows. Streamflix is implemented for movies; its TV episode path is
-locked behind Firebase permissions.
+**Next up:** VidRock (P2). 1Shows is blocked by Cloudflare, and Streamflix is
+movies-only because its TV episode path is locked behind Firebase permissions.
 
 ## Arabic content — researched 2026-12-01
 

@@ -101,6 +101,7 @@ verified with *Breaking Bad* S01E01.
 | **SoaperTV** | ⛔ Upstream dead | Service shut down. `soaper.cc`, `soaper.tv`, `soaper.live`, and `soapermovies.tv` are parked or for sale; no working official mirror found. Disabled by default. |
 | **MP4Hydra** | ⛔ Blocked | Site is in maintenance mode: every route redirects to a “Mp4Hydra – Back soon” page and `info2?v=8` returns 302. Disabled by default. |
 | **UHDMovies** | ⛔ Blocked | Search and content matching work, but download buttons use the `en.thenaukriadda.in` SID gate; driveseed instant links return `400 Invalid or expired link`. Disabled by default. |
+| **1Shows** | ⛔ Blocked | Backend `api.viduki.net` returns a Cloudflare challenge (`403`, `cf-mitigated: challenge`) from the addon network. The provider is unported and no bypass is attempted. |
 | **HDHub4u** | ✅ Working | Fixed. `/search/<query>` returns real results; relative links are resolved; dead Pixeldrain 404s are dropped. Verified Shawshank (1080/720/480) and Breaking Bad S01E01 (1080/720) with full-length streams. |
 | **MoviesMod** | ⛔ Blocked | Search works, but ModPro links route through the same `en.thenaukriadda.in` ad/SID gate; driveseed instant links return `400 Invalid or expired link` (confirmed in Chrome). Disabled by default. |
 | **TopMovies** | ⛔ Blocked | Search fixed via `/?s=`, but downloads now go through a Leechpro → `en.thenaukriadda.in` ad/SID gate; the final driveseed “Instant Download” URLs return `400 Invalid or expired link`. Disabled by default. |

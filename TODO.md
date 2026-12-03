@@ -59,6 +59,7 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 | MoviesMod | Same `thenaukriadda`/driveseed chain; final links expired |
 | UHDMovies | Same `thenaukriadda`/driveseed chain; final links expired |
 | MP4Hydra | Maintenance mode (“Back soon”) |
+| 1Shows | `api.viduki.net` returns a Cloudflare challenge (`cf-mitigated: challenge`); no bypass |
 
 ### Known constraints
 
@@ -395,9 +396,9 @@ Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic
 - [x] Castle (general English; encrypted API; 720p HLS via signed proxy)
 - [x] VegaMovies (Hindi/English; direct Google MKV links)
 - [x] StreamFlix (movies; TV Firebase blocked)
-- [ ] 1Shows
+- [ ] 1Shows (blocked by Cloudflare; no bypass)
 
-Then audit and choose from the P2 list.
+Then continue with the P2 list.
 
 ### Per-provider checklist
 
@@ -606,7 +607,7 @@ install URL as a capability URL.
 4. **Docker** — Dockerfile + Compose + loopback binding + Cloudflare Tunnel.
 5. **Cleanup/security** — Workstream 4, then choose the auth model.
 6. **Front page** — Workstream 5.
-7. **Providers** — 1Shows.
+7. **Providers** — P1 complete except 1Shows (Cloudflare-blocked); continue with P2 VidRock.
 8. **Docs** — update `PROVIDERS.md` and `PROVIDER_CANDIDATES.md` after each provider.
 
 ---
