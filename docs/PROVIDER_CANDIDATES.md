@@ -2,7 +2,8 @@
 
 Future stream-provider backlog for NuvioStreamsAddon.
 
-**Last researched:** 2026-12-01  
+**Last researched:** 2026-12-04
+
 **Status:** candidate inventory, not a claim that any provider currently works.
 
 The provider names below come from actively maintained Nuvio scraper manifests,
@@ -34,6 +35,45 @@ harness and `ffprobe` verification as the providers already in this repo.
 | **Gate** | CAPTCHA, Turnstile, ad/SID gate, or anti-bot challenge. Do not build bypasses. |
 | **Torrent** | Requires an indexer and usually a debrid service. Not a direct scraper. |
 
+## Fresh audit — 2026-12-04
+
+### Source freshness
+
+| Source | Last push | Providers | Assessment |
+|---|---|---:|---|
+| [SA7ANI/cb-providers](https://github.com/SA7ANI/cb-providers) | 2026-11-29 | 28 | Most current general/anime bundle; several entries disabled or gated |
+| [NuvioPlugin/All-in-One-Nuvio](https://github.com/NuvioPlugin/All-in-One-Nuvio) | 2026-10-02 | 66 | Broad but roughly two months stale |
+| [Gowaru/gowaru-nuvio-providers](https://github.com/Gowaru/gowaru-nuvio-providers) | 2026-11-30 | 38 | Current, but French/anime focused |
+| [phisher98/nuvio-providers](https://github.com/phisher98/nuvio-providers) | 2025-12-31 | 28 | Stale; many failures below |
+| [michat88/nuvio-providers](https://github.com/michat88/nuvio-providers) | 2025-12-30 | 29 | Stale; overlaps phisher |
+| [yoruix/nuvio-providers](https://github.com/yoruix/nuvio-providers) | 2026-06-07 | manifest | Provider files are not present in the current tree; do not rely on it |
+
+### Live results
+
+Tested with provider modules directly (no addon cache) using *Inception* (TMDB
+27205), *3 Idiots* (20453), and *Breaking Bad* S01E01 (1396/1/1). A provider that
+returns links but fails playback is **not** viable.
+
+| Candidate | Result |
+|---|---|
+| **DesiFlix** | Returns 3 direct links for movie and TV, but `fyvio.songoku.qzz.io` times out on range/probe; not playable |
+| **Einthusan** | Timed out after 55s; no streams |
+| **CineFreak, CTGMovies, DooFlix, Goated, HDGharTV, HindMoviez, Movies4u, MoviesHunt, XPass, ZinkMovies** | 0 streams across the audit titles; low priority / likely stale |
+| **FibWatch** | Missing `cheerio-without-node-native`; needs a dependency and live audit |
+| **MovieBlast** | Requires `crypto-js` and an app/login surface; not a clean direct source |
+| **Cinevibe** | Retired/embed-only; old API 404, current site embeds `0vidads.top` |
+| **CinemaCity** | Cloudflare 403; available implementation uses `cc.realbestia.com` proxy |
+| **PlayIMDb** | Disabled; upstream API no longer serves streams |
+| **MoonFlix** | Railway APIs return `Application not found` |
+| **Vidnest** | Backend DNS no longer resolves |
+| **NetMirror / Mapple / Peachify** | Known auth/PoW/Cloudflare-Worker paths; do not port as direct providers |
+| **VidEasy / VidFast / VidLove** | Embed/aggregator paths; not a clean direct source |
+
+**Conclusion:** no clean P1 candidate remains in the current list. The next step
+is to refresh the candidate inventory from current manifests and re-audit new
+general English/Hindi/Arabic entries. Require two movies plus one TV episode and
+real playback before adding a provider.
+
 ## P1 — port next
 
 These are the strongest first candidates: general movie/TV coverage, direct
@@ -53,9 +93,9 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **MoonFlix** | Movie/TV | en, hi | MP4, MKV | allinone | **Disabled 2026-12-03**: Railway API endpoints return `Application not found`; only the player shell remains | Do not port until a new API appears |
 | **MovieBlast** | Movie/TV | en, hi, ta, te | MP4, MKV, HLS | allinone, yoruix | Indian-language breadth | Needs an auth/app audit; not a clean direct source |
 | **Vidnest** | Movie/TV | en | MP4, HLS | michat, phisher, yoruix | **Blocked 2026-12-03**: `backend.vidnest.fun` no longer resolves; the front-end shell remains | Do not port without a new backend |
-| **CTGMovies** | Movie/TV | en, hi | MP4, MKV, HLS | allinone | General/Hindi | Single maintained source |
-| **Goated** | Movie/TV | en, hi, ru, es | MP4, MKV, HLS | allinone | Multi-language general source | Single maintained source |
-| **Peachify** | Movie/TV | en, hi, te, ta, pt | MP4, HLS | allinone | Multi-language general source | Single maintained source |
+| **CTGMovies** | Movie/TV | en, hi | MP4, MKV, HLS | allinone | **Audited 2026-12-04**: 0 streams across movie/TV tests | Low priority |
+| **Goated** | Movie/TV | en, hi, ru, es | MP4, MKV, HLS | allinone | **Audited 2026-12-04**: 0 streams across movie/TV tests | Low priority |
+| **Peachify** | Movie/TV | en, hi, te, ta, pt | MP4, HLS | allinone | Multi-language general source | Cloudflare Worker-based; not a clean direct port |
 
 **Next step:** re-audit the remaining P1 candidates against current manifests.
 The list after VidRock is stale: 1Shows is Cloudflare-blocked, Cinevibe is
@@ -107,10 +147,10 @@ known caveat. Audit with the live harness before writing a port.
 | **CineFreak** | en, hi | MP4, MKV | allinone | General |
 | **DahmerMovies** | en | MP4, MKV, HLS | allinone, cb, michat, phisher, yoruix | Manifest itself warns it is slow; use only as fallback |
 | **DahmerMovies-TV** | en | MP4, MKV, HLS | allinone, cb | TV-only variant of the above |
-| **DesiFlix** | en, hi | MP4, MKV, HLS | allinone, cb | Indian/Hindi |
+| **DesiFlix** | en, hi | MP4, MKV, HLS | allinone, cb | **Audited 2026-12-04**: 3 direct links for movie/TV, but CDN times out on playback |
 | **DooFlix** | en, es | MP4, HLS | allinone, yoruix | Spanish/English |
 | **DVDPlay** | en | MP4, HLS | michat, phisher, yoruix | HubCloud-style extraction; regional |
-| **Einthusan** | hi, ta, te, ba | MP4, HLS | allinone, cb | Indian-language specialist |
+| **Einthusan** | hi, ta, te, ba | MP4, HLS | allinone, cb | **Audited 2026-12-04**: timed out after 55s |
 | **FibWatch** | hi, bn, en | MP4, MKV, HLS | allinone | Indian/Bengali |
 | **GramCinema** | en, hi, ta, ru | MP4, HLS | allinone | Multi-language |
 | **HDGharTV** | en, hi | HLS | allinone | Indian/Hindi |

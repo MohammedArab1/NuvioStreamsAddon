@@ -446,10 +446,13 @@ Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic
 - [ ] MoonFlix (upstream API disabled; skip)
 - [ ] Vidnest (backend DNS gone; skip)
 - [ ] MovieBlast (needs auth/app audit)
-- [ ] Re-audit the remaining P1/P2 candidates against current manifests
+- [x] Fresh candidate audit against current manifests (2026-12-04)
+- [ ] Refresh the source inventory and test newly added general providers
 
-The post-VidRock P1 list is stale; do a fresh candidate audit before porting
-another provider.
+The fresh audit found no clean P1 candidate. DesiFlix returns links but its CDN
+times out; Cinevibe, CinemaCity, PlayIMDb, MoonFlix, and Vidnest are not viable;
+the sampled All-in-One general providers returned 0 streams. Refresh the source
+list before porting another provider.
 
 ### Per-provider checklist
 
@@ -658,7 +661,7 @@ install URL as a capability URL.
 4. **Docker** — Dockerfile + Compose + loopback binding + Cloudflare Tunnel.
 5. **Cleanup/security** — Workstream 4, then choose the auth model.
 6. **Front page** — Workstream 5.
-7. **Providers** — VidRock is implemented; Cinevibe, CinemaCity, PlayIMDb, MoonFlix, and Vidnest are not viable. Re-audit the remaining candidate list before porting another provider.
+7. **Providers** — VidRock is implemented. The 2026-12-04 candidate audit found no clean next provider; refresh the source inventory before porting another one.
 8. **Docs** — update `PROVIDERS.md` and `PROVIDER_CANDIDATES.md` after each provider.
 
 ---
