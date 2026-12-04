@@ -50,6 +50,7 @@ and dependency/security baseline documented in
 | ArabSeed | ✅ Working | MySeed mirror; direct MP4 via signed `/proxy/arabseed`; Inception and Bab Al-Hara S13E01 verified |
 | VidLink | ✅ Working | 480p DASH via signed `/proxy/vidlink`; dash.js/Chrome verified; raw MP4s currently 428/429 |
 | Castle | ✅ Working | AES-CBC API; 720p HLS via signed `/proxy/castle`; Inception and Breaking Bad S1E1 verified |
+| VidRock | ✅ Working | AES-256-GCM API; signed `/proxy/vidrock` HLS preset; Inception 1080p and Breaking Bad S1E1 720p verified |
 | VegaMovies | ✅ Working | Typesense + season-aware Nexdrive/fastdl → Google MKV; Inception and Breaking Bad S1E1 verified |
 | StreamFlix | ✅ Working (movies) | TMDB catalogue + s1/s2/s3 MKV mirrors; Inception verified; TV Firebase blocked |
 
@@ -66,7 +67,7 @@ and dependency/security baseline documented in
 
 ### Known constraints
 
-- Tests: **188/188 offline tests passing** (includes canary unit tests).
+- Tests: **196/196 offline tests passing** (includes canary unit tests).
 - `npm test` is offline only. It does **not** detect upstream breakage.
 - Live checks exist in `scripts/provider-check.js` and `scripts/provider-matrix.js`.
 - Playback checks live in `canary/`; they use `ffprobe` + `ffmpeg` and a real
@@ -435,11 +436,13 @@ Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic
 - [x] ArabSeed (Arabic, third; MySeed direct mirrors)
 - [x] VidLink (general English; 480p DASH via signed proxy)
 - [x] Castle (general English; encrypted API; 720p HLS via signed proxy)
+- [x] VidRock (general English; AES-256-GCM API; HLS via signed proxy)
 - [x] VegaMovies (Hindi/English; direct Google MKV links)
 - [x] StreamFlix (movies; TV Firebase blocked)
 - [ ] 1Shows (blocked by Cloudflare; no bypass)
+- [ ] Cinevibe (next general-English candidate)
 
-Then continue with the P2 list.
+Then continue with the remaining P1/P2 list.
 
 ### Per-provider checklist
 
@@ -648,7 +651,7 @@ install URL as a capability URL.
 4. **Docker** — Dockerfile + Compose + loopback binding + Cloudflare Tunnel.
 5. **Cleanup/security** — Workstream 4, then choose the auth model.
 6. **Front page** — Workstream 5.
-7. **Providers** — P1 complete except 1Shows (Cloudflare-blocked); continue with P2 VidRock.
+7. **Providers** — original P1 queue complete except 1Shows (Cloudflare-blocked); VidRock is implemented; continue with the next candidate, Cinevibe.
 8. **Docs** — update `PROVIDERS.md` and `PROVIDER_CANDIDATES.md` after each provider.
 
 ---

@@ -60,6 +60,37 @@ test('rejects an expired proxy signature', () => {
     assert.equal(verifySignature('vidzee', encodedUrl, signature, '', expiresAt), false);
 });
 
+test('rewrites VidRock .jpg segments as MPEG-TS proxy segments', () => {
+    const playlistUrl = 'https://img1.hscow.com/hls_mps/example/720/index.m3u8?token=test';
+    const playlist = [
+        '#EXTM3U',
+        '#EXT-X-VERSION:3',
+        '#EXTINF:4.0,',
+        'https://img.hscow.com/hls_mps/example/720/0.jpg?t=123'
+    ].join('\n');
+
+    const rewritten = rewritePlaylist(playlist, playlistUrl, (uri, extension) =>
+        buildProxyUrl(PROXY_ORIGIN, 'vidrock', uri, extension)
+    );
+    const segmentUrl = new URL(rewritten.split('\n')[3]);
+
+    assert.equal(segmentUrl.pathname, '/proxy/vidrock/file.ts');
+    assert.equal(
+        Buffer.from(segmentUrl.searchParams.get('u'), 'base64url').toString('utf8'),
+        'https://img.hscow.com/hls_mps/example/720/0.jpg?t=123'
+    );
+    assert.equal(
+        verifySignature(
+            'vidrock',
+            segmentUrl.searchParams.get('u'),
+            segmentUrl.searchParams.get('s'),
+            '',
+            segmentUrl.searchParams.get('e')
+        ),
+        true
+    );
+});
+
 test('propagates the VidSrc token to same-origin child URIs', () => {
     const masterUrl = 'https://willowandwisp.space/pl/hash?token=segment-token';
     const playlist = [

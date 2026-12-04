@@ -367,6 +367,7 @@ function createStreamHandler(deps) {
                 'akwam',
                 'arabseed',
                 'moviebox',
+                'vidrock',
                 'uhdmovies',
                 '4khdhub',
                 'vidlink',
@@ -527,6 +528,10 @@ function createStreamHandler(deps) {
             } else if (stream.provider === 'MoviesDrive') {
                 // For MoviesDrive, use the enhanced stream title that comes from the provider
                 // which includes detailed quality, source, and size information
+                nameDisplay = stream.name || `${providerDisplayName} - ${stream.quality || 'UNK'}`;
+            } else if (stream.provider === 'VidRock') {
+                // Keep the server and language in the label; several VidRock
+                // servers can expose the same quality.
                 nameDisplay = stream.name || `${providerDisplayName} - ${stream.quality || 'UNK'}`;
             } else if (stream.provider === '4KHDHub') {
                 // For 4KHDHub, extract metadata from stream title and enhance the name

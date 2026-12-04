@@ -73,6 +73,14 @@ const PRESETS = {
         userAgent: USER_AGENT,
         // Castle HLS segments are MPEG-TS with .jpg URLs.
         forceMediaType: 'video/mp2t'
+    },
+    vidrock: {
+        origin: 'https://vidrock.net',
+        referer: 'https://vidrock.net/',
+        userAgent: USER_AGENT,
+        // HSCow serves MPEG-TS with .jpg URLs; other VidRock hosts use
+        // extensionless TS segments.
+        forceMediaType: 'video/mp2t'
     }
 };
 

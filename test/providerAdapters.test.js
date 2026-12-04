@@ -14,6 +14,7 @@ const ACTIVE_ADAPTERS = [
     'vixsrc',
     'vidzee',
     'moviebox',
+    'vidrock',
     'hdhub4u',
     '4khdhub',
     'moviesdrive',

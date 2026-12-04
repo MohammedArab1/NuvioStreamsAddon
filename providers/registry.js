@@ -365,6 +365,34 @@ const PROVIDERS = [
         status: 'working',
         notes: 'Fixed 2026-11-30: signed guest token + H5 playback. Needs XFF region header; CDN MP4s need Referer https://movieboxhd.net/.',
         buildArgs: (ctx) => [ctx.tmdbId, ctx.mediaType, ctx.seasonNum, ctx.episodeNum]
+    },
+    {
+        id: 'vidrock',
+        name: 'VidRock',
+        modulePath: './vidrock',
+        adapterPath: './adapters/vidrock',
+        exportName: 'getVidRockStreams',
+        envFlag: 'ENABLE_VIDROCK_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: [
+            'vidrock.net',
+            'planetaryodyssey.xyz',
+            'cdn2.ngcloud.app',
+            'cdn.ngcloud.app',
+            'img1.hscow.com',
+            'img.hscow.com'
+        ],
+        status: 'working',
+        notes: 'Added 2026-12-03: general English movies/TV. API returns AES-256-GCM-encrypted HLS URLs; playback uses the signed /proxy/vidrock HLS preset because hosts require Referer/Origin and use .jpg or extensionless MPEG-TS segments. Verified Inception 1080p and Breaking Bad S01E01 720p with the canary. Atlas/Astra currently return 502/PNG placeholders and are skipped. The AES key may rotate with the web bundle; decryption failures should be treated as an upstream change.',
+        buildArgs: (ctx) => [
+            ctx.tmdbId,
+            ctx.mediaType,
+            ctx.seasonNum,
+            ctx.episodeNum,
+            ctx.title || null,
+            ctx.year || null
+        ]
     }
 ];
 

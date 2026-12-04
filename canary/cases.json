@@ -203,6 +203,27 @@
             ]
         },
         {
+            "id": "vidrock",
+            "label": "VidRock",
+            "aliases": ["vidrock"],
+            "cases": [
+                {
+                    "id": "inception",
+                    "type": "movie",
+                    "imdbId": "tt1375666",
+                    "title": "Inception"
+                },
+                {
+                    "id": "breaking-bad-s1e1",
+                    "type": "series",
+                    "imdbId": "tt0903747",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "Breaking Bad S01E01"
+                }
+            ]
+        },
+        {
             "id": "hdhub4u",
             "label": "HDHub4u",
             "aliases": ["hdhub4u"],

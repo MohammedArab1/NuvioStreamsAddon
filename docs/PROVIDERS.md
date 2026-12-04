@@ -3,7 +3,7 @@
 This file tracks provider health and the workflow used to revive them. It is a
 snapshot, not a guarantee: these sites rotate domains and change markup often.
 
-**Last baseline:** 2026-12-02
+**Last baseline:** 2026-12-03
 
 **Environment:** macOS, Node 24, no VPN/proxy, provider caches bypassed.
 
@@ -119,6 +119,7 @@ verified with *Breaking Bad* S01E01.
 | **VidZee** | ✅ Working | Fixed. `core.vidzee.wtf/streams/{movie,tv}` with `e=0`; verified on 3 movies and 1 TV episode. Playback uses the signed HLS proxy because child playlists/segments need `Origin`/`Referer` and libmpv requires file extensions. |
 | **ShowBox** | ✅ Working | Fixed. Replaced the dead `febapi.nuvioapp.space` gateway with the official chain: `showbox.media` search → `/index/share_link` → FebBox file API. Discovery and public file listing are anonymous; quality links and playback require a valid FebBox `ui` cookie (`cookies.txt` or `FEBBOX_UI_COOKIE`). Verified Shawshank 4K/1080p and Breaking Bad S01E01 1080p/4K with ffprobe. |
 | **MovieBox** | ✅ Working | Fixed. Signed guest token + H5 playback. Verified Dune: Part Two (480p/360p) and Breaking Bad S01E01 (1080p/720p/480p/360p) with Stremio's ffprobe. Requires `MOVIEBOX_XFF` region header and `Referer: https://movieboxhd.net/` on CDN MP4s. Some movie resources on `bcdn` return 429 from this IP. |
+| **VidRock** | ✅ Working | Added 2026-12-03. General English movies/TV. The API returns AES-256-GCM-encrypted HLS URLs; the addon decrypts them locally and serves playback through the signed `/proxy/vidrock` preset with `Referer`/`Origin`. Verified *Inception* 1080p and *Breaking Bad* S01E01 720p with the canary. Atlas/Astra currently return 502/PNG placeholders and are skipped. The embedded AES key may rotate with the web bundle. |
 | **SoaperTV** | ⛔ Upstream dead | Service shut down. `soaper.cc`, `soaper.tv`, `soaper.live`, and `soapermovies.tv` are parked or for sale; no working official mirror found. Disabled by default. |
 | **MP4Hydra** | ⛔ Blocked | Site is in maintenance mode: every route redirects to a “Mp4Hydra – Back soon” page and `info2?v=8` returns 302. Disabled by default. |
 | **UHDMovies** | ⛔ Blocked | Search and content matching work, but download buttons use the `en.thenaukriadda.in` SID gate; driveseed instant links return `400 Invalid or expired link`. Disabled by default. |
@@ -136,11 +137,11 @@ before assuming a domain is the problem.
 
 ## Recommended fix order
 
-All providers in the current queue are handled.
+The original P1 queue is complete except 1Shows. The next candidate is **Cinevibe**.
 
-Completed: **StreamFlix** (2026-12-02, movies), **VegaMovies** (2026-12-02), **Castle** (2026-12-02), **VidLink** (2026-12-02), **ArabSeed** (2026-12-02), **Akwam** (2026-12-01), **CimaCloud** (2026-12-01), **Vixsrc** (2026-11-30), **VidZee** (2026-11-30), **MovieBox** (2026-11-30), **HDHub4u** (2026-11-30), **MoviesDrive** (2026-11-30), **VidSrc** (2026-11-30), **ShowBox** (2026-11-30).
+Completed: **VidRock** (2026-12-03), **StreamFlix** (2026-12-02, movies), **VegaMovies** (2026-12-02), **Castle** (2026-12-02), **VidLink** (2026-12-02), **ArabSeed** (2026-12-02), **Akwam** (2026-12-01), **CimaCloud** (2026-12-01), **Vixsrc** (2026-11-30), **VidZee** (2026-11-30), **MovieBox** (2026-11-30), **HDHub4u** (2026-11-30), **MoviesDrive** (2026-11-30), **VidSrc** (2026-11-30), **ShowBox** (2026-11-30).
 
-Blocked / offline: **SoaperTV** (service shut down), **TopMovies**, **MoviesMod**, **UHDMovies** (expired ad/SID download chain), and **MP4Hydra** (maintenance mode). All are disabled by default.
+Blocked / offline: **1Shows** (Cloudflare challenge), **SoaperTV** (service shut down), **TopMovies**, **MoviesMod**, **UHDMovies** (expired ad/SID download chain), and **MP4Hydra** (maintenance mode). All are disabled by default.
 
 ## Definition of done (per provider)
 
