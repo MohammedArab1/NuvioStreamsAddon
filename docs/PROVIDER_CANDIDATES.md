@@ -43,10 +43,10 @@ harness and `ffprobe` verification as the providers already in this repo.
 |---|---|---:|---|
 | [SA7ANI/cb-providers](https://github.com/SA7ANI/cb-providers) | 2026-11-29 | 28 | Current general/anime bundle; several entries disabled or gated |
 | [phuanh004/direct-streams-providers](https://github.com/phuanh004/direct-streams-providers) | 2026-11-28 | 3 | **Current direct-stream source; 7Movies and Movy are implemented** |
-| [Skywave22/Plugins-TJ](https://github.com/Skywave22/Plugins-TJ) | 2026-12-02 | 26 | New general/Indian source; not yet audited in depth |
+| [Skywave22/Plugins-TJ](https://github.com/Skywave22/Plugins-TJ) | 2026-12-02 | 26 | **Audited 2026-12-04**: **Nxsha/Cinezo pass two movies and one TV episode**; ZXCStream playable but redundant; Play4u needs a dedicated HLS proxy and has a thin catalogue |
 | [flix-dlp/All-in-One-Nuvio](https://github.com/flix-dlp/All-in-One-Nuvio) | 2026-12-02 | 5 | Current Castle/MovieBox/Net77/Bingr/AniFam bundle |
-| [SafaaSalam/Arabic-Nuvio](https://github.com/SafaaSalam/Arabic-Nuvio) | 2026-12-04 | 56 | Current Arabic source; not yet audited in depth |
-| [niakw/NiakVIO](https://github.com/niakw/NiakVIO) | 2026-12-04 | 86 | Current aggregation engine; many wrappers/disabled entries |
+| [SafaaSalam/Arabic-Nuvio](https://github.com/SafaaSalam/Arabic-Nuvio) | 2026-12-04 | 56 | **Audited 2026-12-04**: top Arabic domains are dead, blocked, or return 0; Aflaam links time out; no viable new provider |
+| [niakw/NiakVIO](https://github.com/niakw/NiakVIO) | 2026-12-04 | 86 | **Audited 2026-12-04**: 0/29 sampled general wrappers; wrappers are large, telemetry-bearing, and not suitable to port |
 | [NuvioPlugin/All-in-One-Nuvio](https://github.com/NuvioPlugin/All-in-One-Nuvio) | 2026-10-02 | 66 | Broad but roughly two months stale |
 | [Gowaru/gowaru-nuvio-providers](https://github.com/Gowaru/gowaru-nuvio-providers) | 2026-11-30 | 38 | Current, but French/anime focused |
 | [KhooLy/nuvio-providers](https://github.com/KhooLy/nuvio-providers) | 2026-11-28 | 19 | Turkish/general; not yet audited |
@@ -67,6 +67,14 @@ returns links but fails playback is **not** viable.
 | **FlyStream** | 0 streams; API returns HTTP 403 |
 | **Bingr** | 2 streams; the direct Cinezo 4K MP4 passes real decode, but the Cinezo HLS variant fails on `.jpg` segment extensions. Aggregator, not a clean first port |
 | **Net77** | 3 HLS streams; uses a generated session cookie and serves extensionless `.js` segments, so playback fails without a specialized proxy. Not a clean direct port |
+| **Nxsha** | **Viable — next port**: 10 streams for *Inception*, 18 for *Shawshank*, and 14 for *Breaking Bad* S01E01; AwsPly (640×266 / 640×344) and CastVid (720p/1080p) pass real `ffprobe`/`ffmpeg` decode and seek. Direct 1080p TV was corrupt, but a temporary signed `nxsha` HLS proxy passes *Inception* 1080p, *Shawshank* 720p, and *Breaking Bad* 1080p. AwsPly quality labels understate resolution |
+| **Cinezo** | **Viable wrapper over Nxsha**: 15 streams for *Inception*, 14 for *Shawshank*, and 14 for *Breaking Bad*; the working AwsPly/CastVid subset matches Nxsha. Nitro and 4K-Hub worker paths fail. Port Nxsha instead because it is the base source |
+| **ZXCStream** | **Playable but redundant**: 6 movie / 7 TV streams; Orion direct MP4s pass real decode for *Inception*, *Shawshank*, and *Breaking Bad* S01E01, but quality labels are inaccurate (its “4K” plays at 850×480) and it shares the `bcdn`/VidLink upstream with 7Movies. Worker/embed paths fail. Not a priority |
+| **Play4u** | **Proxy-dependent, limited**: 1 stream for *Shawshank* and *Breaking Bad* S01E01, 0 for *Inception*, *3 Idiots*, and *Dune: Part Two*. *Shawshank* plays through a temporary `play4u` HLS preset (1920×1080), but *Breaking Bad* fails on subtitle/audio rendition extensions. Revisit only if the catalogue broadens |
+| **CineHD / CineJoy / HiStream / RiveStream / ScreenScape / Vidbox** | 10–25 streams; wrappers over the same Nxsha/AwsPly/CastVid backends. Some AwsPly/CastVid links play, but Nitro/4K-Hub paths are ad-gated and CineHD fails on TikTok ad-image segments. Port Nxsha instead |
+| **FMovies** | 10–12 streams; VixSrc is already implemented and the rest is the same Nxsha/CastVid aggregation |
+| **Arabic-Nuvio top providers** | No viable source: Aflaam returned 3 links for *Inception* but the real qualities timed out and only a 42-second placeholder played; 0 streams for *The Blue Elephant* and *Bab Al-Hara*. Top domains are dead or blocked |
+| **NiakVIO general wrappers** | 0/29 sampled movie cases and 1/29 TV (*MeowTV*) returning a VidRock-style `cdn.ngcloud.app` HLS; the wrappers are large, telemetry-bearing, and not suitable to port |
 | **AniFam** | 0 movie streams; anime-only |
 | **DesiFlix** | Returns 3 direct links for movie and TV, but `fyvio.songoku.qzz.io` times out on range/probe; not playable |
 | **Einthusan** | Timed out after 55s; no streams |
@@ -81,9 +89,22 @@ returns links but fails playback is **not** viable.
 | **NetMirror / Mapple / Peachify** | Known auth/PoW/Cloudflare-Worker paths; do not port as direct providers |
 | **VidEasy / VidFast / VidLove** | Embed/aggregator paths; not a clean direct source |
 
-**Conclusion:** the old P1 list is stale, but the refreshed sources produced two
-clean candidates and both are now implemented: **7Movies** and **Movy**. Re-audit
-Arabic-Nuvio, Plugins-TJ, and NiakVIO entries for the next provider.
+### Re-audit — 2026-12-04
+
+Sampled 23 top Arabic-Nuvio providers against *Inception*, *The Blue Elephant*,
+and *Bab Al-Hara* S01E01; all 26 Plugins-TJ providers against *Inception* and
+*Breaking Bad* S01E01; and 29 enabled general NiakVIO wrappers against the same
+movie/TV pair. Every candidate needed real `ffprobe`/`ffmpeg` playback.
+
+**Conclusion:** the refreshed sources produced one viable new base source:
+**Nxsha** (also wrapped by Cinezo). It passes *Inception*, *The Shawshank
+Redemption*, and *Breaking Bad* S01E01 through AwsPly/CastVid HLS streams. A
+temporary signed `nxsha` HLS proxy passed *Inception* 1080p, *Shawshank* 720p,
+and *Breaking Bad* 1080p, so the proxy path is verified. Port Nxsha next and
+filter out the broken Nitro/4K-Hub worker paths. ZXCStream is playable but duplicates
+the 7Movies/VidLink upstream and mislabels quality; Play4u needs a dedicated HLS
+proxy and has a thin catalogue; Arabic-Nuvio’s top domains are dead or blocked;
+NiakVIO’s general wrappers are empty and carry telemetry.
 
 ## P1 — port next
 
@@ -100,6 +121,7 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **VidRock** | Movie/TV | en | HLS | allinone, cb, michat, phisher | **Implemented 2026-12-03**: AES-256-GCM API + signed `/proxy/vidrock` HLS preset; verified Inception 1080p and Breaking Bad S01E01 720p with the canary | Atlas/Astra return 502/PNG placeholders and are skipped; AES key may rotate |
 | **7Movies** | Movie/TV | en | MP4 | direct-streams | **Implemented 2026-12-04**: 4 direct streams per title; 4K/1080p/480p movie and 1080p/720p/480p TV; real decode and canary pass | Uses VidLink/enc-dec upstream; direct CDN needs the `okhttp` media user agent |
 | **Movy** | Movie/TV | en | HLS | direct-streams | **Implemented 2026-12-04**: 10 streams per title; 4K/1080p/720p/480p movie and TV; real decode and canary pass | Seeded `mvm1` API; signed `/proxy/movy` preset; requires Referer/Origin |
+| **Nxsha** | Movie/TV | en, hi | HLS | Plugins-TJ | **Audited 2026-12-04 — port next**: AwsPly/CastVid pass *Inception*, *Shawshank*, and *Breaking Bad* S01E01 with decode and seek; 10–18 streams per title; temporary signed `nxsha` proxy passes 1080p movie and TV | Nitro/4K-Hub worker paths fail; AwsPly labels understate resolution; URLs are IP-bound and expire |
 | **Cinevibe** | Movie/TV | en | Embed | michat, phisher, yoruix | **Retired/embed-only 2026-12-03**: old `cinevibe.asia` API is gone; `cinevibe.to` redirects to `cinevibe.cc`, a discovery site embedding `0vidads.top` | Do not port without a new direct API |
 | **CinemaCity** | Movie/TV | en, hi, ar | HLS | allinone, yoruix | **Blocked 2026-12-03**: `cinemacity.cc` returns Cloudflare 403; the available implementation fetches through `cc.realbestia.com` | Do not build the proxy bypass |
 | **PlayIMDb** | Movie/TV | en, hi | MP4, MKV, HLS | allinone, cb | **Disabled 2026-12-03**: upstream API no longer serves stream links | Do not port until a new API appears |
@@ -110,11 +132,13 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **Goated** | Movie/TV | en, hi, ru, es | MP4, MKV, HLS | allinone | **Audited 2026-12-04**: 0 streams across movie/TV tests | Low priority |
 | **Peachify** | Movie/TV | en, hi, te, ta, pt | MP4, HLS | allinone | Multi-language general source | Cloudflare Worker-based; not a clean direct port |
 
-**Next step:** re-audit Arabic-Nuvio, Plugins-TJ, and NiakVIO for a new provider.
-The old P1 list remains stale: 1Shows is Cloudflare-blocked,
-Cinevibe is retired/embed-only, CinemaCity needs a Cloudflare proxy, PlayIMDb and
-MoonFlix are disabled upstream, and Vidnest's backend is gone. Streamflix remains
-movies-only because its TV episode path is locked behind Firebase permissions.
+**Next step:** port **Nxsha** next, with a signed HLS proxy preset and only the
+AwsPly/CastVid streams that pass playback. Do not port the Nitro/4K-Hub worker
+paths, NiakVIO wrappers, or Play4u’s thin catalogue. The old P1 list remains
+stale: 1Shows is Cloudflare-blocked, Cinevibe is retired/embed-only, CinemaCity
+needs a Cloudflare proxy, PlayIMDb and MoonFlix are disabled upstream, and
+Vidnest's backend is gone. Streamflix remains movies-only because its TV episode
+path is locked behind Firebase permissions.
 
 ## Arabic content — researched 2026-12-01
 

@@ -450,12 +450,17 @@ Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic
 - [x] Refresh source inventory and test newly added general providers
 - [x] **7Movies** (2026-12-04; direct MP4, movie/TV 4K/1080p/480p; real decode and canary passed)
 - [x] **Movy** (2026-12-04; seeded HLS, movie/TV 4K/1080p/720p/480p; signed proxy and canary passed)
-- [ ] Re-audit Arabic-Nuvio, Plugins-TJ, and NiakVIO for the next provider
+- [x] Re-audit Arabic-Nuvio, Plugins-TJ, and NiakVIO (2026-12-04; Nxsha viable)
+- [ ] **Nxsha** (next; AwsPly/CastVid HLS; signed proxy path verified; real playback passed)
+- [ ] Revisit Play4u only if its catalogue broadens (proxy-dependent HLS)
 
 The refreshed sources produced two clean candidates, and both are now
-implemented and verified through the canary. DesiFlix returns links but its CDN
-times out; Cinevibe, CinemaCity, PlayIMDb, MoonFlix, and Vidnest are not viable;
-the sampled All-in-One general providers returned 0 streams.
+implemented and verified through the canary. The follow-up re-audit found
+**Nxsha** as the next viable base source: AwsPly/CastVid streams pass
+*Inception*, *Shawshank*, and *Breaking Bad* S01E01. ZXCStream is playable but
+duplicates the 7Movies/VidLink upstream, Play4u needs a dedicated HLS proxy and
+has a thin catalogue, Arabic-Nuvio’s top domains are dead or blocked, and
+NiakVIO’s general wrappers returned no movie streams and include telemetry.
 
 ### Per-provider checklist
 
@@ -664,7 +669,7 @@ install URL as a capability URL.
 4. **Docker** — Dockerfile + Compose + loopback binding + Cloudflare Tunnel.
 5. **Cleanup/security** — Workstream 4, then choose the auth model.
 6. **Front page** — Workstream 5.
-7. **Providers** — 7Movies, Movy, and VidRock are implemented. Re-audit Arabic-Nuvio, Plugins-TJ, and NiakVIO for the next provider.
+7. **Providers** — 7Movies, Movy, and VidRock are implemented. The 2026-12-04 re-audit found **Nxsha** as the next viable candidate; port it with a signed HLS proxy and the working AwsPly/CastVid subset. Revisit Play4u only if its catalogue broadens.
 8. **Docs** — update `PROVIDERS.md` and `PROVIDER_CANDIDATES.md` after each provider.
 
 ---
