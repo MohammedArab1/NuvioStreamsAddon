@@ -142,7 +142,7 @@ before assuming a domain is the problem.
 
 ## Recommended fix order
 
-The original P1 queue is complete except 1Shows. The post-VidRock P1 list is stale: **Cinevibe** is retired/embed-only, **CinemaCity** is Cloudflare-blocked, **PlayIMDb** and **MoonFlix** are disabled upstream, and **Vidnest** has no backend. A fresh audit on 2026-12-04 found no clean replacement: DesiFlix returns links but its CDN times out, and the sampled All-in-One general providers returned 0 streams. Refresh the source inventory before porting another provider.
+The original P1 queue is complete except 1Shows. The post-VidRock P1 list is stale: **Cinevibe** is retired/embed-only, **CinemaCity** is Cloudflare-blocked, **PlayIMDb** and **MoonFlix** are disabled upstream, and **Vidnest** has no backend. A fresh audit on 2026-12-04 found two clean new candidates after refreshing the source manifests: **7Movies** (direct MP4, 4K/1080p/480p, movie/TV) and **Movy** (4K/1080p HLS, movie/TV). Both passed real decode. Port 7Movies first; Movy needs a signed HLS proxy preset.
 
 Completed: **VidRock** (2026-12-03), **StreamFlix** (2026-12-02, movies), **VegaMovies** (2026-12-02), **Castle** (2026-12-02), **VidLink** (2026-12-02), **ArabSeed** (2026-12-02), **Akwam** (2026-12-01), **CimaCloud** (2026-12-01), **Vixsrc** (2026-11-30), **VidZee** (2026-11-30), **MovieBox** (2026-11-30), **HDHub4u** (2026-11-30), **MoviesDrive** (2026-11-30), **VidSrc** (2026-11-30), **ShowBox** (2026-11-30).
 

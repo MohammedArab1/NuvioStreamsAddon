@@ -41,9 +41,15 @@ harness and `ffprobe` verification as the providers already in this repo.
 
 | Source | Last push | Providers | Assessment |
 |---|---|---:|---|
-| [SA7ANI/cb-providers](https://github.com/SA7ANI/cb-providers) | 2026-11-29 | 28 | Most current general/anime bundle; several entries disabled or gated |
+| [SA7ANI/cb-providers](https://github.com/SA7ANI/cb-providers) | 2026-11-29 | 28 | Current general/anime bundle; several entries disabled or gated |
+| [phuanh004/direct-streams-providers](https://github.com/phuanh004/direct-streams-providers) | 2026-11-28 | 3 | **Current direct-stream source; 7Movies and Movy pass playback** |
+| [Skywave22/Plugins-TJ](https://github.com/Skywave22/Plugins-TJ) | 2026-12-02 | 26 | New general/Indian source; not yet audited in depth |
+| [flix-dlp/All-in-One-Nuvio](https://github.com/flix-dlp/All-in-One-Nuvio) | 2026-12-02 | 5 | Current Castle/MovieBox/Net77/Bingr/AniFam bundle |
+| [SafaaSalam/Arabic-Nuvio](https://github.com/SafaaSalam/Arabic-Nuvio) | 2026-12-04 | 56 | Current Arabic source; not yet audited in depth |
+| [niakw/NiakVIO](https://github.com/niakw/NiakVIO) | 2026-12-04 | 86 | Current aggregation engine; many wrappers/disabled entries |
 | [NuvioPlugin/All-in-One-Nuvio](https://github.com/NuvioPlugin/All-in-One-Nuvio) | 2026-10-02 | 66 | Broad but roughly two months stale |
 | [Gowaru/gowaru-nuvio-providers](https://github.com/Gowaru/gowaru-nuvio-providers) | 2026-11-30 | 38 | Current, but French/anime focused |
+| [KhooLy/nuvio-providers](https://github.com/KhooLy/nuvio-providers) | 2026-11-28 | 19 | Turkish/general; not yet audited |
 | [phisher98/nuvio-providers](https://github.com/phisher98/nuvio-providers) | 2025-12-31 | 28 | Stale; many failures below |
 | [michat88/nuvio-providers](https://github.com/michat88/nuvio-providers) | 2025-12-30 | 29 | Stale; overlaps phisher |
 | [yoruix/nuvio-providers](https://github.com/yoruix/nuvio-providers) | 2026-06-07 | manifest | Provider files are not present in the current tree; do not rely on it |
@@ -56,6 +62,12 @@ returns links but fails playback is **not** viable.
 
 | Candidate | Result |
 |---|---|
+| **7Movies** | **Viable**: 4 direct MP4 streams for movie (4K/1080p/480p) and 4 for TV (1080p/720p/480p); `ffprobe` and `ffmpeg` decode pass. Direct `bcdn.hakunaymatata.com` URLs need only a `User-Agent` |
+| **Movy** | **Viable**: 10 HLS streams for movie and TV (4K/1080p/…); `ffprobe` and `ffmpeg` decode pass. Requires `Referer`/`Origin`; needs an HLS proxy preset |
+| **FlyStream** | 0 streams; API returns HTTP 403 |
+| **Bingr** | 2 streams; the direct Cinezo 4K MP4 passes real decode, but the Cinezo HLS variant fails on `.jpg` segment extensions. Aggregator, not a clean first port |
+| **Net77** | 3 HLS streams; uses a generated session cookie and serves extensionless `.js` segments, so playback fails without a specialized proxy. Not a clean direct port |
+| **AniFam** | 0 movie streams; anime-only |
 | **DesiFlix** | Returns 3 direct links for movie and TV, but `fyvio.songoku.qzz.io` times out on range/probe; not playable |
 | **Einthusan** | Timed out after 55s; no streams |
 | **CineFreak, CTGMovies, DooFlix, Goated, HDGharTV, HindMoviez, Movies4u, MoviesHunt, XPass, ZinkMovies** | 0 streams across the audit titles; low priority / likely stale |
@@ -69,10 +81,10 @@ returns links but fails playback is **not** viable.
 | **NetMirror / Mapple / Peachify** | Known auth/PoW/Cloudflare-Worker paths; do not port as direct providers |
 | **VidEasy / VidFast / VidLove** | Embed/aggregator paths; not a clean direct source |
 
-**Conclusion:** no clean P1 candidate remains in the current list. The next step
-is to refresh the candidate inventory from current manifests and re-audit new
-general English/Hindi/Arabic entries. Require two movies plus one TV episode and
-real playback before adding a provider.
+**Conclusion:** the old P1 list is stale, but the refreshed sources produced two
+clean candidates. Port **7Movies** first because its direct MP4 path is simpler;
+**Movy** is the next HLS candidate, pending a signed proxy preset. Re-audit
+Arabic-Nuvio, Plugins-TJ, and NiakVIO entries in a later pass.
 
 ## P1 — port next
 
@@ -87,6 +99,8 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **VegaMovies** | Movie/TV | en, hi | MKV 1080p | allinone, cb | **Implemented 2026-12-02**: Typesense + season-aware Nexdrive/fastdl → Google MKV; verified Inception and Breaking Bad S01E01 with ffprobe | Google MKV lacks range support; 1080p can be V-Cloud/Cloudflare-gated |
 | **1Shows** | Movie/TV | en, hi | MP4, MKV, HLS | allinone | **Blocked 2026-12-02**: `api.viduki.net` returns Cloudflare `cf-mitigated: challenge`; no bypass | Heavily obfuscated; highest porting effort |
 | **VidRock** | Movie/TV | en | HLS | allinone, cb, michat, phisher | **Implemented 2026-12-03**: AES-256-GCM API + signed `/proxy/vidrock` HLS preset; verified Inception 1080p and Breaking Bad S01E01 720p with the canary | Atlas/Astra return 502/PNG placeholders and are skipped; AES key may rotate |
+| **7Movies** | Movie/TV | en | MP4 | direct-streams | **Audited 2026-12-04**: 4 direct streams per title; 4K/1080p/480p movie and 1080p/720p/480p TV; real decode passes | Uses VidLink/enc-dec upstream; direct CDN needs a User-Agent |
+| **Movy** | Movie/TV | en | HLS | direct-streams | **Audited 2026-12-04**: 10 streams per title; 4K/1080p/… movie and TV; real decode passes | Requires Referer/Origin; needs a signed HLS proxy preset |
 | **Cinevibe** | Movie/TV | en | Embed | michat, phisher, yoruix | **Retired/embed-only 2026-12-03**: old `cinevibe.asia` API is gone; `cinevibe.to` redirects to `cinevibe.cc`, a discovery site embedding `0vidads.top` | Do not port without a new direct API |
 | **CinemaCity** | Movie/TV | en, hi, ar | HLS | allinone, yoruix | **Blocked 2026-12-03**: `cinemacity.cc` returns Cloudflare 403; the available implementation fetches through `cc.realbestia.com` | Do not build the proxy bypass |
 | **PlayIMDb** | Movie/TV | en, hi | MP4, MKV, HLS | allinone, cb | **Disabled 2026-12-03**: upstream API no longer serves stream links | Do not port until a new API appears |
@@ -97,12 +111,11 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **Goated** | Movie/TV | en, hi, ru, es | MP4, MKV, HLS | allinone | **Audited 2026-12-04**: 0 streams across movie/TV tests | Low priority |
 | **Peachify** | Movie/TV | en, hi, te, ta, pt | MP4, HLS | allinone | Multi-language general source | Cloudflare Worker-based; not a clean direct port |
 
-**Next step:** re-audit the remaining P1 candidates against current manifests.
-The list after VidRock is stale: 1Shows is Cloudflare-blocked, Cinevibe is
-retired/embed-only, CinemaCity needs a Cloudflare proxy, PlayIMDb and MoonFlix
-are disabled upstream, and Vidnest's backend is gone. MovieBlast still needs an
-auth/app audit. Streamflix remains movies-only because its TV episode path is
-locked behind Firebase permissions.
+**Next step:** port **7Movies** first, then evaluate **Movy** with a signed HLS
+proxy preset. The old P1 list remains stale: 1Shows is Cloudflare-blocked,
+Cinevibe is retired/embed-only, CinemaCity needs a Cloudflare proxy, PlayIMDb and
+MoonFlix are disabled upstream, and Vidnest's backend is gone. Streamflix remains
+movies-only because its TV episode path is locked behind Firebase permissions.
 
 ## Arabic content — researched 2026-12-01
 
@@ -268,9 +281,15 @@ service or indexer.
 - [stremio-addons.net](https://stremio-addons.net/) — current community addon directory.
 - [AIOStreams](https://github.com/Viren070/AIOStreams) — marketplace and provider presets.
 - [NuvioPlugin/All-in-One-Nuvio](https://github.com/NuvioPlugin/All-in-One-Nuvio) — 60+ Nuvio scrapers.
-- [phisher98/nuvio-providers](https://github.com/phisher98/nuvio-providers) — maintained scraper bundle.
-- [yoruix/nuvio-providers](https://github.com/yoruix/nuvio-providers) — maintained scraper bundle.
-- [michat88/nuvio-providers](https://github.com/michat88/nuvio-providers) — maintained scraper bundle.
+- [phuanh004/direct-streams-providers](https://github.com/phuanh004/direct-streams-providers) — current 7Movies/Movy/FlyStream direct-stream source.
+- [flix-dlp/All-in-One-Nuvio](https://github.com/flix-dlp/All-in-One-Nuvio) — current Castle/MovieBox/Net77/Bingr/AniFam bundle.
+- [Skywave22/Plugins-TJ](https://github.com/Skywave22/Plugins-TJ) — current general/Indian Nuvio provider set.
+- [SafaaSalam/Arabic-Nuvio](https://github.com/SafaaSalam/Arabic-Nuvio) — current Arabic provider and catalogue collection.
+- [niakw/NiakVIO](https://github.com/niakw/NiakVIO) — current aggregation/repair engine with many provider wrappers.
+- [KhooLy/nuvio-providers](https://github.com/KhooLy/nuvio-providers) — Turkish/general provider set.
+- [phisher98/nuvio-providers](https://github.com/phisher98/nuvio-providers) — historical scraper bundle; stale.
+- [yoruix/nuvio-providers](https://github.com/yoruix/nuvio-providers) — historical scraper bundle; current tree lacks provider files.
+- [michat88/nuvio-providers](https://github.com/michat88/nuvio-providers) — historical scraper bundle; stale.
 - [SA7ANI/cb-providers](https://github.com/SA7ANI/cb-providers) — curated, status-oriented provider set.
 - [fugegate/febbox-addon](https://github.com/fugegate/febbox-addon) — ShowBox/FebBox reference.
 - [ElfHosted Stremio addons guide](https://docs.elfhosted.com/stremio-addons/guide/recommended-addons/) — ecosystem context.

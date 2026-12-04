@@ -447,12 +447,14 @@ Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic
 - [ ] Vidnest (backend DNS gone; skip)
 - [ ] MovieBlast (needs auth/app audit)
 - [x] Fresh candidate audit against current manifests (2026-12-04)
-- [ ] Refresh the source inventory and test newly added general providers
+- [x] Refresh source inventory and test newly added general providers
+- [ ] **7Movies** (next; direct MP4, movie/TV 4K/1080p/480p; real decode passed)
+- [ ] Movy (HLS 4K/1080p; needs a signed proxy preset)
 
-The fresh audit found no clean P1 candidate. DesiFlix returns links but its CDN
-times out; Cinevibe, CinemaCity, PlayIMDb, MoonFlix, and Vidnest are not viable;
-the sampled All-in-One general providers returned 0 streams. Refresh the source
-list before porting another provider.
+The refreshed sources produced two clean candidates: 7Movies and Movy. DesiFlix
+returns links but its CDN times out; Cinevibe, CinemaCity, PlayIMDb, MoonFlix,
+and Vidnest are not viable; the sampled All-in-One general providers returned 0
+streams. Port 7Movies first.
 
 ### Per-provider checklist
 
@@ -661,7 +663,7 @@ install URL as a capability URL.
 4. **Docker** — Dockerfile + Compose + loopback binding + Cloudflare Tunnel.
 5. **Cleanup/security** — Workstream 4, then choose the auth model.
 6. **Front page** — Workstream 5.
-7. **Providers** — VidRock is implemented. The 2026-12-04 candidate audit found no clean next provider; refresh the source inventory before porting another one.
+7. **Providers** — VidRock is implemented. The 2026-12-04 refresh audit found two clean candidates; port 7Movies next, then evaluate Movy.
 8. **Docs** — update `PROVIDERS.md` and `PROVIDER_CANDIDATES.md` after each provider.
 
 ---
