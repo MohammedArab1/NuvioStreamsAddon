@@ -85,6 +85,17 @@ docker compose build
 docker compose run --rm canary
 ```
 
+For a single-provider smoke test, include the Node command explicitly:
+
+```bash
+docker compose run --rm canary node src/index.js \
+  --provider akwam --case inception --no-publish
+```
+
+Arguments after the service name replace the image command. Without
+`node src/index.js`, the Node entrypoint sees only `--provider` and fails with
+`node: bad option: --provider`.
+
 Compose bind-mounts `./data` to `/app/data`, so raw state/history is visible on
 the host and easy to back up. The Compose service uses `network_mode: host` on
 Linux so it can reach the addon at `127.0.0.1:7777` without exposing the addon
@@ -93,6 +104,24 @@ run the canary with Node locally or set `CANARY_ADDON_URL` to a reachable host.
 
 The image installs Alpine `ffmpeg`, which includes the DASH demuxer, and `git`
 for report publishing.
+
+## Permissions and sudo
+
+Run Compose as your normal user if that user is in the `docker` group. `sudo`
+only elevates that one command; it does not make your shell root. Running the
+canary with `sudo` can leave a root-owned `.env` or `data/` directory, which
+causes `permission denied` on later runs.
+
+Repair ownership once from this directory:
+
+```bash
+mkdir -p data
+sudo chown -R "$USER":$(id -gn) .env data
+chmod 600 .env
+```
+
+Then run `docker compose` without `sudo`. The Ansible playbook sets `.env` and
+`data/` ownership to the SSH user for the same reason.
 
 ## Report branch
 
@@ -145,6 +174,23 @@ The timer runs daily at 04:15 with a randomized delay and `Persistent=true`.
 The canary service is a one-shot `docker compose run --rm canary`, so it is
 independent of the addon container lifecycle. The service uses `flock` to avoid
 overlapping runs if you also trigger it manually.
+
+The canary is not a long-running container. Between runs, `docker container ls`
+will normally show nothing for it because `--rm` removes the one-shot
+container. Check the timer and service instead:
+
+```bash
+systemctl list-timers nuvio-canary.timer
+systemctl status nuvio-canary.timer
+journalctl -u nuvio-canary.service --since today
+```
+
+To run it immediately without waiting for 04:15:
+
+```bash
+sudo systemctl start nuvio-canary.service
+journalctl -u nuvio-canary.service -f
+```
 
 ## Limitations
 

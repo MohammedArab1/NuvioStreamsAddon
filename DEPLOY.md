@@ -163,6 +163,10 @@ mkdir -p canary/data
 $EDITOR canary/.env
 ```
 
+The canary playbook sets `.env` and `data/` ownership to the SSH user. If you
+created `.env` with `sudo`, rerun the playbook or `chown` it before running
+Compose as your normal user.
+
 Keep `CANARY_ADDON_URL=http://127.0.0.1:7777`. The canary sends
 `X-Canary-Origin: http://127.0.0.1:7777`, so proxy playback stays on loopback
 even when the addon has `PUBLIC_BASE_URL` set.
@@ -172,9 +176,13 @@ Build and run one canary pass:
 ```bash
 cd canary
 docker compose build
-docker compose run --rm canary --provider akwam --case inception --no-publish
+docker compose run --rm canary node src/index.js --provider akwam --case inception --no-publish
 docker compose run --rm canary
 ```
+
+Passing provider/case arguments after the service name replaces the image
+command, so include `node src/index.js` for one-off smoke tests. The bare
+`docker compose run --rm canary` uses the image command and runs the full suite.
 
 The first full run writes state and history to `canary/data/` on the host and
 publishes the redacted report to the `canary-reports` branch. The publisher
@@ -186,11 +194,30 @@ Install the daily timer:
 ansible-playbook -i inventory.yaml canary/ansible/playbook.yaml
 ```
 
-The timer runs daily at 04:15 with a 20-minute randomized delay. Check it with:
+The canary is a one-shot service. No container stays running between runs;
+`docker container ls` will normally show nothing for it because `--rm` removes
+the container. Check the timer and service instead:
 
 ```bash
 systemctl list-timers nuvio-canary.timer
+systemctl status nuvio-canary.timer
 journalctl -u nuvio-canary.service --since today
+```
+
+Run it immediately without waiting for 04:15:
+
+```bash
+sudo systemctl start nuvio-canary.service
+journalctl -u nuvio-canary.service -f
+```
+
+The timer runs daily at 04:15 with a 20-minute randomized delay. If you run
+Compose manually as your user, make sure `.env` and `data/` are owned by that
+user; the Ansible playbook sets this up:
+
+```bash
+sudo chown -R "$USER":$(id -gn) canary/.env canary/data
+chmod 600 canary/.env
 ```
 
 On the Mac, read the report with:

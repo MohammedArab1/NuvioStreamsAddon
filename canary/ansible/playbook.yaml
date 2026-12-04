@@ -35,6 +35,7 @@
     - name: Secure the canary environment file
       ansible.builtin.file:
         path: '{{ canary_root }}/canary/.env'
+        owner: '{{ ansible_user }}'
         mode: '0600'
 
     - name: Ensure the canary data directory exists
