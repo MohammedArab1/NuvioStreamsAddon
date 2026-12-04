@@ -81,6 +81,12 @@ const PRESETS = {
         // HSCow serves MPEG-TS with .jpg URLs; other VidRock hosts use
         // extensionless TS segments.
         forceMediaType: 'video/mp2t'
+    },
+    movy: {
+        origin: 'https://www.movy.sx',
+        referer: 'https://www.movy.sx/',
+        // Movy's playlist and segment hosts reject the desktop browser agent.
+        userAgent: 'okhttp/4.12.0'
     }
 };
 

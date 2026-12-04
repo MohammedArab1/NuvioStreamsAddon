@@ -15,6 +15,7 @@ const ACTIVE_ADAPTERS = [
     'vidzee',
     'moviebox',
     '7movies',
+    'movy',
     'vidrock',
     'hdhub4u',
     '4khdhub',

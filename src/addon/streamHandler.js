@@ -368,6 +368,7 @@ function createStreamHandler(deps) {
                 'arabseed',
                 'moviebox',
                 '7movies',
+                'movy',
                 'vidrock',
                 'uhdmovies',
                 '4khdhub',

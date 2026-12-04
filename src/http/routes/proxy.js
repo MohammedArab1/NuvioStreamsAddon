@@ -54,6 +54,12 @@ function createProxyRouter() {
     router.head('/proxy/vidrock', handleVidRockProxy);
     router.head('/proxy/vidrock/:file', handleVidRockProxy);
 
+    const handleMovyProxy = (req, res) => hlsProxy.handleRequest(req, res, 'movy');
+    router.get('/proxy/movy', handleMovyProxy);
+    router.get('/proxy/movy/:file', handleMovyProxy);
+    router.head('/proxy/movy', handleMovyProxy);
+    router.head('/proxy/movy/:file', handleMovyProxy);
+
     return router;
 }
 

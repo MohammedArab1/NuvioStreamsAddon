@@ -41,7 +41,11 @@ async function fetchText(url, options = {}) {
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP ${response.status} ${response.statusText} for ${maskUrl(target)}`);
+            const error = new Error(
+                `HTTP ${response.status} ${response.statusText} for ${maskUrl(target)}`
+            );
+            error.status = response.status;
+            throw error;
         }
 
         const contentLength = Number(response.headers.get('content-length') || 0);

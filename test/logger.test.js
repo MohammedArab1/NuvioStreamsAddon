@@ -6,12 +6,13 @@ const logger = require('../src/logger');
 test('masks query-string secrets and encoded config paths', () => {
     const encoded = encodeURIComponent(JSON.stringify({ key: 'secret-key' }));
     const text = logger.maskText(
-        `/manifest.json?key=secret-key&cookie=ui%3Dabc&token=abc/${encoded}/stream/movie/tt0111161.json`
+        `/manifest.json?key=secret-key&cookie=ui%3Dabc&token=abc&seed=seed-value/${encoded}/stream/movie/tt0111161.json`
     );
 
     assert.ok(!text.includes('secret-key'));
     assert.ok(!text.includes('ui%3Dabc'));
     assert.ok(!text.includes('token=abc'));
+    assert.ok(!text.includes('seed-value'));
     assert.ok(text.includes('[MASKED_CONFIG]'));
 });
 

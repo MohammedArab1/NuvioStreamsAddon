@@ -108,7 +108,7 @@ today.
 All cache-using providers use `providers/shared/cache.js`: one shared Redis
 connection with the existing provider namespaces and file fallback. All
 registry providers have standard adapters, shared HTTP helpers cover
-Vixsrc/VidSrc/ArabSeed/VidLink/Castle/VegaMovies/StreamFlix/VidRock/7Movies,
+Vixsrc/VidSrc/ArabSeed/VidLink/Castle/VegaMovies/StreamFlix/VidRock/7Movies/Movy,
 `providers/shared/parse.js` normalizes provider labels, and `linkResolver`
 checks every outbound URL with `src/net/urlSafety`.
 

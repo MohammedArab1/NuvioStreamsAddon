@@ -239,6 +239,7 @@ ENABLE_ARABSEED_PROVIDER=true
 ENABLE_VIDLINK_PROVIDER=true
 ENABLE_CASTLE_PROVIDER=true
 ENABLE_7MOVIES_PROVIDER=true
+ENABLE_MOVY_PROVIDER=true
 ENABLE_VIDROCK_PROVIDER=true
 ENABLE_VEGAMOVIES_PROVIDER=true
 ENABLE_STREAMFLIX_PROVIDER=true
@@ -257,6 +258,7 @@ ENABLE_SOAPERTV_PROVIDER=true
 | Vixsrc | Movies/TV | Alternative source |
 | MovieBox | Movies/TV | General source |
 | 7Movies | Movies/TV | Direct 4K/1080p/720p/480p MP4; okhttp media user agent |
+| Movy | Movies/TV | Seeded API; 4K/1080p HLS via signed `/proxy/movy` |
 | CimaCloud | Movies/TV | Arabic catalogue; signed HLS proxy |
 | Akwam | Movies/TV | Arabic; season-aware matching; signed MP4 proxy |
 | ArabSeed | Movies/TV | Arabic; MySeed direct mirrors; signed MP4 proxy |
@@ -438,6 +440,7 @@ ENABLE_MOVIESDRIVE_PROVIDER=true
 ENABLE_4KHDHUB_PROVIDER=true
 ENABLE_MOVIEBOX_PROVIDER=true
 ENABLE_7MOVIES_PROVIDER=true
+ENABLE_MOVY_PROVIDER=true
 ENABLE_VIDROCK_PROVIDER=true
 ENABLE_SOAPERTV_PROVIDER=true
 

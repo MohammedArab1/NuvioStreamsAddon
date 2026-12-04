@@ -25,7 +25,7 @@ const SECRET_KEYS = new Set([
     'uitoken'
 ]);
 
-const SECRET_QUERY_PATTERN = /([?&](?:key|cookie|cookies|token|ui|scraper_api_key|s|r|u)=)[^&\s/]+/gi;
+const SECRET_QUERY_PATTERN = /([?&](?:key|cookie|cookies|token|ui|scraper_api_key|seed|s|r|u)=)[^&\s/]+/gi;
 
 function maskText(value) {
     const text = String(value ?? '');

@@ -414,6 +414,34 @@ const PROVIDERS = [
             ctx.title || null,
             ctx.year || null
         ]
+    },
+    {
+        id: 'movy',
+        name: 'Movy',
+        modulePath: './movy',
+        adapterPath: './adapters/movy',
+        exportName: 'getMovyStreams',
+        envFlag: 'ENABLE_MOVY_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: [
+            'movy.sx',
+            'wecollege.net',
+            'goldenkite.top',
+            'stormhive.top',
+            'olivewave.top',
+            'vidy.st'
+        ],
+        status: 'working',
+        notes: 'Added 2026-12-04: general English movies/TV. Fetches a short-lived API seed, decrypts the mvm1 sources payload locally, and queries Miami/Boise with the remaining servers as fallback. Playback uses the signed /proxy/movy HLS preset because playlist and segment hosts require Referer/Origin and the okhttp media user agent. Verified Inception 4K/1080p and Breaking Bad S01E01 4K/1080p with ffprobe and ffmpeg decode.',
+        buildArgs: (ctx) => [
+            ctx.tmdbId,
+            ctx.mediaType,
+            ctx.seasonNum,
+            ctx.episodeNum,
+            ctx.title || null,
+            ctx.year || null
+        ]
     }
 ];
 

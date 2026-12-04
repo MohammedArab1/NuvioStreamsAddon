@@ -449,13 +449,13 @@ Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic
 - [x] Fresh candidate audit against current manifests (2026-12-04)
 - [x] Refresh source inventory and test newly added general providers
 - [x] **7Movies** (2026-12-04; direct MP4, movie/TV 4K/1080p/480p; real decode and canary passed)
-- [ ] Movy (next; HLS 4K/1080p; needs a signed proxy preset)
+- [x] **Movy** (2026-12-04; seeded HLS, movie/TV 4K/1080p/720p/480p; signed proxy and canary passed)
+- [ ] Re-audit Arabic-Nuvio, Plugins-TJ, and NiakVIO for the next provider
 
-The refreshed sources produced two clean candidates. 7Movies is implemented and
-verified through the canary. Movy is the next candidate but needs a signed HLS
-proxy preset. DesiFlix returns links but its CDN times out; Cinevibe, CinemaCity,
-PlayIMDb, MoonFlix, and Vidnest are not viable; the sampled All-in-One general
-providers returned 0 streams.
+The refreshed sources produced two clean candidates, and both are now
+implemented and verified through the canary. DesiFlix returns links but its CDN
+times out; Cinevibe, CinemaCity, PlayIMDb, MoonFlix, and Vidnest are not viable;
+the sampled All-in-One general providers returned 0 streams.
 
 ### Per-provider checklist
 
@@ -664,7 +664,7 @@ install URL as a capability URL.
 4. **Docker** — Dockerfile + Compose + loopback binding + Cloudflare Tunnel.
 5. **Cleanup/security** — Workstream 4, then choose the auth model.
 6. **Front page** — Workstream 5.
-7. **Providers** — 7Movies and VidRock are implemented. The 2026-12-04 refresh audit found Movy as the next HLS candidate; it needs a signed proxy preset.
+7. **Providers** — 7Movies, Movy, and VidRock are implemented. Re-audit Arabic-Nuvio, Plugins-TJ, and NiakVIO for the next provider.
 8. **Docs** — update `PROVIDERS.md` and `PROVIDER_CANDIDATES.md` after each provider.
 
 ---

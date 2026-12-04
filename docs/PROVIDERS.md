@@ -64,6 +64,8 @@ extension-less segment URLs, which libmpv/ffmpeg rejects for HLS.
   rejects `png_pipe` data in `.ts` segments.
 - Castle's segments are MPEG-TS with `.jpg` URLs; the `castle` preset rewrites
   them to `.ts` and serves `video/mp2t`.
+- Movy's playlist and segment hosts require the `okhttp` media agent; the
+  `movy` preset supplies it along with `Referer`/`Origin`.
 - URLs are signed with HMAC; set `HLS_PROXY_SECRET` in `.env` to keep signatures
   valid across restarts, otherwise a random secret is generated at startup.
 
@@ -121,6 +123,7 @@ verified with *Breaking Bad* S01E01.
 | **MovieBox** | ✅ Working | Fixed. Signed guest token + H5 playback. Verified Dune: Part Two (480p/360p) and Breaking Bad S01E01 (1080p/720p/480p/360p) with Stremio's ffprobe. Requires `MOVIEBOX_XFF` region header and `Referer: https://movieboxhd.net/` on CDN MP4s. Some movie resources on `bcdn` return 429 from this IP. |
 | **VidRock** | ✅ Working | Added 2026-12-03. General English movies/TV. The API returns AES-256-GCM-encrypted HLS URLs; the addon decrypts them locally and serves playback through the signed `/proxy/vidrock` preset with `Referer`/`Origin`. Verified *Inception* 1080p and *Breaking Bad* S01E01 720p with the canary. Atlas/Astra currently return 502/PNG placeholders and are skipped. The embedded AES key may rotate with the web bundle. |
 | **7Movies** | ✅ Working | Added 2026-12-04. General English movies/TV. Encrypts the TMDB ID through `enc-dec.app`, then uses VidLink’s non-webkit API to return direct `bcdn` MP4 qualities. The CDN rejects a desktop Chrome user agent, so streams carry the `okhttp/4.12.0` media agent through Stremio proxy headers; no proxy route is needed. Verified *Inception* 4K/1080p, *The Shawshank Redemption* 1080p/720p, and *Breaking Bad* S01E01 1080p/720p with ffprobe, ffmpeg decode, and a 5-second seek. The addon canary passes both movie and TV. |
+| **Movy** | ✅ Working | Added 2026-12-04. General English movies/TV. Fetches a short-lived seed, decrypts the `mvm1` sources payload locally, and queries Miami/Boise with the remaining servers as fallback. Playback uses the signed `/proxy/movy` HLS preset because playlist and segment hosts require `Referer`/`Origin` and the `okhttp/4.12.0` media agent. Verified *Inception* 4K/1080p, *The Shawshank Redemption* 4K/1080p, and *Breaking Bad* S01E01 4K/1080p with ffprobe, ffmpeg decode, and a 5-second seek. The addon canary passes both movie and TV. |
 | **SoaperTV** | ⛔ Upstream dead | Service shut down. `soaper.cc`, `soaper.tv`, `soaper.live`, and `soapermovies.tv` are parked or for sale; no working official mirror found. Disabled by default. |
 | **MP4Hydra** | ⛔ Blocked | Site is in maintenance mode: every route redirects to a “Mp4Hydra – Back soon” page and `info2?v=8` returns 302. Disabled by default. |
 | **UHDMovies** | ⛔ Blocked | Search and content matching work, but download buttons use the `en.thenaukriadda.in` SID gate; driveseed instant links return `400 Invalid or expired link`. Disabled by default. |
@@ -143,9 +146,9 @@ before assuming a domain is the problem.
 
 ## Recommended fix order
 
-The original P1 queue is complete except 1Shows. The post-VidRock P1 list is stale: **Cinevibe** is retired/embed-only, **CinemaCity** is Cloudflare-blocked, **PlayIMDb** and **MoonFlix** are disabled upstream, and **Vidnest** has no backend. The 2026-12-04 manifest refresh surfaced two clean candidates: **7Movies** (direct MP4, 4K/1080p/480p, movie/TV) is now implemented, and **Movy** (4K/1080p HLS, movie/TV) is the next candidate. Movy needs a signed HLS proxy preset.
+The original P1 queue is complete except 1Shows. The post-VidRock P1 list is stale: **Cinevibe** is retired/embed-only, **CinemaCity** is Cloudflare-blocked, **PlayIMDb** and **MoonFlix** are disabled upstream, and **Vidnest** has no backend. The 2026-12-04 manifest refresh surfaced two clean candidates, and both are now implemented: **7Movies** (direct MP4) and **Movy** (4K/1080p HLS). Re-audit Arabic-Nuvio, Plugins-TJ, and NiakVIO for the next provider.
 
-Completed: **7Movies** (2026-12-04), **VidRock** (2026-12-03), **StreamFlix** (2026-12-02, movies), **VegaMovies** (2026-12-02), **Castle** (2026-12-02), **VidLink** (2026-12-02), **ArabSeed** (2026-12-02), **Akwam** (2026-12-01), **CimaCloud** (2026-12-01), **Vixsrc** (2026-11-30), **VidZee** (2026-11-30), **MovieBox** (2026-11-30), **HDHub4u** (2026-11-30), **MoviesDrive** (2026-11-30), **VidSrc** (2026-11-30), **ShowBox** (2026-11-30).
+Completed: **Movy** (2026-12-04), **7Movies** (2026-12-04), **VidRock** (2026-12-03), **StreamFlix** (2026-12-02, movies), **VegaMovies** (2026-12-02), **Castle** (2026-12-02), **VidLink** (2026-12-02), **ArabSeed** (2026-12-02), **Akwam** (2026-12-01), **CimaCloud** (2026-12-01), **Vixsrc** (2026-11-30), **VidZee** (2026-11-30), **MovieBox** (2026-11-30), **HDHub4u** (2026-11-30), **MoviesDrive** (2026-11-30), **VidSrc** (2026-11-30), **ShowBox** (2026-11-30).
 
 Blocked / offline: **1Shows** (Cloudflare challenge), **Cinevibe** (retired/embed-only), **CinemaCity** (Cloudflare/proxy bypass), **PlayIMDb** and **MoonFlix** (upstream APIs disabled), **Vidnest** (backend gone), **SoaperTV** (service shut down), **TopMovies**, **MoviesMod**, **UHDMovies** (expired ad/SID download chain), and **MP4Hydra** (maintenance mode). All are disabled by default.
 
