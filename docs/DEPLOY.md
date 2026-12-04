@@ -151,7 +151,8 @@ Update `inventory.yaml` and `app_dir` in `playbook.yaml` if those differ.
 The playback canary is a separate app in `canary/`. It has its own Compose
 file and Ansible playbook/timer, so it can be updated independently of the
 addon. It uses host networking to reach the loopback-bound addon and does not
-publish a port.
+publish a port. See [CANARY.md](CANARY.md) for the canary state model, report
+branch, and manual checks.
 
 First-time setup on the VPS:
 

@@ -9,6 +9,7 @@ cookies.txt
 providers/.cache
 providers/hianime/.hianime_cache
 canary
+docs
 npm-debug.log*
 *.log
 .DS_Store

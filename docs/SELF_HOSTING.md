@@ -21,7 +21,7 @@ If you just want to get things running fast:
 
 ```bash
 # Get the code
-git clone https://github.com/tapframe/NuvioStreamsAddon.git
+git clone https://github.com/MohammedArab1/NuvioStreamsAddon.git
 cd NuvioStreamsAddon
 
 # Install what's needed
@@ -37,7 +37,7 @@ cp .env.example .env
 npm start
 ```
 
-4. Open `http://localhost:7000` in your browser
+4. Open `http://localhost:7777` in your browser
 5. Install the addon in Stremio by clicking the "Install Addon" button
 
 ## Step-by-Step Installation
@@ -45,7 +45,7 @@ npm start
 ### What You'll Need
 
 - **Computer** with internet access (Windows, Mac, or Linux)
-- **Node.js** (version 16 or newer) - This runs the addon
+- **Node.js** (version 22 or newer) - This runs the addon
 - **npm** (comes with Node.js) - This helps install the needed files
 - **TMDB API Key** - Required for movie/TV information
 - **Basic computer skills** - Using terminal/command prompt, editing text files
@@ -70,14 +70,14 @@ npm start
 
 ```bash
 # This downloads the code
-git clone https://github.com/tapframe/NuvioStreamsAddon.git
+git clone https://github.com/MohammedArab1/NuvioStreamsAddon.git
 
 # This moves into the downloaded folder
 cd NuvioStreamsAddon
 ```
 
 If you don't have `git` installed, you can:
-- [Download the ZIP file](https://github.com/tapframe/NuvioStreamsAddon/archive/refs/heads/main.zip)
+- [Download the ZIP file](https://github.com/MohammedArab1/NuvioStreamsAddon/archive/refs/heads/master.zip)
 - Extract it to a folder
 - Open terminal/command prompt and navigate to that folder
 
@@ -196,12 +196,12 @@ npm start
 
 You should see output that ends with something like:
 ```
-Addon running at: http://localhost:7000/manifest.json
+Addon running at: http://localhost:7777/manifest.json
 ```
 
 ### 7. Install in Stremio
 
-1. Open your web browser and go to: `http://localhost:7000`
+1. Open your web browser and go to: `http://localhost:7777`
 2. You'll see a page with an "Install Addon" button
 3. Click the button - this will open Stremio with an installation prompt
 4. Click "Install" in Stremio
@@ -360,7 +360,7 @@ Once your addon is running, you can use it on any device on your home network:
    - Mac/Linux: Type `ifconfig` or `ip addr` in terminal
    
 2. Use this address in Stremio on other devices:
-   - Example: `http://192.168.1.100:7000/manifest.json`
+   - Example: `http://192.168.1.100:7777/manifest.json`
 
 ## Optimization Tips
 
@@ -446,7 +446,7 @@ EXTERNAL_TOPMOVIES_URL=
 EXTERNAL_MOVIESMOD_URL=
 
 # Port configuration
-PORT=7000
+PORT=7777
 ```
 
 Important notes:

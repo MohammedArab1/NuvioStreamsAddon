@@ -697,7 +697,7 @@ const getStreamsFromTmdbId = async (tmdbType, tmdbId, seasonNum = null, episodeN
 
         const selectedCookie = await selectBestCookie(cookies);
         if (!selectedCookie) {
-            console.log('[ShowBox] A FebBox ui cookie is required for playback. See PROVIDERS.md.');
+            console.log('[ShowBox] A FebBox ui cookie is required for playback. See docs/PROVIDERS.md.');
             return [];
         }
 

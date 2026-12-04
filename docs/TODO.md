@@ -2,10 +2,11 @@
 
 Single entry point for the remaining work.
 
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-03
 
-**Current state:** fork deployed through Cloudflare Tunnel; refactor plan and
-dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
+**Current state:** repository deployed through Cloudflare Tunnel; refactor plan
+and dependency/security baseline documented in
+[REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 **Rule:** do these in order. If the list feels too large, work only on the next unchecked item.
 
 ---
@@ -14,7 +15,7 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 
 - [x] **Fork the upstream repo on GitHub.** `origin` now points to your fork.
 - [x] **Remove `cookies.txt` from the Git index.** It was untracked without deleting the local file.
-- [ ] **Add an `upstream` remote** for syncing with `tapframe/NuvioStreamsAddon`.
+- [ ] **Optionally add an `upstream` remote** for manual syncing with `tapframe/NuvioStreamsAddon`.
 - [ ] **Commit the existing work on a branch** once secrets are excluded.
 - [x] **Dockerize the application.** Image, Compose file, deployment docs, and Ansible playbook are in place.
 - [ ] **Deploy to the VPS and test through Cloudflare Tunnel.** See [Workstream 2](#workstream-2--docker-compose-and-vps-deployment).
@@ -84,28 +85,30 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 
 | Document / file | What it covers |
 |---|---|
-| [README.md](README.md) | Project overview, install, general setup |
-| [DOCUMENTATION.md](DOCUMENTATION.md) | Original detailed setup, provider notes, FebBox cookie, proxy notes |
+| [Documentation index](README.md) | Index for all project documentation |
+| [Project README](../README.md) | Project overview, install, general setup |
+| [Self-hosting guide](SELF_HOSTING.md) | Detailed setup, provider notes, FebBox cookie, proxy notes |
 | [REFACTOR_PLAN.md](REFACTOR_PLAN.md) | Phased plan for Stremio compliance, security hardening, dependency remediation, module split, and cleanup |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Current request/provider flow, request-context rules, security invariants, and checks |
 | [PROVIDERS.md](PROVIDERS.md) | Current provider status matrix, blocked reasons, verification workflow, definition of done |
 | [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md) | Future provider backlog, P1/P2/P3 priorities, auth/gate notes, sources |
 | [DEPLOY.md](DEPLOY.md) | Docker Compose, Ansible deployment, Cloudflare Tunnel, VPS diagnostics |
-| [Dockerfile](Dockerfile) | Production Node 22 image with ffmpeg/ffprobe, non-root user, healthcheck |
-| [docker-compose.yml](docker-compose.yml) | Loopback-bound addon service with persistent cache volumes |
-| [inventory.yaml](inventory.yaml) | Ansible host inventory for the VPS |
-| [playbook.yaml](playbook.yaml) | Ansible deploy: pull, compose down/up, health wait, build-cache prune |
-| [.env.example](.env.example) | Full configuration surface: providers, TMDB, FebBox, HLS proxy, MovieBox |
-| [providers/registry.js](providers/registry.js) | Machine-readable provider status, domains, env flags, build args |
-| [scripts/provider-check.js](scripts/provider-check.js) | Single-provider live harness |
-| [scripts/provider-matrix.js](scripts/provider-matrix.js) | Multi-provider matrix runner |
-| [scripts/provider-cases.json](scripts/provider-cases.json) | Current shared test titles |
-| [canary/](canary/) | Separate playback canary, report publisher, Compose service, and Ansible timer |
-| [test/](test/) | Offline parser/unit tests and fixtures |
-| [utils/hlsProxy.js](utils/hlsProxy.js) | Signed HLS proxy, presets, token propagation, PNG/TS unwrap |
-| [server.js](server.js) | Express server, manifest routes, `/proxy/vidzee`, `/proxy/vidsrc` |
-| [addon.js](addon.js) | Provider orchestration, caching, stream formatting |
-| [package.json](package.json) | Scripts and dependencies |
+| [CANARY.md](CANARY.md) | Playback canary operation, state model, reports, timer |
+| [Dockerfile](../Dockerfile) | Production Node 22 image with ffmpeg/ffprobe, non-root user, healthcheck |
+| [docker-compose.yml](../docker-compose.yml) | Loopback-bound addon service with persistent cache volumes |
+| [inventory.yaml](../inventory.yaml) | Ansible host inventory for the VPS |
+| [playbook.yaml](../playbook.yaml) | Ansible deploy: pull, compose down/up, health wait, build-cache prune |
+| [.env.example](../.env.example) | Full configuration surface: providers, TMDB, FebBox, HLS proxy, MovieBox |
+| [providers/registry.js](../providers/registry.js) | Machine-readable provider status, domains, env flags, build args |
+| [scripts/provider-check.js](../scripts/provider-check.js) | Single-provider live harness |
+| [scripts/provider-matrix.js](../scripts/provider-matrix.js) | Multi-provider matrix runner |
+| [scripts/provider-cases.json](../scripts/provider-cases.json) | Current shared test titles |
+| [canary/](../canary/) | Separate playback canary, report publisher, Compose service, and Ansible timer |
+| [test/](../test/) | Offline parser/unit tests and fixtures |
+| [utils/hlsProxy.js](../utils/hlsProxy.js) | Signed HLS proxy, presets, token propagation, PNG/TS unwrap |
+| [server.js](../server.js) | Express server, manifest routes, `/proxy/vidzee`, `/proxy/vidsrc` |
+| [addon.js](../addon.js) | Provider orchestration, caching, stream formatting |
+| [package.json](../package.json) | Scripts and dependencies |
 
 ### Relevant local-only files
 
@@ -340,10 +343,10 @@ The current process is manual on the Mac; there is no autonomous fix/add agent.
 ### Relevant docs
 
 - [PROVIDERS.md](PROVIDERS.md) — current status and verification definition
-- [canary/README.md](canary/README.md) — canary setup, state model, report branch
-- [scripts/provider-check.js](scripts/provider-check.js)
-- [scripts/provider-matrix.js](scripts/provider-matrix.js)
-- [scripts/provider-cases.json](scripts/provider-cases.json)
+- [CANARY.md](CANARY.md) — canary setup, state model, report branch
+- [scripts/provider-check.js](../scripts/provider-check.js)
+- [scripts/provider-matrix.js](../scripts/provider-matrix.js)
+- [scripts/provider-cases.json](../scripts/provider-cases.json)
 
 ---
 

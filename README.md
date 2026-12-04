@@ -23,9 +23,9 @@
     <br />
     <a href="https://nuviostreams.hayd.uk">View Demo</a>
     ·
-    <a href="https://github.com/tapframe/NuvioStreamsAddon/issues/new?labels=bug&template=bug-report.md">Report Bug</a>
+    <a href="https://github.com/MohammedArab1/NuvioStreamsAddon/issues/new">Report Bug</a>
     ·
-    <a href="https://github.com/tapframe/NuvioStreamsAddon/issues/new?labels=enhancement&template=feature-request.md">Request Feature</a>
+    <a href="https://github.com/MohammedArab1/NuvioStreamsAddon/issues/new">Request Feature</a>
   </p>
 </div>
 
@@ -41,14 +41,8 @@
       </ul>
     </li>
     <li><a href="#public-instance">Public Instance</a></li>
-    <li>
-      <a href="#getting-started">Getting Started</a>
-      <ul>
-        <li><a href="#prerequisites">Prerequisites</a></li>
-        <li><a href="#installation">Installation</a></li>
-        <li><a href="#configuration">Configuration</a></li>
-      </ul>
-    </li>
+    <li><a href="#getting-started">Getting Started</a></li>
+    <li><a href="#documentation">Documentation</a></li>
     <li><a href="#usage-notes">Usage Notes</a></li>
     <li><a href="#contributing">Contributing</a></li>
     <li><a href="#support">Support</a></li>
@@ -62,8 +56,6 @@
 ## About The Project
 
 Nuvio Streams is a powerful Stremio addon that provides direct HTTP streaming links for movies and TV shows from multiple online providers. Unlike torrent-based solutions, this addon focuses on delivering reliable, direct streams without P2P requirements.
-
-> **Project roadmap:** see [TODO.md](TODO.md) for the work queue, [REFACTOR_PLAN.md](REFACTOR_PLAN.md) for the phased codebase refactor, [ARCHITECTURE.md](ARCHITECTURE.md) for the current request/provider flow, [PROVIDERS.md](PROVIDERS.md) for current provider status, [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md) for the future provider backlog, and [DEPLOY.md](DEPLOY.md) for Docker/VPS deployment.
 
 **Perfect for users who:**
 * Prefer direct HTTP streaming over debrid services
@@ -106,7 +98,24 @@ Nuvio Streams is a powerful Stremio addon that provides direct HTTP streaming li
 
 Self-hosting provides the best experience with full access and personalized performance. For detailed setup and configuration instructions, please refer to our documentation.
 
-**[View the Self-Hosting Guide](https://github.com/tapframe/NuvioStreamsAddon/blob/master/DOCUMENTATION.md)**
+**[View the Self-Hosting Guide](docs/SELF_HOSTING.md)**
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- DOCUMENTATION -->
+## Documentation
+
+Full documentation lives in [`docs/`](docs/README.md):
+
+| Guide | Contents |
+|---|---|
+| [Self-hosting](docs/SELF_HOSTING.md) | Local install, configuration, cookies, proxies |
+| [Deployment](docs/DEPLOY.md) | Docker Compose, Ansible, Cloudflare Tunnel |
+| [Provider status](docs/PROVIDERS.md) | Current providers and verification workflow |
+| [Provider candidates](docs/PROVIDER_CANDIDATES.md) | Next providers to implement, source lists, porting checklist |
+| [Architecture](docs/ARCHITECTURE.md) | Request/provider flow and security invariants |
+| [Canary](docs/CANARY.md) | Real playback checks and health reports |
+| [Work queue](docs/TODO.md) | Current tasks and project state |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -119,12 +128,10 @@ If some links are missing, try a refresh or a second attempt (caching may help).
 
 ### Provider Development
 
-See [PROVIDERS.md](PROVIDERS.md) for the current provider status matrix, the
-diagnostic harness, and the workflow for reviving a broken provider.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-<!-- PROVIDER GUIDES REMOVED -->
+See [docs/PROVIDERS.md](docs/PROVIDERS.md) for the current provider status
+matrix, the diagnostic harness, and the workflow for reviving a broken
+provider. See [docs/PROVIDER_CANDIDATES.md](docs/PROVIDER_CANDIDATES.md) for the
+next providers to audit and the source lists used to find them.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -154,7 +161,6 @@ Contributions make the open source community amazing! Any contributions are **gr
 
 If you find Nuvio Streams useful, consider supporting development:
 
-* **[Ko-Fi](https://ko-fi.com/tapframe)** - Help with server costs
 * **GitHub Star** - Show your support
 * **Share** - Tell others about the project
 
@@ -171,8 +177,8 @@ Distributed under the MIT License. See `LICENSE` for more information.
 ## Contact
 
 **Project Links:**
-* GitHub: [https://github.com/tapframe](https://github.com/tapframe)
-* Issues: [https://github.com/tapframe/NuvioStreamsAddon/issues](https://github.com/tapframe/NuvioStreamsAddon/issues)
+* GitHub: [https://github.com/MohammedArab1](https://github.com/MohammedArab1)
+* Issues: [https://github.com/MohammedArab1/NuvioStreamsAddon/issues](https://github.com/MohammedArab1/NuvioStreamsAddon/issues)
 * Public Instance: [https://nuviostreams.hayd.uk](https://nuviostreams.hayd.uk)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -180,6 +186,7 @@ Distributed under the MIT License. See `LICENSE` for more information.
 <!-- ACKNOWLEDGMENTS -->
 ## Acknowledgments
 
+* [tapframe/NuvioStreamsAddon](https://github.com/tapframe/NuvioStreamsAddon) - original project
 * [TMDB](https://www.themoviedb.org/) - Movie/TV metadata
 * [Stremio](https://www.stremio.com/) - Streaming platform
 * [ScraperAPI](https://www.scraperapi.com/) - Anti-scraping solution
@@ -191,16 +198,16 @@ Distributed under the MIT License. See `LICENSE` for more information.
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- MARKDOWN LINKS & IMAGES -->
-[contributors-shield]: https://img.shields.io/github/contributors/tapframe/NuvioStreamsAddon.svg?style=for-the-badge
-[contributors-url]: https://github.com/tapframe/NuvioStreamsAddon/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/tapframe/NuvioStreamsAddon.svg?style=for-the-badge
-[forks-url]: https://github.com/tapframe/NuvioStreamsAddon/network/members
-[stars-shield]: https://img.shields.io/github/stars/tapframe/NuvioStreamsAddon.svg?style=for-the-badge
-[stars-url]: https://github.com/tapframe/NuvioStreamsAddon/stargazers
-[issues-shield]: https://img.shields.io/github/issues/tapframe/NuvioStreamsAddon.svg?style=for-the-badge
-[issues-url]: https://github.com/tapframe/NuvioStreamsAddon/issues
-[license-shield]: https://img.shields.io/github/license/tapframe/NuvioStreamsAddon.svg?style=for-the-badge
-[license-url]: https://github.com/tapframe/NuvioStreamsAddon/blob/master/LICENSE
+[contributors-shield]: https://img.shields.io/github/contributors/MohammedArab1/NuvioStreamsAddon.svg?style=for-the-badge
+[contributors-url]: https://github.com/MohammedArab1/NuvioStreamsAddon/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/MohammedArab1/NuvioStreamsAddon.svg?style=for-the-badge
+[forks-url]: https://github.com/MohammedArab1/NuvioStreamsAddon/network/members
+[stars-shield]: https://img.shields.io/github/stars/MohammedArab1/NuvioStreamsAddon.svg?style=for-the-badge
+[stars-url]: https://github.com/MohammedArab1/NuvioStreamsAddon/stargazers
+[issues-shield]: https://img.shields.io/github/issues/MohammedArab1/NuvioStreamsAddon.svg?style=for-the-badge
+[issues-url]: https://github.com/MohammedArab1/NuvioStreamsAddon/issues
+[license-shield]: https://img.shields.io/github/license/MohammedArab1/NuvioStreamsAddon.svg?style=for-the-badge
+[license-url]: https://github.com/MohammedArab1/NuvioStreamsAddon/blob/master/LICENSE
 
 [Node.js]: https://img.shields.io/badge/Node.js-43853D?style=for-the-badge&logo=node.js&logoColor=white
 [Node-url]: https://nodejs.org/

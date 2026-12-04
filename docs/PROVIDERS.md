@@ -97,7 +97,8 @@ node --env-file=.env canary/src/index.js --provider akwam --case inception --no-
 
 The canary sends `X-Canary: 1` to bypass the stream cache and `X-Canary-Origin`
 to keep proxy playback on loopback. Raw state/history stays in `canary/data/`;
-only the redacted report is published to `canary-reports`.
+only the redacted report is published to `canary-reports`. See
+[CANARY.md](CANARY.md) for operation, state model, and the systemd timer.
 
 ## Baseline (2026-11-30)
 

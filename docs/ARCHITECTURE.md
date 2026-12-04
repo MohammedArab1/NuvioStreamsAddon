@@ -1,7 +1,8 @@
 # Architecture
 
-Current state after Phase 3 of [REFACTOR_PLAN.md](REFACTOR_PLAN.md). The large
-legacy `addon.js` and provider modules remain; the HTTP layer is now split.
+Current request/provider flow. The phased refactor history is in
+[REFACTOR_PLAN.md](REFACTOR_PLAN.md); the legacy `addon.js` orchestration and
+provider modules remain while the HTTP and service layers are split.
 
 ## Request flow
 
