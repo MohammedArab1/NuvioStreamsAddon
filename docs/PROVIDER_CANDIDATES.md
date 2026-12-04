@@ -50,17 +50,19 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **Cinevibe** | Movie/TV | en | Embed | michat, phisher, yoruix | **Retired/embed-only 2026-12-03**: old `cinevibe.asia` API is gone; `cinevibe.to` redirects to `cinevibe.cc`, a discovery site embedding `0vidads.top` | Do not port without a new direct API |
 | **CinemaCity** | Movie/TV | en, hi, ar | HLS | allinone, yoruix | **Blocked 2026-12-03**: `cinemacity.cc` returns Cloudflare 403; the available implementation fetches through `cc.realbestia.com` | Do not build the proxy bypass |
 | **PlayIMDb** | Movie/TV | en, hi | MP4, MKV, HLS | allinone, cb | **Disabled 2026-12-03**: upstream API no longer serves stream links | Do not port until a new API appears |
-| **MoonFlix** | Movie/TV | en, hi | MP4, MKV | allinone | Newer general/Hindi option | Single maintained source; audit next |
-| **MovieBlast** | Movie/TV | en, hi, ta, te | MP4, MKV, HLS | allinone, yoruix | Indian-language breadth | Single/dual-source evidence |
-| **Vidnest** | Movie/TV | en | MP4, HLS | michat, phisher, yoruix | General English, separate host | Unknown long-term stability |
+| **MoonFlix** | Movie/TV | en, hi | MP4, MKV | allinone | **Disabled 2026-12-03**: Railway API endpoints return `Application not found`; only the player shell remains | Do not port until a new API appears |
+| **MovieBlast** | Movie/TV | en, hi, ta, te | MP4, MKV, HLS | allinone, yoruix | Indian-language breadth | Needs an auth/app audit; not a clean direct source |
+| **Vidnest** | Movie/TV | en | MP4, HLS | michat, phisher, yoruix | **Blocked 2026-12-03**: `backend.vidnest.fun` no longer resolves; the front-end shell remains | Do not port without a new backend |
 | **CTGMovies** | Movie/TV | en, hi | MP4, MKV, HLS | allinone | General/Hindi | Single maintained source |
 | **Goated** | Movie/TV | en, hi, ru, es | MP4, MKV, HLS | allinone | Multi-language general source | Single maintained source |
 | **Peachify** | Movie/TV | en, hi, te, ta, pt | MP4, HLS | allinone | Multi-language general source | Single maintained source |
 
-**Next up:** MoonFlix (P1), subject to a fresh audit. 1Shows is blocked by
-Cloudflare, Cinevibe is retired/embed-only, CinemaCity is Cloudflare-blocked,
-PlayIMDb is disabled upstream, VidRock is implemented, and Streamflix is
-movies-only because its TV episode path is locked behind Firebase permissions.
+**Next step:** re-audit the remaining P1 candidates against current manifests.
+The list after VidRock is stale: 1Shows is Cloudflare-blocked, Cinevibe is
+retired/embed-only, CinemaCity needs a Cloudflare proxy, PlayIMDb and MoonFlix
+are disabled upstream, and Vidnest's backend is gone. MovieBlast still needs an
+auth/app audit. Streamflix remains movies-only because its TV episode path is
+locked behind Firebase permissions.
 
 ## Arabic content — researched 2026-12-01
 

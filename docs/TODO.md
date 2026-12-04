@@ -443,9 +443,13 @@ Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic
 - [ ] Cinevibe (retired/embed-only; skip)
 - [ ] CinemaCity (Cloudflare/proxy bypass; skip)
 - [ ] PlayIMDb (upstream API disabled; skip)
-- [ ] MoonFlix (next candidate to audit)
+- [ ] MoonFlix (upstream API disabled; skip)
+- [ ] Vidnest (backend DNS gone; skip)
+- [ ] MovieBlast (needs auth/app audit)
+- [ ] Re-audit the remaining P1/P2 candidates against current manifests
 
-Then continue with the remaining P1/P2 list.
+The post-VidRock P1 list is stale; do a fresh candidate audit before porting
+another provider.
 
 ### Per-provider checklist
 
@@ -654,7 +658,7 @@ install URL as a capability URL.
 4. **Docker** — Dockerfile + Compose + loopback binding + Cloudflare Tunnel.
 5. **Cleanup/security** — Workstream 4, then choose the auth model.
 6. **Front page** — Workstream 5.
-7. **Providers** — VidRock is implemented; Cinevibe, CinemaCity, and PlayIMDb are not viable; next candidate to audit is MoonFlix.
+7. **Providers** — VidRock is implemented; Cinevibe, CinemaCity, PlayIMDb, MoonFlix, and Vidnest are not viable. Re-audit the remaining candidate list before porting another provider.
 8. **Docs** — update `PROVIDERS.md` and `PROVIDER_CANDIDATES.md` after each provider.
 
 ---
