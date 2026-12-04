@@ -8,7 +8,7 @@ This folder is the single entry point for project documentation. The root
 | Guide | What it covers |
 |---|---|
 | [Self-hosting](SELF_HOSTING.md) | Local install, configuration, cookies, proxies, troubleshooting |
-| [Deployment](DEPLOY.md) | Docker Compose, Ansible, Cloudflare Tunnel, VPS operations |
+| [Deployment](DEPLOY.md) | Docker Compose, Ansible runbook, Cloudflare Tunnel, VPS operations |
 | [Canary](CANARY.md) | Real playback health checks, report branch, systemd timer |
 
 ## Providers

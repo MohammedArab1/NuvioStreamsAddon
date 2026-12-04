@@ -190,7 +190,8 @@ parameters. Error messages and URLs are redacted before they reach the report.
 latest commit, builds the image, and installs a systemd timer on `home-vps`.
 The repository checkout path is `canary_root` (default
 `/home/mohammed-arab/Desktop/Programming/NuvioStreamsAddon`); adjust it if
-needed.
+needed. For the full addon-then-canary deployment sequence, see the
+[Ansible runbook](DEPLOY.md#ansible-runbook).
 
 ```bash
 ansible-playbook -i inventory.yaml canary/ansible/playbook.yaml

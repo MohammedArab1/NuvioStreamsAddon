@@ -90,6 +90,133 @@ To rotate the key:
 3. Open `/configure` and generate a new install link.
 4. Replace the addon in Stremio. Old install URLs stop working immediately.
 
+## Ansible runbook
+
+These are the copy-paste commands for deploying the addon and canary to
+`home-vps`. Run them from the repository root on the machine that has SSH
+access to the VPS. The inventory is [inventory.yaml](../inventory.yaml); the
+playbooks use `/home/mohammed-arab/Desktop/Programming/NuvioStreamsAddon` as the
+checkout path.
+
+### One-time local prerequisites
+
+```bash
+ansible --version
+ansible-galaxy collection install community.docker
+ansible -i inventory.yaml all -m ping
+```
+
+If your SSH user is not `mohammed-arab`, update `inventory.yaml` and the
+`app_dir`/`canary_root` paths in the playbooks first.
+
+### One-time VPS files
+
+Clone the repository on the VPS if it is not there yet, then create both
+environment files:
+
+```bash
+ssh mohammed-arab@10.0.0.251
+
+if [ ! -d /home/mohammed-arab/Desktop/Programming/NuvioStreamsAddon/.git ]; then
+  git clone https://github.com/MohammedArab1/NuvioStreamsAddon.git \
+    /home/mohammed-arab/Desktop/Programming/NuvioStreamsAddon
+fi
+cd /home/mohammed-arab/Desktop/Programming/NuvioStreamsAddon
+
+test -f .env || cp .env.example .env
+$EDITOR .env
+# Set at least PORT, PUBLIC_BASE_URL, TMDB_API_KEY,
+# HLS_PROXY_SECRET, ADDON_ACCESS_KEY, and any provider cookies.
+
+test -f canary/.env || cp canary/.env.example canary/.env
+mkdir -p canary/data
+$EDITOR canary/.env
+# Set ADDON_ACCESS_KEY to the same value as the addon,
+# keep CANARY_ADDON_URL=http://127.0.0.1:7777, and set
+# CANARY_GITHUB_REPOSITORY / CANARY_GITHUB_TOKEN if publishing.
+# Set CANARY_PUBLISH=false if you do not want report pushes.
+
+chmod 600 .env canary/.env
+exit
+```
+
+The addon playbook fails if `app_dir/.env` is missing. The canary playbook
+fails if `canary/.env` is missing, and it fills in `CANARY_UID`/`CANARY_GID`
+from the SSH user automatically.
+
+### Deploy order
+
+Run the addon first, then the canary:
+
+```bash
+# Optional syntax check
+ansible-playbook -i inventory.yaml --syntax-check playbook.yaml
+ansible-playbook -i inventory.yaml --syntax-check canary/ansible/playbook.yaml
+
+# 1. Deploy/update the addon
+ansible-playbook -i inventory.yaml playbook.yaml
+
+# 2. Build the canary image and install/update its daily timer
+ansible-playbook -i inventory.yaml canary/ansible/playbook.yaml
+```
+
+Add `--ask-become-pass` to either playbook command if the VPS sudo password is
+required. The addon playbook pulls the latest commit, rebuilds the Compose
+project, waits for `http://127.0.0.1:7777/manifest.json`, and prunes old build
+cache. The canary playbook pulls the same commit, rebuilds the canary image, and
+installs the `nuvio-canary.timer` systemd timer.
+
+### Verify the deployment
+
+Run these on the VPS:
+
+```bash
+curl -fsS http://127.0.0.1:7777/manifest.json | head
+
+systemctl list-timers nuvio-canary.timer
+systemctl status nuvio-canary.timer
+sudo journalctl -u nuvio-canary.service --since today --no-pager
+```
+
+The canary timer runs daily at 04:15 with a 20-minute randomized delay. To run
+one pass immediately:
+
+```bash
+sudo systemctl start nuvio-canary.service
+sudo journalctl -u nuvio-canary.service -f
+```
+
+The service is one-shot, so `docker container ls` will normally show no canary
+container between runs.
+
+### Read the published report
+
+On your workstation:
+
+```bash
+git fetch origin canary-reports
+git show FETCH_HEAD:REPORT.md
+```
+
+### Update later
+
+If only addon code changed:
+
+```bash
+ansible-playbook -i inventory.yaml playbook.yaml
+```
+
+If canary code or `canary/cases.json` changed, rerun the canary playbook:
+
+```bash
+ansible-playbook -i inventory.yaml canary/ansible/playbook.yaml
+```
+
+If both changed, run both in the order shown above. The canary calls the addon
+over loopback, so it does not need a rebuild when only an addon provider
+changes; rebuilding the canary is only necessary when canary code, cases, or
+its image dependencies change.
+
 ## Local Docker test
 
 ```bash
