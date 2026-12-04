@@ -1,0 +1,3 @@
+{"at":"2026-12-04T01:52:06.371Z","runId":"ca407c71-7bab-48a2-a7b2-86ba9e036cd2","provider":"4khdhub","label":"4KHDHub","from":"degraded","to":"broken","reason":"shawshank:fail, breaking-bad-s1e1:fail"}
+{"at":"2026-12-04T01:52:06.371Z","runId":"ca407c71-7bab-48a2-a7b2-86ba9e036cd2","provider":"showbox","label":"ShowBox","from":"degraded","to":"broken","reason":"shawshank:no_streams, breaking-bad-s1e1:no_streams"}
+{"at":"2026-12-04T01:59:01.788Z","runId":"835c95ee-1115-4c1a-ba8a-2a4cde2d2c20","provider":"vidzee","label":"VidZee","from":"healthy","to":"degraded","reason":"shawshank:fail"}

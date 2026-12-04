@@ -1,0 +1,648 @@
+{
+  "generatedAt": "2026-12-04T01:59:01.788Z",
+  "runId": "835c95ee-1115-4c1a-ba8a-2a4cde2d2c20",
+  "addon": "http://127.0.0.1:7777/",
+  "summary": {
+    "total": 15,
+    "healthy": 12,
+    "degraded": 1,
+    "broken": 2,
+    "blocked": 0,
+    "unknown": 0
+  },
+  "providers": [
+    {
+      "id": "4khdhub",
+      "label": "4KHDHub",
+      "state": "broken",
+      "failureStreak": 3,
+      "lastSuccessAt": null,
+      "lastFailureAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "shawshank",
+          "title": "The Shawshank Redemption",
+          "status": "fail",
+          "errorClass": "probe",
+          "message": "https://cdn.faceboook.workers.dev/211f3ec4c0de685162062b4222703f54e35419c79438551a548c68bc2c811363f6ecec241e499c1bb35cfd74739b7528::2c97ee6fc8e5712def05d92a3a5b6074/1398023076/The Shawshank Redemption (1994) 2160p UHD BluRay DV HDR 10bit HEVC [Hindi DDP 2.0 + English DDP 5.1] x265 (Hallowed-4kHdHub.com).mkv: Server returned 403 Forbidden (access denied)",
+          "quality": "4K",
+          "host": "index.azurecloud.workers.dev",
+          "streamCount": 6,
+          "latencyMs": 2099,
+          "playback": null
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "fail",
+          "errorClass": "probe",
+          "message": "https://solitary-meadow-dee4.tixexa39416724.workers.dev/7ba8cbfeab4e9c73fe24b5f670980d3a2da911337c2239854c8226e5e5ab515cc83e56b8abf5d5060f6dc24a307d81c2::04c87c789cf782a8792c8acfb51dfa2e/1398023076/Breaking Bad S01E01 1080p BluRay REMUX AVC [Hindi DD 2.0 + English DTS-HD.MA 5.1] x264 (FraMeSToR-4kHdHub.com).mkv: Server returned 403 Forbidden (access denied)",
+          "quality": "4K",
+          "host": "purple-fire-deb1.maxifi91007948.workers.dev",
+          "streamCount": 3,
+          "latencyMs": 3116,
+          "playback": null
+        }
+      ]
+    },
+    {
+      "id": "showbox",
+      "label": "ShowBox",
+      "state": "broken",
+      "failureStreak": 3,
+      "lastSuccessAt": null,
+      "lastFailureAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "shawshank",
+          "title": "The Shawshank Redemption",
+          "status": "no_streams",
+          "errorClass": "no_streams",
+          "message": "provider returned no usable streams",
+          "quality": null,
+          "host": null,
+          "streamCount": 0,
+          "latencyMs": 4513,
+          "playback": null
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "no_streams",
+          "errorClass": "no_streams",
+          "message": "provider returned no usable streams",
+          "quality": null,
+          "host": null,
+          "streamCount": 0,
+          "latencyMs": 8149,
+          "playback": null
+        }
+      ]
+    },
+    {
+      "id": "vidzee",
+      "label": "VidZee",
+      "state": "degraded",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "shawshank",
+          "title": "The Shawshank Redemption",
+          "status": "fail",
+          "errorClass": "decode_start",
+          "message": "[in#0 @ 0x70e1ce15a940] Error opening input: Server returned 403 Forbidden (access denied) Error opening input file http://127.0.0.1:7777/proxy/vidzee/file.m3u8 Error opening input files: Server returned 403 Forbidden (access denied)",
+          "quality": "unknown",
+          "host": "127.0.0.1:7777",
+          "streamCount": 1,
+          "latencyMs": 5299,
+          "playback": null
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "unknown",
+          "host": "127.0.0.1:7777",
+          "streamCount": 1,
+          "latencyMs": 18745,
+          "playback": {
+            "duration": 3500.28,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "hls"
+          }
+        }
+      ]
+    },
+    {
+      "id": "akwam",
+      "label": "Akwam",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": null,
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "bab-al-hara-s1e1",
+          "title": "Bab Al-Hara S01E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "720p",
+          "host": "127.0.0.1:7777",
+          "streamCount": 1,
+          "latencyMs": 21059,
+          "playback": {
+            "duration": 2604.24,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "mov,mp4,m4a,3gp,3g2,mj2"
+          }
+        },
+        {
+          "id": "inception",
+          "title": "Inception",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "1080p",
+          "host": "127.0.0.1:7777",
+          "streamCount": 9,
+          "latencyMs": 48936,
+          "playback": {
+            "duration": 8888.0878,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "mov,mp4,m4a,3gp,3g2,mj2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "arabseed",
+      "label": "ArabSeed",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": null,
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "inception",
+          "title": "Inception",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "1080p",
+          "host": "127.0.0.1:7777",
+          "streamCount": 2,
+          "latencyMs": 27012,
+          "playback": {
+            "duration": 8888.021333,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "mov,mp4,m4a,3gp,3g2,mj2"
+          }
+        },
+        {
+          "id": "bab-al-hara-s13e1",
+          "title": "Bab Al-Hara S13E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "720p",
+          "host": "127.0.0.1:7777",
+          "streamCount": 2,
+          "latencyMs": 57946,
+          "playback": {
+            "duration": 2558.815782,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "mov,mp4,m4a,3gp,3g2,mj2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "castle",
+      "label": "Castle",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": null,
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "inception",
+          "title": "Inception",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "720p",
+          "host": "127.0.0.1:7777",
+          "streamCount": 3,
+          "latencyMs": 8211,
+          "playback": {
+            "duration": 8888.045848,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "hls"
+          }
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "720p",
+          "host": "127.0.0.1:7777",
+          "streamCount": 1,
+          "latencyMs": 5081,
+          "playback": {
+            "duration": 3486.52478,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "hls"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cimacloud",
+      "label": "CimaCloud",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": null,
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "inception",
+          "title": "Inception",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "1080p",
+          "host": "127.0.0.1:7777",
+          "streamCount": 5,
+          "latencyMs": 13654,
+          "playback": {
+            "duration": 8887.924882,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "hls"
+          }
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "1080p",
+          "host": "127.0.0.1:7777",
+          "streamCount": 10,
+          "latencyMs": 14528,
+          "playback": {
+            "duration": 3486.536951,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "hls"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hdhub4u",
+      "label": "HDHub4u",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": null,
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "shawshank",
+          "title": "The Shawshank Redemption",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "unknown",
+          "host": "video-downloads.googleusercontent.com",
+          "streamCount": 2,
+          "latencyMs": 6687,
+          "playback": {
+            "duration": 8553.497,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "matroska,webm"
+          }
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "unknown",
+          "host": "video-downloads.googleusercontent.com",
+          "streamCount": 2,
+          "latencyMs": 3924,
+          "playback": {
+            "duration": 3486.528,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "matroska,webm"
+          }
+        }
+      ]
+    },
+    {
+      "id": "moviebox",
+      "label": "MovieBox",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": null,
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "dune-part-two",
+          "title": "Dune: Part Two",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "480p",
+          "host": "bcdnxw.hakunaymatata.com",
+          "streamCount": 2,
+          "latencyMs": 7290,
+          "playback": {
+            "duration": 9947.071,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "mov,mp4,m4a,3gp,3g2,mj2"
+          }
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "1080p",
+          "host": "bcdnxw.hakunaymatata.com",
+          "streamCount": 4,
+          "latencyMs": 8029,
+          "playback": {
+            "duration": 3501.778141,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "mov,mp4,m4a,3gp,3g2,mj2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "moviesdrive",
+      "label": "MoviesDrive",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": null,
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "dune-part-two",
+          "title": "Dune: Part Two",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "1080p",
+          "host": "pixeldrain.dev",
+          "streamCount": 3,
+          "latencyMs": 20451,
+          "playback": {
+            "duration": 10016.342,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "matroska,webm"
+          }
+        },
+        {
+          "id": "breaking-bad-s5e1",
+          "title": "Breaking Bad S05E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "480p",
+          "host": "pixeldrain.dev",
+          "streamCount": 1,
+          "latencyMs": 21805,
+          "playback": {
+            "duration": 2578.751,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "matroska,webm"
+          }
+        }
+      ]
+    },
+    {
+      "id": "streamflix",
+      "label": "StreamFlix",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": null,
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "inception",
+          "title": "Inception",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "720p",
+          "host": "s1.streamflixserver.site",
+          "streamCount": 3,
+          "latencyMs": 8977,
+          "playback": {
+            "duration": 8887.977,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "matroska,webm"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vegamovies",
+      "label": "VegaMovies",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": null,
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "inception",
+          "title": "Inception",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "720p",
+          "host": "video-downloads.googleusercontent.com",
+          "streamCount": 2,
+          "latencyMs": 8866,
+          "playback": {
+            "duration": 8887.977,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "matroska,webm"
+          }
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "1080p",
+          "host": "video-downloads.googleusercontent.com",
+          "streamCount": 3,
+          "latencyMs": 9565,
+          "playback": {
+            "duration": 3486.528,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "matroska,webm"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vidlink",
+      "label": "VidLink",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": null,
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "inception",
+          "title": "Inception",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "480p",
+          "host": "127.0.0.1:7777",
+          "streamCount": 1,
+          "latencyMs": 8270,
+          "playback": {
+            "duration": 8888,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "dash"
+          }
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "480p",
+          "host": "127.0.0.1:7777",
+          "streamCount": 1,
+          "latencyMs": 3708,
+          "playback": {
+            "duration": 3500,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "dash"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vidsrc",
+      "label": "VidSrc",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": null,
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "shawshank",
+          "title": "The Shawshank Redemption",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "1080p",
+          "host": "127.0.0.1:7777",
+          "streamCount": 6,
+          "latencyMs": 6574,
+          "playback": {
+            "duration": 8546.705,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "hls"
+          }
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "720p",
+          "host": "127.0.0.1:7777",
+          "streamCount": 4,
+          "latencyMs": 5010,
+          "playback": {
+            "duration": 3479.851,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "hls"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vixsrc",
+      "label": "Vixsrc",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": null,
+      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "cases": [
+        {
+          "id": "shawshank",
+          "title": "The Shawshank Redemption",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "unknown",
+          "host": "vixsrc.to",
+          "streamCount": 1,
+          "latencyMs": 20099,
+          "playback": {
+            "duration": 8549.54052,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "hls"
+          }
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "unknown",
+          "host": "vixsrc.to",
+          "streamCount": 1,
+          "latencyMs": 19307,
+          "playback": {
+            "duration": 3500.083334,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "hls"
+          }
+        }
+      ]
+    }
+  ]
+}
