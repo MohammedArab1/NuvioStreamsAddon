@@ -1,0 +1,18 @@
+services:
+    canary:
+        build: .
+        image: nuvio-canary:local
+        # The addon is bound to 127.0.0.1. Host networking lets the canary
+        # reach it without exposing the addon on a public interface.
+        network_mode: host
+        init: true
+        env_file:
+            - .env
+        volumes:
+            # Raw state/history stays on the VPS and is easy to inspect/back up.
+            - ./data:/app/data
+        restart: 'no'
+        security_opt:
+            - no-new-privileges:true
+        cap_drop:
+            - ALL

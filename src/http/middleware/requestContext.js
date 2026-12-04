@@ -21,7 +21,11 @@ function requestContextMiddleware(req, res, next) {
 
     let parsed;
     try {
-        parsed = parseRequestConfig({ pathname: req.path, query: req.query });
+        parsed = parseRequestConfig({
+            pathname: req.path,
+            query: req.query,
+            headers: req.headers
+        });
     } catch (error) {
         if (error instanceof ValidationError) {
             logger.warn('[request] Rejected invalid request configuration', {
@@ -34,8 +38,8 @@ function requestContextMiddleware(req, res, next) {
         return next(error);
     }
 
-    const requestOrigin = hlsProxy.getRequestOrigin(req);
     const { config: requestConfig, pathParams } = parsed;
+    const requestOrigin = requestConfig.canaryOrigin || hlsProxy.getRequestOrigin(req);
 
     res.on('finish', () => {
         const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;

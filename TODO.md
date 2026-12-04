@@ -2,9 +2,10 @@
 
 Single entry point for the remaining work.
 
-**Last updated:** 2026-12-01  
+**Last updated:** 2026-12-02
+
 **Current state:** fork deployed through Cloudflare Tunnel; refactor plan and
-dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).  
+dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 **Rule:** do these in order. If the list feels too large, work only on the next unchecked item.
 
 ---
@@ -17,7 +18,8 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 - [ ] **Commit the existing work on a branch** once secrets are excluded.
 - [x] **Dockerize the application.** Image, Compose file, deployment docs, and Ansible playbook are in place.
 - [ ] **Deploy to the VPS and test through Cloudflare Tunnel.** See [Workstream 2](#workstream-2--docker-compose-and-vps-deployment).
-- [ ] **Build the provider canary** before adding more providers. See [Workstream 1](#workstream-1--provider-health-checks-and-weekly-automation).
+- [x] **Build the provider canary** before adding more providers. See [Workstream 1](#workstream-1--provider-health-checks-and-canary-automation).
+- [ ] **Deploy the canary to the VPS and verify the first published report.**
 - [ ] **Add providers one at a time**, starting with the P1 list. See [Workstream 3](#workstream-3--provider-expansion).
 - [x] **Begin the codebase refactor** with Phase 0–2 from [REFACTOR_PLAN.md](REFACTOR_PLAN.md): guardrails, dependency remediation, then request isolation and API hardening.
 - [x] **Continue the refactor** with Phase 3: app factory, route split, `helmet`, CORS scoping, rate limits, and HLS proxy hardening.
@@ -63,13 +65,15 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 
 ### Known constraints
 
-- Tests: **119/119 offline tests passing**.
+- Tests: **187/187 offline tests passing** (includes canary unit tests).
 - `npm test` is offline only. It does **not** detect upstream breakage.
 - Live checks exist in `scripts/provider-check.js` and `scripts/provider-matrix.js`.
-- Live checks currently verify stream counts, not playback. `ffprobe` is manual.
+- Playback checks live in `canary/`; they use `ffprobe` + `ffmpeg` and a real
+  addon request. A local Akwam case has passed end to end.
 - Local test server runs at `http://localhost:7777`.
 - macOS Stremio ffprobe path: `/Applications/Stremio.app/Contents/MacOS/ffprobe`.
-- Docker/canary will need its own `ffprobe` binary (`ffmpeg` package).
+- The canary Docker image installs Alpine `ffmpeg`/`ffprobe`, which includes the
+  DASH demuxer; the local Homebrew ffmpeg may not.
 - Caches: `.streams_cache`, `providers/.cache`, `providers/hianime/.hianime_cache`.
 - `HLS_PROXY_SECRET` is set in local `.env` so proxy URLs survive restarts.
 - `.env` and `cookies.txt` are local secrets and must never be committed.
@@ -96,6 +100,7 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 | [scripts/provider-check.js](scripts/provider-check.js) | Single-provider live harness |
 | [scripts/provider-matrix.js](scripts/provider-matrix.js) | Multi-provider matrix runner |
 | [scripts/provider-cases.json](scripts/provider-cases.json) | Current shared test titles |
+| [canary/](canary/) | Separate playback canary, report publisher, Compose service, and Ansible timer |
 | [test/](test/) | Offline parser/unit tests and fixtures |
 | [utils/hlsProxy.js](utils/hlsProxy.js) | Signed HLS proxy, presets, token propagation, PNG/TS unwrap |
 | [server.js](server.js) | Express server, manifest routes, `/proxy/vidzee`, `/proxy/vidsrc` |
@@ -106,7 +111,8 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 
 - `.env` — local secrets/configuration. Gitignored. Never commit.
 - `cookies.txt` — FebBox `ui` token(s). Removed from the Git index; keep the local file and never commit it.
-- `provider-health.json` — to be created by the canary. Commit only sanitized results, not tokens.
+- `canary/data/` — raw canary state, events, incidents, and local report. Gitignored. Never commit.
+- `canary/.env` — canary addon key and GitHub report token. Gitignored. Never commit.
 
 ---
 
@@ -219,10 +225,10 @@ git merge upstream/master
 
 ---
 
-## Workstream 1 — Provider health checks and weekly automation
+## Workstream 1 — Provider health checks and canary automation
 
-This is the foundation for the daily/weekly cron job. Do this before adding more
-providers.
+This is the foundation for the daily canary. The app is built; deploy and verify
+it on the VPS before relying on it for provider work.
 
 ### The three test layers
 
@@ -230,79 +236,111 @@ providers.
 |---|---|---|
 | `npm test` | Offline parser/unit tests | **No** |
 | `provider-check` / `provider-matrix` | Live resolution: streams returned, errors, TLS, timeouts | **Sometimes** |
-| `provider-canary` (to build) | Live playback: stream exists and `ffprobe` can read it | **Yes** |
+| `canary/` | Live playback: `ffprobe` + `ffmpeg` decode through the addon proxy routes | **Yes** |
 
-Current gap: a provider can return stale/dead URLs and `provider-check` will
-still report `OK`. The canary must probe playback.
+`provider-check` can report `OK` for a stale or dead URL. The canary is the
+layer that proves playback.
 
-### Build `scripts/provider-canary.js`
+### Canary app
 
-- [ ] Add a canary cases file (`scripts/canary-cases.json` or extend `provider-cases.json`)
-  with at least one movie and one TV case per provider.
-- [ ] Support `--provider <id>`, `--all`, `--json`, `--probe`, `--timeout`.
-- [ ] Run with `DISABLE_CACHE=true`.
-- [ ] Require a minimum stream count (usually 1–2).
-- [ ] Flatten nested provider results (VidSrc returns groups, not a flat list).
-- [ ] Pick the top 1–2 streams and run `ffprobe`.
-- [ ] Verify: exit status 0, video stream present, plausible duration, expected resolution.
-- [ ] Use `FFPROBE_PATH` env var; default to `ffprobe` on Linux and the Stremio path on macOS.
-- [ ] Ensure the addon server is running for proxy-based providers (VidSrc/VidZee).
-- [ ] Use a dedicated ShowBox canary cookie; classify expiry separately.
-- [ ] Never log tokens or cookies.
-- [ ] Write `provider-health.json` with timestamp, status, stream count, probe result, error class.
-- [ ] Add `npm run providers:canary`.
+The canary is a separate app under `canary/` with its own `package.json`,
+`Dockerfile`, Compose file, and Ansible playbook/timer. It talks to the addon
+over HTTP and does not import provider code. The addon stays bound to
+`127.0.0.1`; the canary uses host networking on the VPS and no public port.
 
-### Status model
+- [x] `canary/cases.json` covers every enabled provider with movie/TV cases.
+- [x] CLI: `--provider`, `--case`, `--list`, `--no-publish`, `--force-publish`.
+- [x] `X-Canary: 1` cache bypass; `X-Canary-Origin` keeps proxy playback on
+  loopback even when `PUBLIC_BASE_URL` is set.
+- [x] Select up to two provider streams and reject 4KHDHub placeholders.
+- [x] `ffprobe` metadata, `ffmpeg -f null` decode, and seek decode.
+- [x] DASH demuxer check and explicit `-f dash` for the VidLink proxy manifest.
+- [x] Redact URLs, signed parameters, cookies, and keys before persistence.
+- [x] Raw history in `canary/data/` (`state.json`, `events.jsonl`,
+  `incidents.jsonl`); local report in `canary/data/report/`.
+- [x] Publish to the `canary-reports` branch on state change or once per UTC day.
+- [x] Separate Compose service and Ansible/systemd timer.
+- [ ] Deploy the canary to the VPS and verify the first published report.
+- [ ] Add optional alerting (webhook or GitHub issue) on new incidents.
+- [ ] Add a deliberately broken stream fixture and assert the canary fails it.
+- [ ] Add a dedicated ShowBox canary cookie if the shared cookie expires often.
+
+### State model
 
 ```text
-OK
-NO_STREAMS
-DEAD_LINKS
-AUTH_EXPIRED
-UPSTREAM_CHANGED
-BLOCKED
-TIMEOUT
-DISABLED
+healthy   every configured case passed
+degraded  at least one case passed and at least one failed
+broken    every case failed on two consecutive runs
+blocked   every failure is a Cloudflare/geo/CAPTCHA block; never bypassed
+unknown   no usable playback result (for example, missing DASH demuxer)
 ```
 
-### Failure policy
+`failureStreak` only advances on all-failure runs. A single timeout, 429, or
+skipped DASH case does not immediately mark a provider broken. The canary does
+not edit code, disable providers, or delete provider modules.
 
-- [ ] 1 failure → warning
-- [ ] 2 consecutive failures → degraded
-- [ ] 3 consecutive failures → disable by default + open issue
-- [ ] Human confirmation before deleting provider code
+The current runner does not try to distinguish Cloudflare from other no-stream
+failures. Known blocked providers (1Shows, MP4Hydra, the `thenaukriadda`/driveseed
+chain) stay out of `cases.json`; the manual AI workflow ignores them.
 
-Do not auto-remove after one failed run. CDN outages, geo changes, rate limits,
-and expired cookies all produce false positives.
+### Report branch
+
+The publisher writes an orphan branch named `canary-reports`:
+
+```text
+README.md
+latest.json
+REPORT.md
+incidents.jsonl
+```
+
+It commits only when the provider state/case signature changes or when the
+first run of a new UTC day occurs. `CANARY_PUBLISH_ALWAYS=true` and
+`--force-publish` are explicit overrides. The branch is report-only and is not
+deployed; the addon CI only runs on `master`.
+
+Use a fine-grained GitHub token with `contents:write` on the repository, or a
+deploy key. Keep it in `canary/.env` on the VPS, never in Git. A separate report
+repository gives stronger isolation because fine-grained tokens are not
+branch-scoped.
+
+### Manual AI workflow
+
+The current process is manual on the Mac; there is no autonomous fix/add agent.
+
+1. `git fetch origin canary-reports`
+2. Read `REPORT.md` and `latest.json`.
+3. Ignore `blocked` providers; prioritize `broken` and `degraded`.
+4. Give the report and the addon checkout to the AI.
+5. Ask it to patch only the provider module, adapter, registry notes, and tests.
+6. Run `npm test` and the relevant canary case.
+7. Open a PR; review and merge manually. Do not push directly to `master`.
 
 ### Automation design
 
-- [ ] Daily deterministic canary: shell/code job, no model required.
-- [ ] Agent runs only when the canary reports failures.
+- [x] Daily deterministic canary on the VPS via systemd timer, no model required.
+- [x] State changes and daily digest published to GitHub.
 - [ ] Weekly discovery job: fetch maintained manifests, diff provider IDs, append
   new candidates to `PROVIDER_CANDIDATES.md`.
 - [ ] Human approval for new providers and removals.
-- [ ] Optional: OpenCode `automation.create` job for daily canary or failure prompt.
-
-Suggested split:
-
-1. **Daily:** `npm run providers:canary -- --all --json`
-2. **On failure:** agent reproduces, diagnoses, patches, re-runs canary
-3. **Weekly:** manifest diff → candidate doc → shortlist audit
-4. **Manual:** approve removal/disable and new provider merges
+- [ ] Optional: OpenCode `automation.create` job for a failure prompt. Not needed
+  while the manual AI workflow is in use.
 
 ### Definition of done
 
-- [ ] Canary runs against every enabled provider.
+- [x] Canary cases exist for every enabled provider.
+- [x] Playback is verified with `ffprobe` and `ffmpeg`, not stream counts.
+- [x] Health history is written and survives container restarts.
+- [x] A daily cron/timer entry exists.
+- [x] Failure report is readable without opening raw logs.
+- [x] Existing offline tests remain offline and fast.
 - [ ] Canary detects a deliberately broken stream URL.
-- [ ] Health history is written and survives restarts.
-- [ ] A daily cron/automation entry exists.
-- [ ] Failure report is readable without opening raw logs.
-- [ ] Existing offline tests remain offline and fast.
+- [ ] First VPS report is published and reviewed.
 
 ### Relevant docs
 
 - [PROVIDERS.md](PROVIDERS.md) — current status and verification definition
+- [canary/README.md](canary/README.md) — canary setup, state model, report branch
 - [scripts/provider-check.js](scripts/provider-check.js)
 - [scripts/provider-matrix.js](scripts/provider-matrix.js)
 - [scripts/provider-cases.json](scripts/provider-cases.json)

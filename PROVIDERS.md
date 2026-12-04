@@ -3,7 +3,8 @@
 This file tracks provider health and the workflow used to revive them. It is a
 snapshot, not a guarantee: these sites rotate domains and change markup often.
 
-**Last baseline:** 2026-12-01  
+**Last baseline:** 2026-12-02
+
 **Environment:** macOS, Node 24, no VPN/proxy, provider caches bypassed.
 
 **Future backlog:** see [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md) for the
@@ -77,7 +78,26 @@ ffprobe -v error -show_entries stream=codec_name,codec_type,width,height \
   "http://localhost:7777/proxy/vidzee/file.m3u8?u=...&s=..."
 ```
 
-The ffprobe build used for this audit cannot parse DASH manifests (public MPDs fail too), so VidLink was verified with `dash.js` in Chrome instead; the production `/proxy/vidlink` route reached `readyState 4` and played ~19 seconds.
+The local Homebrew ffprobe build used for the first audit cannot parse DASH
+manifests (public MPDs fail too), so VidLink was initially verified with
+`dash.js` in Chrome; the production `/proxy/vidlink` route reached `readyState 4`
+and played ~19 seconds. The canary's Alpine image includes the DASH demuxer, and
+the canary passes `-f dash` for the VidLink proxy manifest.
+
+## Canary playback checks
+
+`canary/` is the repeatable playback layer. It selects the provider's streams
+from the addon response and runs `ffprobe` plus `ffmpeg -f null` decode, with a
+seek check when the duration allows it.
+
+```bash
+npm run canary:list
+node --env-file=.env canary/src/index.js --provider akwam --case inception --no-publish
+```
+
+The canary sends `X-Canary: 1` to bypass the stream cache and `X-Canary-Origin`
+to keep proxy playback on loopback. Raw state/history stays in `canary/data/`;
+only the redacted report is published to `canary-reports`.
 
 ## Baseline (2026-11-30)
 

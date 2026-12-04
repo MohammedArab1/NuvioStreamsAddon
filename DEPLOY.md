@@ -15,6 +15,8 @@ Stremio
 
 The container publishes port 7777 on loopback only. Cloudflare Tunnel is the
 public entry point, so the addon is not exposed on the LAN or public interfaces.
+The playback canary is a separate host-network service; it calls the same
+loopback endpoint and never publishes a port.
 
 If `ADDON_ACCESS_KEY` is set, the public URL still requires the addon key before
 Stremio can install or stream.
@@ -144,6 +146,64 @@ The playbook deploys to:
 
 Update `inventory.yaml` and `app_dir` in `playbook.yaml` if those differ.
 
+## Canary deployment
+
+The playback canary is a separate app in `canary/`. It has its own Compose
+file and Ansible playbook/timer, so it can be updated independently of the
+addon. It uses host networking to reach the loopback-bound addon and does not
+publish a port.
+
+First-time setup on the VPS:
+
+```bash
+cd /home/mohammed-arab/Desktop/Programming/NuvioStreamsAddon
+cp canary/.env.example canary/.env
+mkdir -p canary/data
+# Set ADDON_ACCESS_KEY and CANARY_GITHUB_REPOSITORY/CANARY_GITHUB_TOKEN.
+$EDITOR canary/.env
+```
+
+Keep `CANARY_ADDON_URL=http://127.0.0.1:7777`. The canary sends
+`X-Canary-Origin: http://127.0.0.1:7777`, so proxy playback stays on loopback
+even when the addon has `PUBLIC_BASE_URL` set.
+
+Build and run one canary pass:
+
+```bash
+cd canary
+docker compose build
+docker compose run --rm canary --provider akwam --case inception --no-publish
+docker compose run --rm canary
+```
+
+The first full run writes state and history to `canary/data/` on the host and
+publishes the redacted report to the `canary-reports` branch. The publisher
+only commits on a state change or the first run of a new UTC day.
+
+Install the daily timer:
+
+```bash
+ansible-playbook -i inventory.yaml canary/ansible/playbook.yaml
+```
+
+The timer runs daily at 04:15 with a 20-minute randomized delay. Check it with:
+
+```bash
+systemctl list-timers nuvio-canary.timer
+journalctl -u nuvio-canary.service --since today
+```
+
+On the Mac, read the report with:
+
+```bash
+git fetch origin canary-reports
+git show FETCH_HEAD:REPORT.md
+```
+
+The report contains no signed stream URLs, cookies, access keys, or query
+parameters. Use a fine-grained GitHub token with `contents:write` on the
+repository; keep it in `canary/.env` on the VPS, not in Git.
+
 ## Cloudflare Tunnel
 
 The tunnel ingress should point at loopback:
@@ -268,6 +328,12 @@ Chrome also keeps its own host cache at `chrome://net-internals/#dns`; use
 - The key appears in the URL path by design; keep request logs redacted and do
   not put the install URL in screenshots or public tickets.
 - Treat `.env` and FebBox cookies as credentials.
+- `canary/.env` contains the addon key and the GitHub report token. Keep it mode
+  `0600`; the canary Ansible playbook enforces that.
+- The canary has no public port. Do not add one; it uses host networking only to
+  reach the loopback addon.
+- Use a fine-grained GitHub token for the report branch. A separate report
+  repository gives stronger isolation.
 - If a token was ever committed or pushed, rotate it.
 - Keep `TRUST_PROXY=1` in Compose so rate limits and `req.ip` use the
   cloudflared client address rather than the Docker bridge gateway.

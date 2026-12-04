@@ -49,7 +49,19 @@ function readParam(pathParams, query, key) {
     return pathParams[key] !== undefined ? pathParams[key] : firstValue(query[key]);
 }
 
-function parseRequestConfig({ pathname, query = {} } = {}) {
+function normalizeCanaryOrigin(value) {
+    try {
+        const parsed = new URL(String(value));
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+        if (!['127.0.0.1', 'localhost', '::1', '[::1]'].includes(parsed.hostname)) return null;
+        if (parsed.username || parsed.password || parsed.search || parsed.hash) return null;
+        return parsed.origin;
+    } catch (_) {
+        return null;
+    }
+}
+
+function parseRequestConfig({ pathname, query = {}, headers = {} } = {}) {
     const sdkConfig = addonAuth.parseSdkConfigFromPath(pathname);
     const pathParams = extractPathParams(pathname);
     const config = {};
@@ -63,6 +75,14 @@ function parseRequestConfig({ pathname, query = {} } = {}) {
         config.accessKey = safeDecode(accessKey, { field: 'key', maxLength: 4096 });
     }
     config.authorized = addonAuth.isValidAccessKey(config.accessKey);
+
+    if (String(headers['x-canary'] || '') === '1') {
+        config.bypassCache = true;
+        const canaryOrigin = normalizeCanaryOrigin(headers['x-canary-origin']);
+        if (canaryOrigin && config.authorized === true) {
+            config.canaryOrigin = canaryOrigin;
+        }
+    }
 
     const cookie = readParam(pathParams, query, 'cookie');
     if (cookie) {

@@ -1,0 +1,76 @@
+- name: Deploy the Nuvio provider canary
+  hosts: home-vps
+  become: true
+
+  vars:
+    canary_root: /home/mohammed-arab/Desktop/Programming/NuvioStreamsAddon
+
+  tasks:
+    - name: Check the canary Compose file
+      ansible.builtin.stat:
+        path: '{{ canary_root }}/canary/docker-compose.yml'
+      register: canary_compose
+
+    - name: Fail when the canary app is not checked out
+      ansible.builtin.fail:
+        msg: >-
+          The canary app is missing at {{ canary_root }}/canary. Deploy the
+          repository checkout first.
+      when: not canary_compose.stat.exists
+
+    - name: Check the canary environment file
+      ansible.builtin.stat:
+        path: '{{ canary_root }}/canary/.env'
+      register: canary_env
+
+    - name: Fail when the canary environment file is missing
+      ansible.builtin.fail:
+        msg: >-
+          Create {{ canary_root }}/canary/.env from
+          {{ canary_root }}/canary/.env.example and set ADDON_ACCESS_KEY,
+          CANARY_GITHUB_REPOSITORY, CANARY_GITHUB_TOKEN, and
+          CANARY_ADDON_URL.
+      when: not canary_env.stat.exists
+
+    - name: Secure the canary environment file
+      ansible.builtin.file:
+        path: '{{ canary_root }}/canary/.env'
+        mode: '0600'
+
+    - name: Ensure the canary data directory exists
+      ansible.builtin.file:
+        path: '{{ canary_root }}/canary/data'
+        state: directory
+        owner: '{{ ansible_user }}'
+        mode: '0750'
+
+    - name: Build the canary image
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - -f
+          - '{{ canary_root }}/canary/docker-compose.yml'
+          - build
+      args:
+        chdir: '{{ canary_root }}/canary'
+      changed_when: true
+
+    - name: Install the canary systemd service
+      ansible.builtin.template:
+        src: templates/nuvio-canary.service.j2
+        dest: /etc/systemd/system/nuvio-canary.service
+        mode: '0644'
+
+    - name: Install the canary systemd timer
+      ansible.builtin.template:
+        src: templates/nuvio-canary.timer.j2
+        dest: /etc/systemd/system/nuvio-canary.timer
+        mode: '0644'
+
+    - name: Enable and start the canary timer
+      ansible.builtin.systemd:
+        name: nuvio-canary.timer
+        enabled: true
+        state: started
+        daemon_reload: true

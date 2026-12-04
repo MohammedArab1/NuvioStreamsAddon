@@ -1,0 +1,14 @@
+[Unit]
+Description=Nuvio provider canary
+Documentation=https://github.com/MohammedArab1/NuvioStreamsAddon/tree/master/canary
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory={{ canary_root }}/canary
+ExecStart=/usr/bin/flock -n /run/nuvio-canary.lock /usr/bin/env docker compose -f {{ canary_root }}/canary/docker-compose.yml run --rm canary
+TimeoutStartSec=45min
+Nice=10
+StandardOutput=journal
+StandardError=journal

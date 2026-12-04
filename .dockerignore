@@ -8,6 +8,7 @@ cookies.txt
 .streams_cache
 providers/.cache
 providers/hianime/.hianime_cache
+canary
 npm-debug.log*
 *.log
 .DS_Store

@@ -1,0 +1,311 @@
+{
+    "providers": [
+        {
+            "id": "akwam",
+            "label": "Akwam",
+            "aliases": ["akwam"],
+            "cases": [
+                {
+                    "id": "bab-al-hara-s1e1",
+                    "type": "series",
+                    "imdbId": "tt1999065",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "Bab Al-Hara S01E01"
+                },
+                {
+                    "id": "inception",
+                    "type": "movie",
+                    "imdbId": "tt1375666",
+                    "title": "Inception"
+                }
+            ]
+        },
+        {
+            "id": "arabseed",
+            "label": "ArabSeed",
+            "aliases": ["arabseed"],
+            "cases": [
+                {
+                    "id": "inception",
+                    "type": "movie",
+                    "imdbId": "tt1375666",
+                    "title": "Inception"
+                },
+                {
+                    "id": "bab-al-hara-s13e1",
+                    "type": "series",
+                    "imdbId": "tt1999065",
+                    "season": 13,
+                    "episode": 1,
+                    "title": "Bab Al-Hara S13E01"
+                }
+            ]
+        },
+        {
+            "id": "cimacloud",
+            "label": "CimaCloud",
+            "aliases": ["cimacloud"],
+            "cases": [
+                {
+                    "id": "inception",
+                    "type": "movie",
+                    "imdbId": "tt1375666",
+                    "title": "Inception"
+                },
+                {
+                    "id": "breaking-bad-s1e1",
+                    "type": "series",
+                    "imdbId": "tt0903747",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "Breaking Bad S01E01"
+                }
+            ]
+        },
+        {
+            "id": "castle",
+            "label": "Castle",
+            "aliases": ["castle"],
+            "cases": [
+                {
+                    "id": "inception",
+                    "type": "movie",
+                    "imdbId": "tt1375666",
+                    "title": "Inception"
+                },
+                {
+                    "id": "breaking-bad-s1e1",
+                    "type": "series",
+                    "imdbId": "tt0903747",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "Breaking Bad S01E01"
+                }
+            ]
+        },
+        {
+            "id": "vegamovies",
+            "label": "VegaMovies",
+            "aliases": ["vegamovies"],
+            "cases": [
+                {
+                    "id": "inception",
+                    "type": "movie",
+                    "imdbId": "tt1375666",
+                    "title": "Inception"
+                },
+                {
+                    "id": "breaking-bad-s1e1",
+                    "type": "series",
+                    "imdbId": "tt0903747",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "Breaking Bad S01E01"
+                }
+            ]
+        },
+        {
+            "id": "streamflix",
+            "label": "StreamFlix",
+            "aliases": ["streamflix"],
+            "cases": [
+                {
+                    "id": "inception",
+                    "type": "movie",
+                    "imdbId": "tt1375666",
+                    "title": "Inception"
+                }
+            ]
+        },
+        {
+            "id": "vidlink",
+            "label": "VidLink",
+            "aliases": ["vidlink"],
+            "cases": [
+                {
+                    "id": "inception",
+                    "type": "movie",
+                    "imdbId": "tt1375666",
+                    "title": "Inception"
+                },
+                {
+                    "id": "breaking-bad-s1e1",
+                    "type": "series",
+                    "imdbId": "tt0903747",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "Breaking Bad S01E01"
+                }
+            ]
+        },
+        {
+            "id": "vixsrc",
+            "label": "Vixsrc",
+            "aliases": ["vixsrc"],
+            "cases": [
+                {
+                    "id": "shawshank",
+                    "type": "movie",
+                    "imdbId": "tt0111161",
+                    "title": "The Shawshank Redemption"
+                },
+                {
+                    "id": "breaking-bad-s1e1",
+                    "type": "series",
+                    "imdbId": "tt0903747",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "Breaking Bad S01E01"
+                }
+            ]
+        },
+        {
+            "id": "vidzee",
+            "label": "VidZee",
+            "aliases": ["vidzee"],
+            "cases": [
+                {
+                    "id": "shawshank",
+                    "type": "movie",
+                    "imdbId": "tt0111161",
+                    "title": "The Shawshank Redemption"
+                },
+                {
+                    "id": "breaking-bad-s1e1",
+                    "type": "series",
+                    "imdbId": "tt0903747",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "Breaking Bad S01E01"
+                }
+            ]
+        },
+        {
+            "id": "moviebox",
+            "label": "MovieBox",
+            "aliases": ["moviebox"],
+            "cases": [
+                {
+                    "id": "dune-part-two",
+                    "type": "movie",
+                    "imdbId": "tt15239678",
+                    "title": "Dune: Part Two"
+                },
+                {
+                    "id": "breaking-bad-s1e1",
+                    "type": "series",
+                    "imdbId": "tt0903747",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "Breaking Bad S01E01"
+                }
+            ]
+        },
+        {
+            "id": "hdhub4u",
+            "label": "HDHub4u",
+            "aliases": ["hdhub4u"],
+            "cases": [
+                {
+                    "id": "shawshank",
+                    "type": "movie",
+                    "imdbId": "tt0111161",
+                    "title": "The Shawshank Redemption"
+                },
+                {
+                    "id": "breaking-bad-s1e1",
+                    "type": "series",
+                    "imdbId": "tt0903747",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "Breaking Bad S01E01"
+                }
+            ]
+        },
+        {
+            "id": "4khdhub",
+            "label": "4KHDHub",
+            "aliases": ["4khdhub"],
+            "cases": [
+                {
+                    "id": "shawshank",
+                    "type": "movie",
+                    "imdbId": "tt0111161",
+                    "title": "The Shawshank Redemption"
+                },
+                {
+                    "id": "breaking-bad-s1e1",
+                    "type": "series",
+                    "imdbId": "tt0903747",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "Breaking Bad S01E01"
+                }
+            ]
+        },
+        {
+            "id": "moviesdrive",
+            "label": "MoviesDrive",
+            "aliases": ["moviesdrive"],
+            "cases": [
+                {
+                    "id": "dune-part-two",
+                    "type": "movie",
+                    "imdbId": "tt15239678",
+                    "title": "Dune: Part Two"
+                },
+                {
+                    "id": "breaking-bad-s5e1",
+                    "type": "series",
+                    "imdbId": "tt0903747",
+                    "season": 5,
+                    "episode": 1,
+                    "title": "Breaking Bad S05E01"
+                }
+            ]
+        },
+        {
+            "id": "vidsrc",
+            "label": "VidSrc",
+            "aliases": ["vidsrc"],
+            "cases": [
+                {
+                    "id": "shawshank",
+                    "type": "movie",
+                    "imdbId": "tt0111161",
+                    "title": "The Shawshank Redemption"
+                },
+                {
+                    "id": "breaking-bad-s1e1",
+                    "type": "series",
+                    "imdbId": "tt0903747",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "Breaking Bad S01E01"
+                }
+            ]
+        },
+        {
+            "id": "showbox",
+            "label": "ShowBox",
+            "aliases": ["showbox", "pstream", "🌐 showbox ⚡"],
+            "cases": [
+                {
+                    "id": "shawshank",
+                    "type": "movie",
+                    "imdbId": "tt0111161",
+                    "title": "The Shawshank Redemption"
+                },
+                {
+                    "id": "breaking-bad-s1e1",
+                    "type": "series",
+                    "imdbId": "tt0903747",
+                    "season": 1,
+                    "episode": 1,
+                    "title": "Breaking Bad S01E01"
+                }
+            ]
+        }
+    ]
+}

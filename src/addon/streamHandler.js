@@ -354,6 +354,7 @@ function createStreamHandler(deps) {
                     topmovies: EXTERNAL_TOPMOVIES_URL
                 },
                 cache: streamCache,
+                bypassCache: requestSpecificConfig.bypassCache === true,
                 timeoutMs: 45000
             });
 

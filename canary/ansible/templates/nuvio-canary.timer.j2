@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the Nuvio provider canary daily
+Documentation=https://github.com/MohammedArab1/NuvioStreamsAddon/tree/master/canary
+
+[Timer]
+OnCalendar=*-*-* 04:15:00
+RandomizedDelaySec=20m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

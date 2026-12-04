@@ -1,0 +1,14 @@
+{
+    "name": "nuvio-canary",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Self-contained playback canary for the Nuvio Streams addon",
+    "main": "src/index.js",
+    "scripts": {
+        "start": "node src/index.js",
+        "test": "node --test"
+    },
+    "engines": {
+        "node": ">=22.0.0"
+    }
+}

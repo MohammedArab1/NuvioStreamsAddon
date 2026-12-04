@@ -114,6 +114,22 @@ checks every outbound URL with `src/net/urlSafety`.
 and provider arguments. Optional stream metadata (`bingeGroup`, `filename`, `videoSize`) remains a
 provider-by-provider refinement.
 
+## Canary
+
+`canary/` is a separate app with its own Compose file and Ansible timer. It does
+not import provider code; it requests `/stream/...` over HTTP, selects the
+provider's streams, and verifies playback with `ffprobe` and `ffmpeg`.
+
+- `X-Canary: 1` bypasses the stream cache for that request.
+- `X-Canary-Origin` may override the proxy origin only with a valid addon key
+  and a loopback origin. This keeps canary playback off the public tunnel.
+- Raw state/history stays in `canary/data/`; only redacted reports are pushed
+  to the orphan `canary-reports` branch.
+- The publisher commits on a state/case change or once per UTC day.
+
+The headers are diagnostics, not authentication. A caller still needs the
+addon access key when auth is enabled.
+
 ## Security invariants
 
 - Production requires `ADDON_ACCESS_KEY` (32+ chars) unless

@@ -169,7 +169,8 @@ async function fetchOneProvider(provider, context) {
         cacheCookie
     ];
 
-    const cached = context.cache ? await context.cache.get(...cacheArgs) : null;
+    const cacheEnabled = Boolean(context.cache) && context.bypassCache !== true;
+    const cached = cacheEnabled ? await context.cache.get(...cacheArgs) : null;
     if (cached) {
         logger.info('[stream-service] Cache hit', { provider: label, streams: cached.length });
         return finalizeStreams(cached, provider, context);
@@ -192,7 +193,7 @@ async function fetchOneProvider(provider, context) {
             }
 
             if (streams && streams.length > 0) {
-                if (context.cache) {
+                if (cacheEnabled) {
                     await context.cache.save(...cacheArgs.slice(0, 3), streams, 'ok', ...cacheArgs.slice(3));
                 }
                 logger.info('[stream-service] Provider returned streams', {
@@ -208,7 +209,7 @@ async function fetchOneProvider(provider, context) {
                 attempt,
                 maxAttempts
             });
-            if (attempt === maxAttempts && context.cache) {
+            if (attempt === maxAttempts && cacheEnabled) {
                 await context.cache.save(...cacheArgs.slice(0, 3), [], 'failed', ...cacheArgs.slice(3));
             }
         } catch (error) {
@@ -219,7 +220,7 @@ async function fetchOneProvider(provider, context) {
                 maxAttempts,
                 error
             });
-            if (attempt === maxAttempts && context.cache) {
+            if (attempt === maxAttempts && cacheEnabled) {
                 await context.cache.save(...cacheArgs.slice(0, 3), [], 'failed', ...cacheArgs.slice(3));
             }
         }

@@ -37,6 +37,34 @@ test('parses quality, codec, cookie, and provider preferences', () => {
     assert.deepEqual(config.cookies, ['ui=one', 'ui=two']);
 });
 
+test('enables canary cache bypass and a loopback playback origin', () => {
+    const { config } = parseRequestConfig({
+        pathname: '/stream/movie/tt0111161.json',
+        query: {},
+        headers: {
+            'x-canary': '1',
+            'x-canary-origin': 'http://127.0.0.1:7777'
+        }
+    });
+
+    assert.equal(config.bypassCache, true);
+    assert.equal(config.canaryOrigin, 'http://127.0.0.1:7777');
+});
+
+test('rejects non-loopback canary origins', () => {
+    const { config } = parseRequestConfig({
+        pathname: '/stream/movie/tt0111161.json',
+        query: {},
+        headers: {
+            'x-canary': '1',
+            'x-canary-origin': 'https://example.com'
+        }
+    });
+
+    assert.equal(config.bypassCache, true);
+    assert.equal(config.canaryOrigin, undefined);
+});
+
 test('rejects malformed JSON configuration', () => {
     assert.throws(
         () =>
