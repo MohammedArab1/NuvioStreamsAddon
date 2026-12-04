@@ -393,6 +393,27 @@ const PROVIDERS = [
             ctx.title || null,
             ctx.year || null
         ]
+    },
+    {
+        id: '7movies',
+        name: '7Movies',
+        modulePath: './7movies',
+        adapterPath: './adapters/7movies',
+        exportName: 'get7MoviesStreams',
+        envFlag: 'ENABLE_7MOVIES_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['vidlink.pro', 'enc-dec.app', 'hakunaymatata.com'],
+        status: 'working',
+        notes: 'Added 2026-12-04: general English movies/TV. Encrypts the TMDB ID through enc-dec.app, then uses VidLink’s non-webkit API to return direct bcdn MP4 qualities (4K/1080p/480p). The CDN rejects a desktop Chrome user agent, so streams carry the provider’s okhttp user agent through Stremio proxy headers; no signed proxy route is needed. Verified Inception and Breaking Bad S01E01 with ffprobe and ffmpeg decode.',
+        buildArgs: (ctx) => [
+            ctx.tmdbId,
+            ctx.mediaType,
+            ctx.seasonNum,
+            ctx.episodeNum,
+            ctx.title || null,
+            ctx.year || null
+        ]
     }
 ];
 

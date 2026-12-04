@@ -62,7 +62,7 @@ returns links but fails playback is **not** viable.
 
 | Candidate | Result |
 |---|---|
-| **7Movies** | **Viable**: 4 direct MP4 streams for movie (4K/1080p/480p) and 4 for TV (1080p/720p/480p); `ffprobe` and `ffmpeg` decode pass. Direct `bcdn.hakunaymatata.com` URLs need only a `User-Agent` |
+| **7Movies** | **Implemented 2026-12-04**: 4 direct MP4 streams for movie (4K/1080p/480p) and 4 for TV (1080p/720p/480p); `ffprobe`, `ffmpeg` decode, and a 5-second seek pass. The addon canary passes movie and TV. Direct `bcdn.hakunaymatata.com` URLs need the `okhttp/4.12.0` media user agent |
 | **Movy** | **Viable**: 10 HLS streams for movie and TV (4K/1080p/…); `ffprobe` and `ffmpeg` decode pass. Requires `Referer`/`Origin`; needs an HLS proxy preset |
 | **FlyStream** | 0 streams; API returns HTTP 403 |
 | **Bingr** | 2 streams; the direct Cinezo 4K MP4 passes real decode, but the Cinezo HLS variant fails on `.jpg` segment extensions. Aggregator, not a clean first port |
@@ -82,9 +82,9 @@ returns links but fails playback is **not** viable.
 | **VidEasy / VidFast / VidLove** | Embed/aggregator paths; not a clean direct source |
 
 **Conclusion:** the old P1 list is stale, but the refreshed sources produced two
-clean candidates. Port **7Movies** first because its direct MP4 path is simpler;
-**Movy** is the next HLS candidate, pending a signed proxy preset. Re-audit
-Arabic-Nuvio, Plugins-TJ, and NiakVIO entries in a later pass.
+clean candidates. **7Movies** is implemented; **Movy** is the next HLS candidate,
+pending a signed proxy preset. Re-audit Arabic-Nuvio, Plugins-TJ, and NiakVIO
+entries in a later pass.
 
 ## P1 — port next
 
@@ -99,7 +99,7 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **VegaMovies** | Movie/TV | en, hi | MKV 1080p | allinone, cb | **Implemented 2026-12-02**: Typesense + season-aware Nexdrive/fastdl → Google MKV; verified Inception and Breaking Bad S01E01 with ffprobe | Google MKV lacks range support; 1080p can be V-Cloud/Cloudflare-gated |
 | **1Shows** | Movie/TV | en, hi | MP4, MKV, HLS | allinone | **Blocked 2026-12-02**: `api.viduki.net` returns Cloudflare `cf-mitigated: challenge`; no bypass | Heavily obfuscated; highest porting effort |
 | **VidRock** | Movie/TV | en | HLS | allinone, cb, michat, phisher | **Implemented 2026-12-03**: AES-256-GCM API + signed `/proxy/vidrock` HLS preset; verified Inception 1080p and Breaking Bad S01E01 720p with the canary | Atlas/Astra return 502/PNG placeholders and are skipped; AES key may rotate |
-| **7Movies** | Movie/TV | en | MP4 | direct-streams | **Audited 2026-12-04**: 4 direct streams per title; 4K/1080p/480p movie and 1080p/720p/480p TV; real decode passes | Uses VidLink/enc-dec upstream; direct CDN needs a User-Agent |
+| **7Movies** | Movie/TV | en | MP4 | direct-streams | **Implemented 2026-12-04**: 4 direct streams per title; 4K/1080p/480p movie and 1080p/720p/480p TV; real decode and canary pass | Uses VidLink/enc-dec upstream; direct CDN needs the `okhttp` media user agent |
 | **Movy** | Movie/TV | en | HLS | direct-streams | **Audited 2026-12-04**: 10 streams per title; 4K/1080p/… movie and TV; real decode passes | Requires Referer/Origin; needs a signed HLS proxy preset |
 | **Cinevibe** | Movie/TV | en | Embed | michat, phisher, yoruix | **Retired/embed-only 2026-12-03**: old `cinevibe.asia` API is gone; `cinevibe.to` redirects to `cinevibe.cc`, a discovery site embedding `0vidads.top` | Do not port without a new direct API |
 | **CinemaCity** | Movie/TV | en, hi, ar | HLS | allinone, yoruix | **Blocked 2026-12-03**: `cinemacity.cc` returns Cloudflare 403; the available implementation fetches through `cc.realbestia.com` | Do not build the proxy bypass |
@@ -111,8 +111,8 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **Goated** | Movie/TV | en, hi, ru, es | MP4, MKV, HLS | allinone | **Audited 2026-12-04**: 0 streams across movie/TV tests | Low priority |
 | **Peachify** | Movie/TV | en, hi, te, ta, pt | MP4, HLS | allinone | Multi-language general source | Cloudflare Worker-based; not a clean direct port |
 
-**Next step:** port **7Movies** first, then evaluate **Movy** with a signed HLS
-proxy preset. The old P1 list remains stale: 1Shows is Cloudflare-blocked,
+**Next step:** evaluate **Movy** with a signed HLS proxy preset. The old P1 list
+remains stale: 1Shows is Cloudflare-blocked,
 Cinevibe is retired/embed-only, CinemaCity needs a Cloudflare proxy, PlayIMDb and
 MoonFlix are disabled upstream, and Vidnest's backend is gone. Streamflix remains
 movies-only because its TV episode path is locked behind Firebase permissions.
