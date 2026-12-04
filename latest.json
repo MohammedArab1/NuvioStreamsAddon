@@ -1,59 +1,24 @@
 {
-  "generatedAt": "2026-12-04T01:59:01.788Z",
-  "runId": "835c95ee-1115-4c1a-ba8a-2a4cde2d2c20",
+  "generatedAt": "2026-12-04T09:23:46.134Z",
+  "runId": "6aa0aa5f-ff69-49ed-aaeb-917a1d890d65",
   "addon": "http://127.0.0.1:7777/",
   "summary": {
     "total": 15,
     "healthy": 12,
-    "degraded": 1,
-    "broken": 2,
+    "degraded": 2,
+    "broken": 1,
     "blocked": 0,
     "unknown": 0
   },
   "providers": [
     {
-      "id": "4khdhub",
-      "label": "4KHDHub",
-      "state": "broken",
-      "failureStreak": 3,
-      "lastSuccessAt": null,
-      "lastFailureAt": "2026-12-04T01:59:01.788Z",
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
-      "cases": [
-        {
-          "id": "shawshank",
-          "title": "The Shawshank Redemption",
-          "status": "fail",
-          "errorClass": "probe",
-          "message": "https://cdn.faceboook.workers.dev/211f3ec4c0de685162062b4222703f54e35419c79438551a548c68bc2c811363f6ecec241e499c1bb35cfd74739b7528::2c97ee6fc8e5712def05d92a3a5b6074/1398023076/The Shawshank Redemption (1994) 2160p UHD BluRay DV HDR 10bit HEVC [Hindi DDP 2.0 + English DDP 5.1] x265 (Hallowed-4kHdHub.com).mkv: Server returned 403 Forbidden (access denied)",
-          "quality": "4K",
-          "host": "index.azurecloud.workers.dev",
-          "streamCount": 6,
-          "latencyMs": 2099,
-          "playback": null
-        },
-        {
-          "id": "breaking-bad-s1e1",
-          "title": "Breaking Bad S01E01",
-          "status": "fail",
-          "errorClass": "probe",
-          "message": "https://solitary-meadow-dee4.tixexa39416724.workers.dev/7ba8cbfeab4e9c73fe24b5f670980d3a2da911337c2239854c8226e5e5ab515cc83e56b8abf5d5060f6dc24a307d81c2::04c87c789cf782a8792c8acfb51dfa2e/1398023076/Breaking Bad S01E01 1080p BluRay REMUX AVC [Hindi DD 2.0 + English DTS-HD.MA 5.1] x264 (FraMeSToR-4kHdHub.com).mkv: Server returned 403 Forbidden (access denied)",
-          "quality": "4K",
-          "host": "purple-fire-deb1.maxifi91007948.workers.dev",
-          "streamCount": 3,
-          "latencyMs": 3116,
-          "playback": null
-        }
-      ]
-    },
-    {
       "id": "showbox",
       "label": "ShowBox",
       "state": "broken",
-      "failureStreak": 3,
+      "failureStreak": 4,
       "lastSuccessAt": null,
-      "lastFailureAt": "2026-12-04T01:59:01.788Z",
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": "2026-12-04T09:23:46.134Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
       "cases": [
         {
           "id": "shawshank",
@@ -64,7 +29,7 @@
           "quality": null,
           "host": null,
           "streamCount": 0,
-          "latencyMs": 4513,
+          "latencyMs": 3871,
           "playback": null
         },
         {
@@ -76,30 +41,65 @@
           "quality": null,
           "host": null,
           "streamCount": 0,
-          "latencyMs": 8149,
+          "latencyMs": 3687,
           "playback": null
         }
       ]
     },
     {
-      "id": "vidzee",
-      "label": "VidZee",
+      "id": "hdhub4u",
+      "label": "HDHub4u",
       "state": "degraded",
-      "failureStreak": 0,
+      "failureStreak": 1,
       "lastSuccessAt": "2026-12-04T01:59:01.788Z",
-      "lastFailureAt": "2026-12-04T01:59:01.788Z",
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "lastFailureAt": "2026-12-04T09:23:46.134Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
       "cases": [
         {
           "id": "shawshank",
           "title": "The Shawshank Redemption",
           "status": "fail",
-          "errorClass": "decode_start",
-          "message": "[in#0 @ 0x70e1ce15a940] Error opening input: Server returned 403 Forbidden (access denied) Error opening input file http://127.0.0.1:7777/proxy/vidzee/file.m3u8 Error opening input files: Server returned 403 Forbidden (access denied)",
+          "errorClass": "probe",
+          "message": "https://video-downloads.googleusercontent.com/ADGPM2meKhU4K3iNBVpDbYEIC0r09lXiNdj9UZpxEFCUKVEIxEkY1eR20d5MT6xTXt3evgGBWEdTaB5gFSwVy6h-T8sfq8-5T8t6sPGaxFxISa16zxvuf8kTatM3KsJSCE5ewaf5Z7gH2UYZB0PKaeNnFyWl9soLPxvRRz93MOFE7chl31fh0he4xxxiI2muWaMY2frI2pGVwQ2rhJ6mu5bfErdNtA-QXQpx-5bA6bcS0OXhgPg2sZuTVW_E7ZR-RBQPJ77E9KqOfnP7YwSZzm7jO6A97DibHf79RECl3jCwgBhlZcDnoJvRTeYPqpKWGrRiU3Buae5nfdpf2-SVkNBCf71IZdog--cwGxZ7PEV-p5eCdy7EL93YyBgL7OmfMohMqZbMJZ9KKep8D0hu2kov-vihFUO5PhO-C59X6GuxeGdTHu2FWGRPetbj_fhMvw_OZp",
           "quality": "unknown",
-          "host": "127.0.0.1:7777",
-          "streamCount": 1,
-          "latencyMs": 5299,
+          "host": "video-downloads.googleusercontent.com",
+          "streamCount": 2,
+          "latencyMs": 661,
+          "playback": null
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "fail",
+          "errorClass": "probe",
+          "message": "https://video-downloads.googleusercontent.com/ADGPM2lBqEk2aqK183DQRVWHWTSHsk1R-5tw_tjoGYHQyveq28uuwXPN1ZQ9ZRwJrqTGOGNrVowhlihZEOmrzc6XdZ9zktAfRTw9ZLz7Ungs2qyREZQVfHcv4P2yWIv0jb7atkreKdTj6ZbjTO_CdsM9RnPa5oF6mRFpyn3x6SXf-2E-gzurwA8dxlNgHprp1ZY7C8WL9mh5wqpMetgjVtVisAEirECBuzkGIbJf7xSHsDoLhvSx-Cu2pzshPwpDj5TPtKTP4Le5anvBZplV94umLkHdVr3Htw: Server returned 400 Bad Request",
+          "quality": "unknown",
+          "host": "video-downloads.googleusercontent.com",
+          "streamCount": 2,
+          "latencyMs": 892,
+          "playback": null
+        }
+      ]
+    },
+    {
+      "id": "vidlink",
+      "label": "VidLink",
+      "state": "degraded",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T09:23:46.134Z",
+      "lastFailureAt": "2026-12-04T09:23:46.134Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
+      "cases": [
+        {
+          "id": "inception",
+          "title": "Inception",
+          "status": "no_streams",
+          "errorClass": "no_streams",
+          "message": "provider returned no usable streams",
+          "quality": null,
+          "host": null,
+          "streamCount": 0,
+          "latencyMs": 639,
           "playback": null
         },
         {
@@ -108,15 +108,60 @@
           "status": "pass",
           "errorClass": null,
           "message": null,
-          "quality": "unknown",
+          "quality": "480p",
           "host": "127.0.0.1:7777",
           "streamCount": 1,
-          "latencyMs": 18745,
+          "latencyMs": 11506,
           "playback": {
-            "duration": 3500.28,
+            "duration": 3500,
             "hasAudio": true,
             "hasVideo": true,
-            "format": "hls"
+            "format": "dash"
+          }
+        }
+      ]
+    },
+    {
+      "id": "4khdhub",
+      "label": "4KHDHub",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T09:23:46.134Z",
+      "lastFailureAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
+      "cases": [
+        {
+          "id": "shawshank",
+          "title": "The Shawshank Redemption",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "4K",
+          "host": "cdn.faceboook.workers.dev",
+          "streamCount": 6,
+          "latencyMs": 25133,
+          "playback": {
+            "duration": 8552.544,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "matroska,webm"
+          }
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "1080p",
+          "host": "solitary-meadow-dee4.tixexa39416724.workers.dev",
+          "streamCount": 3,
+          "latencyMs": 17982,
+          "playback": {
+            "duration": 3486.528,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "matroska,webm"
           }
         }
       ]
@@ -126,9 +171,9 @@
       "label": "Akwam",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastSuccessAt": "2026-12-04T09:23:46.134Z",
       "lastFailureAt": null,
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
       "cases": [
         {
           "id": "bab-al-hara-s1e1",
@@ -139,7 +184,7 @@
           "quality": "720p",
           "host": "127.0.0.1:7777",
           "streamCount": 1,
-          "latencyMs": 21059,
+          "latencyMs": 26730,
           "playback": {
             "duration": 2604.24,
             "hasAudio": true,
@@ -156,7 +201,7 @@
           "quality": "1080p",
           "host": "127.0.0.1:7777",
           "streamCount": 9,
-          "latencyMs": 48936,
+          "latencyMs": 82689,
           "playback": {
             "duration": 8888.0878,
             "hasAudio": true,
@@ -171,9 +216,9 @@
       "label": "ArabSeed",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastSuccessAt": "2026-12-04T09:23:46.134Z",
       "lastFailureAt": null,
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
       "cases": [
         {
           "id": "inception",
@@ -184,7 +229,7 @@
           "quality": "1080p",
           "host": "127.0.0.1:7777",
           "streamCount": 2,
-          "latencyMs": 27012,
+          "latencyMs": 58266,
           "playback": {
             "duration": 8888.021333,
             "hasAudio": true,
@@ -201,7 +246,7 @@
           "quality": "720p",
           "host": "127.0.0.1:7777",
           "streamCount": 2,
-          "latencyMs": 57946,
+          "latencyMs": 53049,
           "playback": {
             "duration": 2558.815782,
             "hasAudio": true,
@@ -216,9 +261,9 @@
       "label": "Castle",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastSuccessAt": "2026-12-04T09:23:46.134Z",
       "lastFailureAt": null,
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
       "cases": [
         {
           "id": "inception",
@@ -229,7 +274,7 @@
           "quality": "720p",
           "host": "127.0.0.1:7777",
           "streamCount": 3,
-          "latencyMs": 8211,
+          "latencyMs": 7921,
           "playback": {
             "duration": 8888.045848,
             "hasAudio": true,
@@ -246,7 +291,7 @@
           "quality": "720p",
           "host": "127.0.0.1:7777",
           "streamCount": 1,
-          "latencyMs": 5081,
+          "latencyMs": 3126,
           "playback": {
             "duration": 3486.52478,
             "hasAudio": true,
@@ -261,9 +306,9 @@
       "label": "CimaCloud",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastSuccessAt": "2026-12-04T09:23:46.134Z",
       "lastFailureAt": null,
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
       "cases": [
         {
           "id": "inception",
@@ -274,7 +319,7 @@
           "quality": "1080p",
           "host": "127.0.0.1:7777",
           "streamCount": 5,
-          "latencyMs": 13654,
+          "latencyMs": 12199,
           "playback": {
             "duration": 8887.924882,
             "hasAudio": true,
@@ -291,7 +336,7 @@
           "quality": "1080p",
           "host": "127.0.0.1:7777",
           "streamCount": 10,
-          "latencyMs": 14528,
+          "latencyMs": 11299,
           "playback": {
             "duration": 3486.536951,
             "hasAudio": true,
@@ -302,58 +347,13 @@
       ]
     },
     {
-      "id": "hdhub4u",
-      "label": "HDHub4u",
-      "state": "healthy",
-      "failureStreak": 0,
-      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
-      "lastFailureAt": null,
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
-      "cases": [
-        {
-          "id": "shawshank",
-          "title": "The Shawshank Redemption",
-          "status": "pass",
-          "errorClass": null,
-          "message": null,
-          "quality": "unknown",
-          "host": "video-downloads.googleusercontent.com",
-          "streamCount": 2,
-          "latencyMs": 6687,
-          "playback": {
-            "duration": 8553.497,
-            "hasAudio": true,
-            "hasVideo": true,
-            "format": "matroska,webm"
-          }
-        },
-        {
-          "id": "breaking-bad-s1e1",
-          "title": "Breaking Bad S01E01",
-          "status": "pass",
-          "errorClass": null,
-          "message": null,
-          "quality": "unknown",
-          "host": "video-downloads.googleusercontent.com",
-          "streamCount": 2,
-          "latencyMs": 3924,
-          "playback": {
-            "duration": 3486.528,
-            "hasAudio": true,
-            "hasVideo": true,
-            "format": "matroska,webm"
-          }
-        }
-      ]
-    },
-    {
       "id": "moviebox",
       "label": "MovieBox",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastSuccessAt": "2026-12-04T09:23:46.134Z",
       "lastFailureAt": null,
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
       "cases": [
         {
           "id": "dune-part-two",
@@ -364,7 +364,7 @@
           "quality": "480p",
           "host": "bcdnxw.hakunaymatata.com",
           "streamCount": 2,
-          "latencyMs": 7290,
+          "latencyMs": 13158,
           "playback": {
             "duration": 9947.071,
             "hasAudio": true,
@@ -381,7 +381,7 @@
           "quality": "1080p",
           "host": "bcdnxw.hakunaymatata.com",
           "streamCount": 4,
-          "latencyMs": 8029,
+          "latencyMs": 7734,
           "playback": {
             "duration": 3501.778141,
             "hasAudio": true,
@@ -396,9 +396,9 @@
       "label": "MoviesDrive",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastSuccessAt": "2026-12-04T09:23:46.134Z",
       "lastFailureAt": null,
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
       "cases": [
         {
           "id": "dune-part-two",
@@ -407,11 +407,11 @@
           "errorClass": null,
           "message": null,
           "quality": "1080p",
-          "host": "pixeldrain.dev",
-          "streamCount": 3,
-          "latencyMs": 20451,
+          "host": "hubloud-downloadcdn.vi-isp.workers.dev",
+          "streamCount": 4,
+          "latencyMs": 16072,
           "playback": {
-            "duration": 10016.342,
+            "duration": 10016.224,
             "hasAudio": true,
             "hasVideo": true,
             "format": "matroska,webm"
@@ -426,7 +426,7 @@
           "quality": "480p",
           "host": "pixeldrain.dev",
           "streamCount": 1,
-          "latencyMs": 21805,
+          "latencyMs": 26077,
           "playback": {
             "duration": 2578.751,
             "hasAudio": true,
@@ -441,9 +441,9 @@
       "label": "StreamFlix",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastSuccessAt": "2026-12-04T09:23:46.134Z",
       "lastFailureAt": null,
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
       "cases": [
         {
           "id": "inception",
@@ -454,7 +454,7 @@
           "quality": "720p",
           "host": "s1.streamflixserver.site",
           "streamCount": 3,
-          "latencyMs": 8977,
+          "latencyMs": 5103,
           "playback": {
             "duration": 8887.977,
             "hasAudio": true,
@@ -469,9 +469,9 @@
       "label": "VegaMovies",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastSuccessAt": "2026-12-04T09:23:46.134Z",
       "lastFailureAt": null,
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
       "cases": [
         {
           "id": "inception",
@@ -482,7 +482,7 @@
           "quality": "720p",
           "host": "video-downloads.googleusercontent.com",
           "streamCount": 2,
-          "latencyMs": 8866,
+          "latencyMs": 13010,
           "playback": {
             "duration": 8887.977,
             "hasAudio": true,
@@ -499,7 +499,7 @@
           "quality": "1080p",
           "host": "video-downloads.googleusercontent.com",
           "streamCount": 3,
-          "latencyMs": 9565,
+          "latencyMs": 11562,
           "playback": {
             "duration": 3486.528,
             "hasAudio": true,
@@ -510,58 +510,13 @@
       ]
     },
     {
-      "id": "vidlink",
-      "label": "VidLink",
-      "state": "healthy",
-      "failureStreak": 0,
-      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
-      "lastFailureAt": null,
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
-      "cases": [
-        {
-          "id": "inception",
-          "title": "Inception",
-          "status": "pass",
-          "errorClass": null,
-          "message": null,
-          "quality": "480p",
-          "host": "127.0.0.1:7777",
-          "streamCount": 1,
-          "latencyMs": 8270,
-          "playback": {
-            "duration": 8888,
-            "hasAudio": true,
-            "hasVideo": true,
-            "format": "dash"
-          }
-        },
-        {
-          "id": "breaking-bad-s1e1",
-          "title": "Breaking Bad S01E01",
-          "status": "pass",
-          "errorClass": null,
-          "message": null,
-          "quality": "480p",
-          "host": "127.0.0.1:7777",
-          "streamCount": 1,
-          "latencyMs": 3708,
-          "playback": {
-            "duration": 3500,
-            "hasAudio": true,
-            "hasVideo": true,
-            "format": "dash"
-          }
-        }
-      ]
-    },
-    {
       "id": "vidsrc",
       "label": "VidSrc",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastSuccessAt": "2026-12-04T09:23:46.134Z",
       "lastFailureAt": null,
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
       "cases": [
         {
           "id": "shawshank",
@@ -572,7 +527,7 @@
           "quality": "1080p",
           "host": "127.0.0.1:7777",
           "streamCount": 6,
-          "latencyMs": 6574,
+          "latencyMs": 18817,
           "playback": {
             "duration": 8546.705,
             "hasAudio": true,
@@ -589,9 +544,54 @@
           "quality": "720p",
           "host": "127.0.0.1:7777",
           "streamCount": 4,
-          "latencyMs": 5010,
+          "latencyMs": 5965,
           "playback": {
             "duration": 3479.851,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "hls"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vidzee",
+      "label": "VidZee",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-04T09:23:46.134Z",
+      "lastFailureAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
+      "cases": [
+        {
+          "id": "shawshank",
+          "title": "The Shawshank Redemption",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "unknown",
+          "host": "127.0.0.1:7777",
+          "streamCount": 1,
+          "latencyMs": 27304,
+          "playback": {
+            "duration": 8546.705,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "hls"
+          }
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "unknown",
+          "host": "127.0.0.1:7777",
+          "streamCount": 1,
+          "latencyMs": 19739,
+          "playback": {
+            "duration": 3500.28,
             "hasAudio": true,
             "hasVideo": true,
             "format": "hls"
@@ -604,9 +604,9 @@
       "label": "Vixsrc",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-04T01:59:01.788Z",
+      "lastSuccessAt": "2026-12-04T09:23:46.134Z",
       "lastFailureAt": null,
-      "lastRunAt": "2026-12-04T01:59:01.788Z",
+      "lastRunAt": "2026-12-04T09:23:46.134Z",
       "cases": [
         {
           "id": "shawshank",
@@ -617,7 +617,7 @@
           "quality": "unknown",
           "host": "vixsrc.to",
           "streamCount": 1,
-          "latencyMs": 20099,
+          "latencyMs": 42275,
           "playback": {
             "duration": 8549.54052,
             "hasAudio": true,
@@ -634,7 +634,7 @@
           "quality": "unknown",
           "host": "vixsrc.to",
           "streamCount": 1,
-          "latencyMs": 19307,
+          "latencyMs": 51553,
           "playback": {
             "duration": 3500.083334,
             "hasAudio": true,
