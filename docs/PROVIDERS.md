@@ -124,6 +124,9 @@ verified with *Breaking Bad* S01E01.
 | **MP4Hydra** | ⛔ Blocked | Site is in maintenance mode: every route redirects to a “Mp4Hydra – Back soon” page and `info2?v=8` returns 302. Disabled by default. |
 | **UHDMovies** | ⛔ Blocked | Search and content matching work, but download buttons use the `en.thenaukriadda.in` SID gate; driveseed instant links return `400 Invalid or expired link`. Disabled by default. |
 | **1Shows** | ⛔ Blocked | Backend `api.viduki.net` returns a Cloudflare challenge (`403`, `cf-mitigated: challenge`) from the addon network. The provider is unported and no bypass is attempted. |
+| **Cinevibe** | ⛔ Retired | Old `cinevibe.asia` stream API is gone; `cinevibe.to` redirects to `cinevibe.cc`, now a discovery site embedding `0vidads.top`. No direct stream source; do not port without a new API. |
+| **CinemaCity** | ⛔ Blocked | `cinemacity.cc` returns Cloudflare 403, and the available implementation fetches through `cc.realbestia.com`. No bypass was built. |
+| **PlayIMDb** | ⛔ Disabled | Upstream API no longer serves stream links. Do not port until a new API appears. |
 | **HDHub4u** | ✅ Working | Fixed. `/search/<query>` returns real results; relative links are resolved; dead Pixeldrain 404s are dropped. Verified Shawshank (1080/720/480) and Breaking Bad S01E01 (1080/720) with full-length streams. |
 | **MoviesMod** | ⛔ Blocked | Search works, but ModPro links route through the same `en.thenaukriadda.in` ad/SID gate; driveseed instant links return `400 Invalid or expired link` (confirmed in Chrome). Disabled by default. |
 | **TopMovies** | ⛔ Blocked | Search fixed via `/?s=`, but downloads now go through a Leechpro → `en.thenaukriadda.in` ad/SID gate; the final driveseed “Instant Download” URLs return `400 Invalid or expired link`. Disabled by default. |
@@ -137,11 +140,11 @@ before assuming a domain is the problem.
 
 ## Recommended fix order
 
-The original P1 queue is complete except 1Shows. The next candidate is **Cinevibe**.
+The original P1 queue is complete except 1Shows. **Cinevibe** is retired/embed-only, **CinemaCity** is Cloudflare-blocked, and **PlayIMDb** is disabled upstream; the next candidate to audit is **MoonFlix**.
 
 Completed: **VidRock** (2026-12-03), **StreamFlix** (2026-12-02, movies), **VegaMovies** (2026-12-02), **Castle** (2026-12-02), **VidLink** (2026-12-02), **ArabSeed** (2026-12-02), **Akwam** (2026-12-01), **CimaCloud** (2026-12-01), **Vixsrc** (2026-11-30), **VidZee** (2026-11-30), **MovieBox** (2026-11-30), **HDHub4u** (2026-11-30), **MoviesDrive** (2026-11-30), **VidSrc** (2026-11-30), **ShowBox** (2026-11-30).
 
-Blocked / offline: **1Shows** (Cloudflare challenge), **SoaperTV** (service shut down), **TopMovies**, **MoviesMod**, **UHDMovies** (expired ad/SID download chain), and **MP4Hydra** (maintenance mode). All are disabled by default.
+Blocked / offline: **1Shows** (Cloudflare challenge), **Cinevibe** (retired/embed-only), **CinemaCity** (Cloudflare/proxy bypass), **PlayIMDb** (upstream API disabled), **SoaperTV** (service shut down), **TopMovies**, **MoviesMod**, **UHDMovies** (expired ad/SID download chain), and **MP4Hydra** (maintenance mode). All are disabled by default.
 
 ## Definition of done (per provider)
 

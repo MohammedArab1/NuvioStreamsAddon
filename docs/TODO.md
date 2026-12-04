@@ -440,7 +440,10 @@ Backlog and priorities: [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md). Arabic
 - [x] VegaMovies (Hindi/English; direct Google MKV links)
 - [x] StreamFlix (movies; TV Firebase blocked)
 - [ ] 1Shows (blocked by Cloudflare; no bypass)
-- [ ] Cinevibe (next general-English candidate)
+- [ ] Cinevibe (retired/embed-only; skip)
+- [ ] CinemaCity (Cloudflare/proxy bypass; skip)
+- [ ] PlayIMDb (upstream API disabled; skip)
+- [ ] MoonFlix (next candidate to audit)
 
 Then continue with the remaining P1/P2 list.
 
@@ -651,7 +654,7 @@ install URL as a capability URL.
 4. **Docker** — Dockerfile + Compose + loopback binding + Cloudflare Tunnel.
 5. **Cleanup/security** — Workstream 4, then choose the auth model.
 6. **Front page** — Workstream 5.
-7. **Providers** — original P1 queue complete except 1Shows (Cloudflare-blocked); VidRock is implemented; continue with the next candidate, Cinevibe.
+7. **Providers** — VidRock is implemented; Cinevibe, CinemaCity, and PlayIMDb are not viable; next candidate to audit is MoonFlix.
 8. **Docs** — update `PROVIDERS.md` and `PROVIDER_CANDIDATES.md` after each provider.
 
 ---
