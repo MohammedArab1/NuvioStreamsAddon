@@ -442,6 +442,27 @@ const PROVIDERS = [
             ctx.title || null,
             ctx.year || null
         ]
+    },
+    {
+        id: 'nxsha',
+        name: 'Nxsha',
+        modulePath: './nxsha',
+        adapterPath: './adapters/nxsha',
+        exportName: 'getNxshaStreams',
+        envFlag: 'ENABLE_NXSHA_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['nxsha.space', 'catflix.alessiorizzo0127.workers.dev', 'quske451vub.com'],
+        status: 'working',
+        notes: 'Added 2026-12-04: general English/Hindi movies/TV. Fetches and locally decrypts Nxsha’s EVP/AES server and source payloads, then keeps the reliable CastVid and AwsPly HLS sources. Playback uses the signed /proxy/nxsha preset because the hosts require Referer/Origin and child requests need consistent headers. Verified Inception, Shawshank, and Breaking Bad S01E01 with ffprobe and ffmpeg decode; the temporary signed proxy also passed 1080p movie and TV. Nitro and 4K-Hub worker paths are intentionally skipped, and AwsPly labels understate the actual resolution.',
+        buildArgs: (ctx) => [
+            ctx.tmdbId,
+            ctx.mediaType,
+            ctx.seasonNum,
+            ctx.episodeNum,
+            ctx.title || null,
+            ctx.year || null
+        ]
     }
 ];
 

@@ -369,6 +369,7 @@ function createStreamHandler(deps) {
                 'moviebox',
                 '7movies',
                 'movy',
+                'nxsha',
                 'vidrock',
                 'uhdmovies',
                 '4khdhub',

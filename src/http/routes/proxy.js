@@ -60,6 +60,12 @@ function createProxyRouter() {
     router.head('/proxy/movy', handleMovyProxy);
     router.head('/proxy/movy/:file', handleMovyProxy);
 
+    const handleNxshaProxy = (req, res) => hlsProxy.handleRequest(req, res, 'nxsha');
+    router.get('/proxy/nxsha', handleNxshaProxy);
+    router.get('/proxy/nxsha/:file', handleNxshaProxy);
+    router.head('/proxy/nxsha', handleNxshaProxy);
+    router.head('/proxy/nxsha/:file', handleNxshaProxy);
+
     return router;
 }
 

@@ -87,6 +87,11 @@ const PRESETS = {
         referer: 'https://www.movy.sx/',
         // Movy's playlist and segment hosts reject the desktop browser agent.
         userAgent: 'okhttp/4.12.0'
+    },
+    nxsha: {
+        origin: 'https://nxsha.space',
+        referer: 'https://nxsha.space/',
+        userAgent: USER_AGENT
     }
 };
 
