@@ -99,6 +99,15 @@ Arguments after the service name replace the image command. Without
 `node src/index.js`, the Node entrypoint sees only `--provider` and fails with
 `node: bad option: --provider`.
 
+`docker compose run` does not rebuild the image automatically. After pulling
+new canary code, run `docker compose build` before the next run. You can verify
+the image contains the current publisher with:
+
+```bash
+docker run --rm --entrypoint sh nuvio-canary:local \
+  -c 'grep -n "nuvio-canary-auth" /app/src/publish.js'
+```
+
 If your UID/GID are not `1000`, set `CANARY_UID` and `CANARY_GID` in `.env` to
 the output of `id -u` and `id -g` before running. The container must run as the
 owner of `data/` because it drops all capabilities.
@@ -174,11 +183,10 @@ parameters. Error messages and URLs are redacted before they reach the report.
 
 ## Scheduling and Ansible
 
-`ansible/playbook.yaml` builds the image and installs a systemd timer on
-`home-vps`. It assumes the repository is already checked out at the addon's
-deployment path (`canary_root`, default
-`/home/mohammed-arab/Desktop/Programming/NuvioStreamsAddon`); adjust it if
-needed.
+`ansible/playbook.yaml` pulls the latest commit, builds the image, and installs
+a systemd timer on `home-vps`. The repository checkout path is `canary_root`
+(default `/home/mohammed-arab/Desktop/Programming/NuvioStreamsAddon`); adjust it
+if needed.
 
 ```bash
 ansible-playbook -i inventory.yaml canary/ansible/playbook.yaml

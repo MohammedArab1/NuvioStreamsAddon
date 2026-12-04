@@ -163,11 +163,11 @@ mkdir -p canary/data
 $EDITOR canary/.env
 ```
 
-The canary playbook sets `.env` and `data/` ownership to the SSH user and fills
-`CANARY_UID`/`CANARY_GID` from that user. If you run Compose manually before the
-playbook, set those two values to the output of `id -u` and `id -g`. If you
-created `.env` with `sudo`, rerun the playbook or `chown` it before running
-Compose as your normal user.
+The canary playbook pulls the latest commit, sets `.env` and `data/` ownership
+to the SSH user, fills `CANARY_UID`/`CANARY_GID` from that user, and rebuilds
+the image. If you run Compose manually before the playbook, set those two
+values to the output of `id -u` and `id -g`. If you created `.env` with `sudo`,
+rerun the playbook or `chown` it before running Compose as your normal user.
 
 Keep `CANARY_ADDON_URL=http://127.0.0.1:7777`. The canary sends
 `X-Canary-Origin: http://127.0.0.1:7777`, so proxy playback stays on loopback
@@ -185,6 +185,19 @@ docker compose run --rm canary
 Passing provider/case arguments after the service name replaces the image
 command, so include `node src/index.js` for one-off smoke tests. The bare
 `docker compose run --rm canary` uses the image command and runs the full suite.
+
+`docker compose run` does not rebuild the image automatically. After pulling
+new canary code, run `docker compose build` or rerun the canary playbook. You
+can verify the image has the latest publisher with:
+
+```bash
+docker run --rm --entrypoint sh nuvio-canary:local \
+  -c 'grep -n "nuvio-canary-auth" /app/src/publish.js'
+```
+
+If that prints nothing, you are still on an old image. If a push error mentions
+`/tmp/nuvio-canary-.../askpass.sh` instead of
+`/tmp/nuvio-canary-auth-.../askpass.sh`, rebuild the image.
 
 The first full run writes state and history to `canary/data/` on the host and
 publishes the redacted report to the `canary-reports` branch. The publisher

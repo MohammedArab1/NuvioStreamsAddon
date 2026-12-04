@@ -4,8 +4,15 @@
 
   vars:
     canary_root: /home/mohammed-arab/Desktop/Programming/NuvioStreamsAddon
+    repo_url: https://github.com/MohammedArab1/NuvioStreamsAddon.git
 
   tasks:
+    - name: Update the canary checkout
+      ansible.builtin.git:
+        repo: '{{ repo_url }}'
+        dest: '{{ canary_root }}'
+        update: true
+
     - name: Check the canary Compose file
       ansible.builtin.stat:
         path: '{{ canary_root }}/canary/docker-compose.yml'
