@@ -81,6 +81,23 @@ function cleanWorktree(dir) {
     }
 }
 
+function createAskpassScript(dir) {
+    const askpass = path.join(dir, 'askpass.sh');
+    fs.writeFileSync(
+        askpass,
+        [
+            '#!/bin/sh',
+            'case "$1" in',
+            '  *Username*) printf \'%s\\n\' "x-access-token" ;;',
+            '  *Password*) printf \'%s\\n\' "$CANARY_GITHUB_TOKEN" ;;',
+            'esac',
+            ''
+        ].join('\n'),
+        { mode: 0o700 }
+    );
+    return askpass;
+}
+
 function publishReport(config, files) {
     const local = writeLocalReport(config.dataDir, files);
     if (!config.publish) {
@@ -96,23 +113,15 @@ function publishReport(config, files) {
 
     const remote = config.gitRemote || `https://github.com/${config.githubRepository.replace(/^\/+|\/+$/g, '')}.git`;
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'nuvio-canary-'));
+    let askpassDir = null;
     let askpass = null;
 
     try {
         if (!config.gitRemote) {
-            askpass = path.join(temp, 'askpass.sh');
-            fs.writeFileSync(
-                askpass,
-                [
-                    '#!/bin/sh',
-                    'case "$1" in',
-                    '  *Username*) printf \'%s\\n\' "x-access-token" ;;',
-                    '  *Password*) printf \'%s\\n\' "$CANARY_GITHUB_TOKEN" ;;',
-                    'esac',
-                    ''
-                ].join('\n'),
-                { mode: 0o700 }
-            );
+            // Keep this outside the report worktree: cleanWorktree() would
+            // otherwise delete the script before git push runs.
+            askpassDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nuvio-canary-auth-'));
+            askpass = createAskpassScript(askpassDir);
         }
 
         const env = gitEnv(config, askpass);
@@ -161,10 +170,13 @@ function publishReport(config, files) {
         };
     } finally {
         fs.rmSync(temp, { recursive: true, force: true });
+        if (askpassDir) fs.rmSync(askpassDir, { recursive: true, force: true });
     }
 }
 
 module.exports = {
+    cleanWorktree,
+    createAskpassScript,
     publishMetaPath,
     publishReport,
     readPublishMeta,

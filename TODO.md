@@ -65,7 +65,7 @@ dependency/security baseline documented in [REFACTOR_PLAN.md](REFACTOR_PLAN.md).
 
 ### Known constraints
 
-- Tests: **187/187 offline tests passing** (includes canary unit tests).
+- Tests: **188/188 offline tests passing** (includes canary unit tests).
 - `npm test` is offline only. It does **not** detect upstream breakage.
 - Live checks exist in `scripts/provider-check.js` and `scripts/provider-matrix.js`.
 - Playback checks live in `canary/`; they use `ffprobe` + `ffmpeg` and a real

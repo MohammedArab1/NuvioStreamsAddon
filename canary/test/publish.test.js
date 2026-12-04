@@ -7,6 +7,8 @@ const path = require('node:path');
 const test = require('node:test');
 
 const {
+    cleanWorktree,
+    createAskpassScript,
     publishReport,
     readPublishMeta,
     shouldPublishReport,
@@ -74,6 +76,21 @@ test('force and always options override the cadence', () => {
 
     assert.equal(shouldPublishReport({ signature: 'same', previous, forcePublish: true, now }), true);
     assert.equal(shouldPublishReport({ signature: 'same', previous, publishAlways: true, now }), true);
+});
+
+test('keeps the askpass script outside the cleaned worktree', (t) => {
+    const repo = temporaryDir(t);
+    fs.mkdirSync(path.join(repo, '.git'));
+    fs.writeFileSync(path.join(repo, 'REPORT.md'), '# stale\n');
+
+    const auth = temporaryDir(t);
+    const askpass = createAskpassScript(auth);
+
+    cleanWorktree(repo);
+
+    assert.equal(fs.existsSync(askpass), true);
+    assert.equal(fs.existsSync(path.join(repo, 'REPORT.md')), false);
+    assert.equal(fs.statSync(askpass).mode & 0o777, 0o700);
 });
 
 test('publishReport can write only the local report', (t) => {
