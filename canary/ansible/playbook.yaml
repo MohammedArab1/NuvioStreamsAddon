@@ -32,6 +32,38 @@
           CANARY_ADDON_URL.
       when: not canary_env.stat.exists
 
+    - name: Look up the canary user's UID
+      ansible.builtin.command:
+        argv:
+          - id
+          - -u
+          - '{{ ansible_user }}'
+      register: canary_uid
+      changed_when: false
+
+    - name: Look up the canary user's GID
+      ansible.builtin.command:
+        argv:
+          - id
+          - -g
+          - '{{ ansible_user }}'
+      register: canary_gid
+      changed_when: false
+
+    - name: Set the canary container UID
+      ansible.builtin.lineinfile:
+        path: '{{ canary_root }}/canary/.env'
+        regexp: '^CANARY_UID='
+        line: 'CANARY_UID={{ canary_uid.stdout }}'
+        state: present
+
+    - name: Set the canary container GID
+      ansible.builtin.lineinfile:
+        path: '{{ canary_root }}/canary/.env'
+        regexp: '^CANARY_GID='
+        line: 'CANARY_GID={{ canary_gid.stdout }}'
+        state: present
+
     - name: Secure the canary environment file
       ansible.builtin.file:
         path: '{{ canary_root }}/canary/.env'

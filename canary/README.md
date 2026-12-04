@@ -42,6 +42,9 @@ Copy `.env.example` to `.env` and fill in:
 - `ADDON_ACCESS_KEY` — the addon's access key.
 - `CANARY_GITHUB_REPOSITORY` and `CANARY_GITHUB_TOKEN` — report publishing.
 - `CANARY_REPORT_BRANCH` — default `canary-reports`.
+- `CANARY_UID` and `CANARY_GID` — run the container as the user that owns
+  `canary/data/`. Set them to the output of `id -u` and `id -g`. The Ansible
+  playbook fills them automatically on the VPS.
 
 The GitHub token should be a fine-grained token with `contents:write` on the
 repository. The canary pushes only to the report branch, but a separate report
@@ -96,6 +99,10 @@ Arguments after the service name replace the image command. Without
 `node src/index.js`, the Node entrypoint sees only `--provider` and fails with
 `node: bad option: --provider`.
 
+If your UID/GID are not `1000`, set `CANARY_UID` and `CANARY_GID` in `.env` to
+the output of `id -u` and `id -g` before running. The container must run as the
+owner of `data/` because it drops all capabilities.
+
 Compose bind-mounts `./data` to `/app/data`, so raw state/history is visible on
 the host and easy to back up. The Compose service uses `network_mode: host` on
 Linux so it can reach the addon at `127.0.0.1:7777` without exposing the addon
@@ -108,20 +115,27 @@ for report publishing.
 ## Permissions and sudo
 
 Run Compose as your normal user if that user is in the `docker` group. `sudo`
-only elevates that one command; it does not make your shell root. Running the
-canary with `sudo` can leave a root-owned `.env` or `data/` directory, which
-causes `permission denied` on later runs.
+only elevates that one command; it does not make your shell root.
 
-Repair ownership once from this directory:
+The canary container drops all capabilities (`cap_drop: ALL`). That means its
+root user does **not** have `CAP_DAC_OVERRIDE` and cannot write into a
+user-owned `data/` directory with normal `0755` permissions. This is why
+chowning `data/` to your user is not enough by itself: the container must run as
+the same UID/GID that owns `data/`.
+
+Set `CANARY_UID` and `CANARY_GID` in `.env` to your user:
 
 ```bash
 mkdir -p data
 sudo chown -R "$USER":$(id -gn) .env data
+grep -vE '^CANARY_(UID|GID)=' .env > .env.tmp
+printf 'CANARY_UID=%s\nCANARY_GID=%s\n' "$(id -u)" "$(id -g)" >> .env.tmp
+mv .env.tmp .env
 chmod 600 .env
 ```
 
-Then run `docker compose` without `sudo`. The Ansible playbook sets `.env` and
-`data/` ownership to the SSH user for the same reason.
+Then run `docker compose` without `sudo`. The Ansible playbook fills the same
+UID/GID values and sets `.env`/`data/` ownership to the SSH user.
 
 ## Report branch
 

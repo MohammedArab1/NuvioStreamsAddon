@@ -163,7 +163,9 @@ mkdir -p canary/data
 $EDITOR canary/.env
 ```
 
-The canary playbook sets `.env` and `data/` ownership to the SSH user. If you
+The canary playbook sets `.env` and `data/` ownership to the SSH user and fills
+`CANARY_UID`/`CANARY_GID` from that user. If you run Compose manually before the
+playbook, set those two values to the output of `id -u` and `id -g`. If you
 created `.env` with `sudo`, rerun the playbook or `chown` it before running
 Compose as your normal user.
 
@@ -213,11 +215,12 @@ journalctl -u nuvio-canary.service -f
 
 The timer runs daily at 04:15 with a 20-minute randomized delay. If you run
 Compose manually as your user, make sure `.env` and `data/` are owned by that
-user; the Ansible playbook sets this up:
+user and `CANARY_UID`/`CANARY_GID` match; the Ansible playbook sets this up:
 
 ```bash
 sudo chown -R "$USER":$(id -gn) canary/.env canary/data
 chmod 600 canary/.env
+# Set CANARY_UID=id -u and CANARY_GID=id -g in canary/.env.
 ```
 
 On the Mac, read the report with:

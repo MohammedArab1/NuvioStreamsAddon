@@ -6,6 +6,11 @@ services:
         # reach it without exposing the addon on a public interface.
         network_mode: host
         init: true
+        # Match the owner of ./data. The container drops all capabilities,
+        # so its root user cannot bypass host file permissions.
+        user: '${CANARY_UID:-1000}:${CANARY_GID:-1000}'
+        environment:
+            HOME: /tmp
         env_file:
             - .env
         volumes:
