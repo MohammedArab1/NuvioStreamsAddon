@@ -5,3 +5,7 @@
 {"at":"2026-12-04T09:23:46.134Z","runId":"6aa0aa5f-ff69-49ed-aaeb-917a1d890d65","provider":"vidzee","label":"VidZee","from":"degraded","to":"healthy","reason":"healthy"}
 {"at":"2026-12-04T09:23:46.134Z","runId":"6aa0aa5f-ff69-49ed-aaeb-917a1d890d65","provider":"hdhub4u","label":"HDHub4u","from":"healthy","to":"degraded","reason":"shawshank:fail, breaking-bad-s1e1:fail"}
 {"at":"2026-12-04T09:23:46.134Z","runId":"6aa0aa5f-ff69-49ed-aaeb-917a1d890d65","provider":"4khdhub","label":"4KHDHub","from":"broken","to":"healthy","reason":"healthy"}
+{"at":"2026-12-05T09:20:53.926Z","runId":"8105eff9-908c-4ac8-a06c-6e37df42d8ff","provider":"akwam","label":"Akwam","from":"healthy","to":"degraded","reason":"inception:fail"}
+{"at":"2026-12-05T09:20:53.926Z","runId":"8105eff9-908c-4ac8-a06c-6e37df42d8ff","provider":"vidlink","label":"VidLink","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-05T09:20:53.926Z","runId":"8105eff9-908c-4ac8-a06c-6e37df42d8ff","provider":"hdhub4u","label":"HDHub4u","from":"degraded","to":"broken","reason":"shawshank:fail, breaking-bad-s1e1:fail"}
+{"at":"2026-12-05T09:20:53.926Z","runId":"8105eff9-908c-4ac8-a06c-6e37df42d8ff","provider":"4khdhub","label":"4KHDHub","from":"healthy","to":"degraded","reason":"shawshank:fail, breaking-bad-s1e1:fail"}

@@ -1,13 +1,13 @@
 # Nuvio provider canary
 
-Generated: 2026-12-04T09:23:46.134Z
+Generated: 2026-12-05T09:20:53.926Z
 Addon: http://127.0.0.1:7777/
 
 ## Summary
 
-- Healthy: 12
+- Healthy: 15
 - Degraded: 2
-- Broken: 1
+- Broken: 2
 - Blocked: 0
 - Unknown: 0
 
@@ -15,60 +15,76 @@ Addon: http://127.0.0.1:7777/
 
 | Provider | State | Failure streak | Last success | Failing cases |
 |---|---|---:|---|---|
-| ShowBox (`showbox`) | **broken** | 4 | never | shawshank:no_streams, breaking-bad-s1e1:no_streams |
-| HDHub4u (`hdhub4u`) | **degraded** | 1 | 2026-12-04T01:59:01.788Z | shawshank:fail, breaking-bad-s1e1:fail |
-| VidLink (`vidlink`) | **degraded** | 0 | 2026-12-04T09:23:46.134Z | inception:no_streams |
-| 4KHDHub (`4khdhub`) | **healthy** | 0 | 2026-12-04T09:23:46.134Z | - |
-| Akwam (`akwam`) | **healthy** | 0 | 2026-12-04T09:23:46.134Z | - |
-| ArabSeed (`arabseed`) | **healthy** | 0 | 2026-12-04T09:23:46.134Z | - |
-| Castle (`castle`) | **healthy** | 0 | 2026-12-04T09:23:46.134Z | - |
-| CimaCloud (`cimacloud`) | **healthy** | 0 | 2026-12-04T09:23:46.134Z | - |
-| MovieBox (`moviebox`) | **healthy** | 0 | 2026-12-04T09:23:46.134Z | - |
-| MoviesDrive (`moviesdrive`) | **healthy** | 0 | 2026-12-04T09:23:46.134Z | - |
-| StreamFlix (`streamflix`) | **healthy** | 0 | 2026-12-04T09:23:46.134Z | - |
-| VegaMovies (`vegamovies`) | **healthy** | 0 | 2026-12-04T09:23:46.134Z | - |
-| VidSrc (`vidsrc`) | **healthy** | 0 | 2026-12-04T09:23:46.134Z | - |
-| VidZee (`vidzee`) | **healthy** | 0 | 2026-12-04T09:23:46.134Z | - |
-| Vixsrc (`vixsrc`) | **healthy** | 0 | 2026-12-04T09:23:46.134Z | - |
+| HDHub4u (`hdhub4u`) | **broken** | 2 | 2026-12-04T01:59:01.788Z | shawshank:fail, breaking-bad-s1e1:fail |
+| ShowBox (`showbox`) | **broken** | 5 | never | shawshank:no_streams, breaking-bad-s1e1:no_streams |
+| 4KHDHub (`4khdhub`) | **degraded** | 1 | 2026-12-04T09:23:46.134Z | shawshank:fail, breaking-bad-s1e1:fail |
+| Akwam (`akwam`) | **degraded** | 0 | 2026-12-05T09:20:53.926Z | inception:fail |
+| 7Movies (`7movies`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| ArabSeed (`arabseed`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| Castle (`castle`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| CimaCloud (`cimacloud`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| MovieBox (`moviebox`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| MoviesDrive (`moviesdrive`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| Movy (`movy`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| Nxsha (`nxsha`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| StreamFlix (`streamflix`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| VegaMovies (`vegamovies`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| VidLink (`vidlink`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| VidRock (`vidrock`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| VidSrc (`vidsrc`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| VidZee (`vidzee`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
+| Vixsrc (`vixsrc`) | **healthy** | 0 | 2026-12-05T09:20:53.926Z | - |
 
 ## Needs attention
+
+### HDHub4u (`hdhub4u`)
+
+State: **broken**
+Last success: 2026-12-04T01:59:01.788Z
+Last failure: 2026-12-05T09:20:53.926Z
+
+- shawshank: fail (probe) streams=2 host=video-downloads.googleusercontent.com - https://video-downloads.googleusercontent.com/ADGPM2meKhU4K3iNBVpDbYEIC0r09lXiNdj9UZpxEFCUKVEIxEkY1eR20d5MT6xTXt3evgGBWEdTaB5gFSwVy6h-T8sfq8-5T8t6sPGaxFxISa16zxvuf8kTatM3KsJSCE5ewaf5Z7gH2UYZB0PKaeNnFyWl9soLPxvRRz93MOFE7chl31fh0he4xxxiI2muWaMY2frI2pGVwQ2rhJ6mu5bfErdNtA-QXQpx-5bA6bcS0OXhgPg2sZuTVW_E7ZR-RBQPJ77E9KqOfnP7YwSZzm7jO6A97DibHf79RECl3jCwgBhlZcDnoJvRTeYPqpKWGrRiU3Buae5nfdpf2-SVkNBCf71IZdog--cwGxZ7PEV-p5eCdy7EL93YyBgL7OmfMohMqZbMJZ9KKep8D0hu2kov-vihFUO5PhO-C59X6GuxeGdTHu2FWGRPetbj_fhMvw_OZp
+- breaking-bad-s1e1: fail (probe) streams=2 host=video-downloads.googleusercontent.com - https://video-downloads.googleusercontent.com/ADGPM2lBqEk2aqK183DQRVWHWTSHsk1R-5tw_tjoGYHQyveq28uuwXPN1ZQ9ZRwJrqTGOGNrVowhlihZEOmrzc6XdZ9zktAfRTw9ZLz7Ungs2qyREZQVfHcv4P2yWIv0jb7atkreKdTj6ZbjTO_CdsM9RnPa5oF6mRFpyn3x6SXf-2E-gzurwA8dxlNgHprp1ZY7C8WL9mh5wqpMetgjVtVisAEirECBuzkGIbJf7xSHsDoLhvSx-Cu2pzshPwpDj5TPtKTP4Le5anvBZplV94umLkHdVr3Htw: Server returned 400 Bad Request
 
 ### ShowBox (`showbox`)
 
 State: **broken**
 Last success: never
-Last failure: 2026-12-04T09:23:46.134Z
+Last failure: 2026-12-05T09:20:53.926Z
 
 - shawshank: no_streams (no_streams) streams=0 - provider returned no usable streams
 - breaking-bad-s1e1: no_streams (no_streams) streams=0 - provider returned no usable streams
 
-### HDHub4u (`hdhub4u`)
-
-State: **degraded**
-Last success: 2026-12-04T01:59:01.788Z
-Last failure: 2026-12-04T09:23:46.134Z
-
-- shawshank: fail (probe) streams=2 host=video-downloads.googleusercontent.com - https://video-downloads.googleusercontent.com/ADGPM2meKhU4K3iNBVpDbYEIC0r09lXiNdj9UZpxEFCUKVEIxEkY1eR20d5MT6xTXt3evgGBWEdTaB5gFSwVy6h-T8sfq8-5T8t6sPGaxFxISa16zxvuf8kTatM3KsJSCE5ewaf5Z7gH2UYZB0PKaeNnFyWl9soLPxvRRz93MOFE7chl31fh0he4xxxiI2muWaMY2frI2pGVwQ2rhJ6mu5bfErdNtA-QXQpx-5bA6bcS0OXhgPg2sZuTVW_E7ZR-RBQPJ77E9KqOfnP7YwSZzm7jO6A97DibHf79RECl3jCwgBhlZcDnoJvRTeYPqpKWGrRiU3Buae5nfdpf2-SVkNBCf71IZdog--cwGxZ7PEV-p5eCdy7EL93YyBgL7OmfMohMqZbMJZ9KKep8D0hu2kov-vihFUO5PhO-C59X6GuxeGdTHu2FWGRPetbj_fhMvw_OZp
-- breaking-bad-s1e1: fail (probe) streams=2 host=video-downloads.googleusercontent.com - https://video-downloads.googleusercontent.com/ADGPM2lBqEk2aqK183DQRVWHWTSHsk1R-5tw_tjoGYHQyveq28uuwXPN1ZQ9ZRwJrqTGOGNrVowhlihZEOmrzc6XdZ9zktAfRTw9ZLz7Ungs2qyREZQVfHcv4P2yWIv0jb7atkreKdTj6ZbjTO_CdsM9RnPa5oF6mRFpyn3x6SXf-2E-gzurwA8dxlNgHprp1ZY7C8WL9mh5wqpMetgjVtVisAEirECBuzkGIbJf7xSHsDoLhvSx-Cu2pzshPwpDj5TPtKTP4Le5anvBZplV94umLkHdVr3Htw: Server returned 400 Bad Request
-
-### VidLink (`vidlink`)
+### 4KHDHub (`4khdhub`)
 
 State: **degraded**
 Last success: 2026-12-04T09:23:46.134Z
-Last failure: 2026-12-04T09:23:46.134Z
+Last failure: 2026-12-05T09:20:53.926Z
 
-- inception: no_streams (no_streams) streams=0 - provider returned no usable streams
-- breaking-bad-s1e1: pass [480p] streams=1 host=127.0.0.1:7777
+- shawshank: fail (probe) [4K] streams=6 host=index.azurecloud.workers.dev - https://cdn.faceboook.workers.dev/211f3ec4c0de685162062b4222703f54e35419c79438551a548c68bc2c811363f6ecec241e499c1bb35cfd74739b7528::2c97ee6fc8e5712def05d92a3a5b6074/1398023076/The Shawshank Redemption (1994) 2160p UHD BluRay DV HDR 10bit HEVC [Hindi DDP 2.0 + English DDP 5.1] x265 (Hallowed-4kHdHub.com).mkv: Server returned 403 Forbidden (access denied)
+- breaking-bad-s1e1: fail (probe) [4K] streams=3 host=purple-fire-deb1.maxifi91007948.workers.dev - https://solitary-meadow-dee4.tixexa39416724.workers.dev/7ba8cbfeab4e9c73fe24b5f670980d3a2da911337c2239854c8226e5e5ab515cc83e56b8abf5d5060f6dc24a307d81c2::04c87c789cf782a8792c8acfb51dfa2e/1398023076/Breaking Bad S01E01 1080p BluRay REMUX AVC [Hindi DD 2.0 + English DTS-HD.MA 5.1] x264 (FraMeSToR-4kHdHub.com).mkv: Server returned 403 Forbidden (access denied)
+
+### Akwam (`akwam`)
+
+State: **degraded**
+Last success: 2026-12-05T09:20:53.926Z
+Last failure: 2026-12-05T09:20:53.926Z
+
+- bab-al-hara-s1e1: pass [720p] streams=1 host=127.0.0.1:7777
+- inception: fail (probe) [1080p] streams=9 host=127.0.0.1:7777 - {
 
 ## Recent incidents
 
+- 2026-12-05T09:20:53.926Z: 4khdhub healthy -> degraded (shawshank:fail, breaking-bad-s1e1:fail)
+- 2026-12-05T09:20:53.926Z: hdhub4u degraded -> broken (shawshank:fail, breaking-bad-s1e1:fail)
+- 2026-12-05T09:20:53.926Z: vidlink degraded -> healthy (healthy)
+- 2026-12-05T09:20:53.926Z: akwam healthy -> degraded (inception:fail)
 - 2026-12-04T09:23:46.134Z: 4khdhub broken -> healthy (healthy)
 - 2026-12-04T09:23:46.134Z: hdhub4u healthy -> degraded (shawshank:fail, breaking-bad-s1e1:fail)
 - 2026-12-04T09:23:46.134Z: vidzee degraded -> healthy (healthy)
 - 2026-12-04T09:23:46.134Z: vidlink healthy -> degraded (inception:no_streams)
 - 2026-12-04T01:59:01.788Z: vidzee healthy -> degraded (shawshank:fail)
 - 2026-12-04T01:52:06.371Z: showbox degraded -> broken (shawshank:no_streams, breaking-bad-s1e1:no_streams)
-- 2026-12-04T01:52:06.371Z: 4khdhub degraded -> broken (shawshank:fail, breaking-bad-s1e1:fail)
 
 
 ## How to use this with an AI
