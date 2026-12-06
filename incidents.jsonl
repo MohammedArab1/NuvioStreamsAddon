@@ -9,3 +9,5 @@
 {"at":"2026-12-05T09:20:53.926Z","runId":"8105eff9-908c-4ac8-a06c-6e37df42d8ff","provider":"vidlink","label":"VidLink","from":"degraded","to":"healthy","reason":"healthy"}
 {"at":"2026-12-05T09:20:53.926Z","runId":"8105eff9-908c-4ac8-a06c-6e37df42d8ff","provider":"hdhub4u","label":"HDHub4u","from":"degraded","to":"broken","reason":"shawshank:fail, breaking-bad-s1e1:fail"}
 {"at":"2026-12-05T09:20:53.926Z","runId":"8105eff9-908c-4ac8-a06c-6e37df42d8ff","provider":"4khdhub","label":"4KHDHub","from":"healthy","to":"degraded","reason":"shawshank:fail, breaking-bad-s1e1:fail"}
+{"at":"2026-12-06T09:16:27.667Z","runId":"74e2b939-8acd-42da-8e5d-40c6b6d52062","provider":"4khdhub","label":"4KHDHub","from":"degraded","to":"broken","reason":"shawshank:fail, breaking-bad-s1e1:fail"}
+{"at":"2026-12-06T09:16:27.667Z","runId":"74e2b939-8acd-42da-8e5d-40c6b6d52062","provider":"vidsrc","label":"VidSrc","from":"healthy","to":"degraded","reason":"shawshank:no_streams, breaking-bad-s1e1:no_streams"}
