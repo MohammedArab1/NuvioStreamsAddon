@@ -1,0 +1,16 @@
+{
+    "servers": [
+        {
+            "id": "s1-1",
+            "name": "River",
+            "url": "/api/playing/abc123/~master.m3u8?s=s1.1796707187.4.test",
+            "subtitles": []
+        },
+        {
+            "id": "s1-2",
+            "name": "River duplicate",
+            "url": "https://nocturne.rip/api/playing/abc123/~master.m3u8?s=s1.1796707187.4.test",
+            "subtitles": []
+        }
+    ]
+}

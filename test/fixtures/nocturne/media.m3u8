@@ -1,0 +1,8 @@
+#EXTM3U
+#EXT-X-TARGETDURATION:6
+#EXT-X-PLAYLIST-TYPE:VOD
+#EXT-X-MEDIA-SEQUENCE:1
+#EXTINF:6.006,
+/api/playing/abc123/~segment-1.m4s
+#EXTINF:6.006,
+/api/playing/abc123/~segment-2.m4s

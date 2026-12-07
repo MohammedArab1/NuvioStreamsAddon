@@ -17,6 +17,7 @@ const ACTIVE_ADAPTERS = [
     '7movies',
     'movy',
     'nxsha',
+    'nocturne',
     'vidrock',
     'hdhub4u',
     '4khdhub',

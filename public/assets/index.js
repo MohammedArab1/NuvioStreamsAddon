@@ -8,6 +8,7 @@ const PROVIDERS = [
     { id: 'streamflix', name: 'StreamFlix (Movies)', note: 'Direct MKV mirrors; TV episode API blocked' },
     { id: 'showbox', name: 'ShowBox', note: 'FebBox cookie improves quality and quota' },
     { id: 'moviebox', name: 'MovieBox', note: 'H5 playback with CDN referer' },
+    { id: 'nocturne', name: 'Nocturne', note: 'Direct signed HLS; 4K/1080p/720p/480p' },
     { id: '4khdhub', name: '4KHDHub', note: 'Multiple servers and quality options' },
     { id: 'hdhub4u', name: 'HDHub4u', note: 'Search-based movie and TV links' },
     { id: 'moviesdrive', name: 'MoviesDrive', note: 'PixelDrain mirrors via HubCloud' },

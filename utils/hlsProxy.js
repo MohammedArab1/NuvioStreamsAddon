@@ -92,6 +92,11 @@ const PRESETS = {
         origin: 'https://nxsha.space',
         referer: 'https://nxsha.space/',
         userAgent: USER_AGENT
+    },
+    nocturne: {
+        origin: 'https://nocturne.rip',
+        referer: 'https://nocturne.rip/',
+        userAgent: USER_AGENT
     }
 };
 

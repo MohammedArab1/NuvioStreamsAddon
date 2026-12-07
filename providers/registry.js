@@ -463,6 +463,27 @@ const PROVIDERS = [
             ctx.title || null,
             ctx.year || null
         ]
+    },
+    {
+        id: 'nocturne',
+        name: 'Nocturne',
+        modulePath: './nocturne',
+        adapterPath: './adapters/nocturne',
+        exportName: 'getNocturneStreams',
+        envFlag: 'ENABLE_NOCTURNE_PROVIDER',
+        input: 'tmdb',
+        requiresTitle: false,
+        domains: ['nocturne.rip'],
+        status: 'working',
+        notes: 'Added 2026-12-07: general English movies/TV. Calls the public /api/s/s1 server lookup, then parses the signed fMP4 HLS master playlist into 4K/1080p/720p/480p variants. Falls back to s4 (low quality) when s1 has no playable playlist. Playback uses the signed /proxy/nocturne preset to keep the signed playlist fetches server-side and forward the nocturne.rip Referer. Verified Inception, Shawshank, Breaking Bad S01E01/E02, and Dune: Part Two with ffprobe and ffmpeg decode. s1 can transiently return 504/403; s4 is the fallback.',
+        buildArgs: (ctx) => [
+            ctx.tmdbId,
+            ctx.mediaType,
+            ctx.seasonNum,
+            ctx.episodeNum,
+            ctx.title || null,
+            ctx.year || null
+        ]
     }
 ];
 

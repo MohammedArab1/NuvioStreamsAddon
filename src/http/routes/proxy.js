@@ -66,6 +66,12 @@ function createProxyRouter() {
     router.head('/proxy/nxsha', handleNxshaProxy);
     router.head('/proxy/nxsha/:file', handleNxshaProxy);
 
+    const handleNocturneProxy = (req, res) => hlsProxy.handleRequest(req, res, 'nocturne');
+    router.get('/proxy/nocturne', handleNocturneProxy);
+    router.get('/proxy/nocturne/:file', handleNocturneProxy);
+    router.head('/proxy/nocturne', handleNocturneProxy);
+    router.head('/proxy/nocturne/:file', handleNocturneProxy);
+
     return router;
 }
 

@@ -370,6 +370,7 @@ function createStreamHandler(deps) {
                 '7movies',
                 'movy',
                 'nxsha',
+                'nocturne',
                 'vidrock',
                 'uhdmovies',
                 '4khdhub',

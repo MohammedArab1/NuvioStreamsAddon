@@ -2,7 +2,7 @@
 
 Future stream-provider backlog for NuvioStreamsAddon.
 
-**Last researched:** 2026-12-04
+**Last researched:** 2026-12-07
 
 **Status:** candidate inventory, not a claim that any provider currently works.
 
@@ -106,6 +106,39 @@ the 7Movies/VidLink upstream and mislabels quality; Play4u needs a dedicated HLS
 proxy and has a thin catalogue; Arabic-Nuvio’s top domains are dead or blocked;
 NiakVIO’s general wrappers are empty and carry telemetry.
 
+## FMHY stream-aggregator audit — 2026-12-07
+
+Sampled the FMHY `#stream-aggregators` list and deep-tested the sites that
+exposed a same-origin or public JSON API. Playback was checked with `ffprobe`
+and `ffmpeg` decode; a non-empty stream list alone was not treated as a pass.
+
+| Site | Result | Notes |
+|---|---|---|
+| **Nocturne** | **Implemented 2026-12-07** | Public `GET https://nocturne.rip/api/s/s1?tmdb=<id>&type=movie\|tv` with `Referer: https://nocturne.rip/`. Returns signed HLS; the master playlist has 4K/1080p/720p/480p fMP4 variants. `ffprobe` and 5–10s `ffmpeg` decode passed for *Inception*, *The Shawshank Redemption*, *Breaking Bad* S01E01/E02, and *Dune: Part Two*. No cookie, account, or Cloudflare gate. `s1` can transiently return 504/403; `s4` is the low-quality fallback. `s2`–`s4` commonly use extensionless segments and would need the signed HLS proxy. The provider now uses `s1` first and `s4` as a fallback; playback goes through the signed `/proxy/nocturne` preset so the addon fetches the signed playlists and fMP4 segments server-side. |
+| **frameXTV** | Viable but proxy-dependent — P2 | `GET https://api.framextv.tech/api/stream?type=movie&id=<tmdb>` returns 27 `balloon` sources (4K/1080p/720p). Direct `s.fli.cx` segment fetches returned 503 from the test network; `https://api.framextv.tech/api/proxy?url=...` served playable MPEG-TS `.png` segments. It is a wrapper over Balloon/Vidly plus VidLink/Movy fallbacks, so it needs its own HLS preset and carries a third-party proxy dependency. |
+| **cineruv** | Redundant | `/api/stream` works for movie/TV and returns 7–14 sources, but they are VidRock, VidZee, CineJoy, and VidSrc Ultra. VidRock and VidZee are already implemented; no new base source. |
+| **4Movie** | Redundant | The player calls `/api/castle` and `/api/hls-proxy`; sources are Castle, VidRock, MovieBox, and VidLink. All but the hls-proxy aggregation are already implemented. |
+| **ArrowTV / Cinezo** | Redundant | ArrowTV watch pages iframe `player.cinezo.live`; Cinezo was already audited as an Nxsha/AwsPly/CastVid wrapper. |
+| **Atlantic** | Hold — explicit refusal | `pal.hls.lol/fs/embed` returns 403 with an explicit anti-scraping notice. Do not build a bypass. |
+| **CineLite** | Hold — gate | `/downloads` requires Cloudflare Turnstile clearance; no bypass. |
+| **Catflix** | Hold — gate | `edge.catflix.mov/sources` returns 401 `cap_required`. |
+| **Vumeto / Zoryva X** | Hold — iframe-only | Both publish player embed URLs only and state that no stream-link or resolver API is offered for external use. |
+| **Reeflix** | Hold — auth | Invite/PIN-gated private app. |
+| **Koddo** | Hold — gate | `/api/player-gate/status` returns `{"ok":false}`; playback requires a gate token. |
+| **Watched** | Hold — auth | Live TV/party endpoints require sign-in. |
+| **VaultPlayer** | Hold — grant | Playback is guarded by a playback-grant request; no public stream path found. |
+| **PopcornMovies / HiveX** | Hold — Cloudflare/Turnstile | Cloudflare 403 / Turnstile on first load. |
+| **Plyx / Shrooms** | Not a direct source | Launcher/aggregator UIs over other sites; no independent stream backend found. |
+| **dulo** | Retired | Landing page says the site moved. |
+| **CineBros** | Not fully audited | SvelteKit shell; not enough evidence to port. |
+
+**Conclusion:** Nocturne was the one clean new candidate from this list and is
+now implemented. It is a single JSON call plus a standard fMP4 HLS playlist,
+served through the signed `/proxy/nocturne` preset so signed playlist fetches
+stay server-side. frameXTV is a P2 only because its Balloon/Vidly path depends
+on the site's own proxy and `.png`-wrapped MPEG-TS. Do not port the embed-only,
+gated, or auth-required entries.
+
 ## P1 — port next
 
 These are the strongest first candidates: general movie/TV coverage, direct
@@ -122,6 +155,7 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **7Movies** | Movie/TV | en | MP4 | direct-streams | **Implemented 2026-12-04**: 4 direct streams per title; 4K/1080p/480p movie and 1080p/720p/480p TV; real decode and canary pass | Uses VidLink/enc-dec upstream; direct CDN needs the `okhttp` media user agent |
 | **Movy** | Movie/TV | en | HLS | direct-streams | **Implemented 2026-12-04**: 10 streams per title; 4K/1080p/720p/480p movie and TV; real decode and canary pass | Seeded `mvm1` API; signed `/proxy/movy` preset; requires Referer/Origin |
 | **Nxsha** | Movie/TV | en, hi | HLS | Plugins-TJ | **Implemented 2026-12-04**: EVP/AES API + signed `/proxy/nxsha`; verified *Inception*, *Shawshank*, and *Breaking Bad* S01E01 with decode, seek, and the canary | Nitro/4K-Hub worker paths skipped; AwsPly labels understate resolution; 1080p variants can be flaky, 720p fallback passes |
+| **Nocturne** | Movie/TV | en | HLS 4K/1080p | FMHY | **Implemented 2026-12-07**: public `/api/s/s1` + `Referer` returns signed fMP4 HLS with 4K/1080p/720p/480p variants; `ffprobe`/`ffmpeg` decode passed *Inception*, *Shawshank*, *Breaking Bad* S01E01/E02, and *Dune: Part Two*; no auth or Cloudflare gate; signed `/proxy/nocturne` preset; `s4` low-quality fallback | API requires `Referer`; `s1` can transiently return 504/403 |
 | **Cinevibe** | Movie/TV | en | Embed | michat, phisher, yoruix | **Retired/embed-only 2026-12-03**: old `cinevibe.asia` API is gone; `cinevibe.to` redirects to `cinevibe.cc`, a discovery site embedding `0vidads.top` | Do not port without a new direct API |
 | **CinemaCity** | Movie/TV | en, hi, ar | HLS | allinone, yoruix | **Blocked 2026-12-03**: `cinemacity.cc` returns Cloudflare 403; the available implementation fetches through `cc.realbestia.com` | Do not build the proxy bypass |
 | **PlayIMDb** | Movie/TV | en, hi | MP4, MKV, HLS | allinone, cb | **Disabled 2026-12-03**: upstream API no longer serves stream links | Do not port until a new API appears |
@@ -132,7 +166,9 @@ HTTP/HLS, and enough independent evidence to justify a live audit.
 | **Goated** | Movie/TV | en, hi, ru, es | MP4, MKV, HLS | allinone | **Audited 2026-12-04**: 0 streams across movie/TV tests | Low priority |
 | **Peachify** | Movie/TV | en, hi, te, ta, pt | MP4, HLS | allinone | Multi-language general source | Cloudflare Worker-based; not a clean direct port |
 
-**Next step:** monitor the refreshed sources for a new candidate. Do not port
+**Next step:** **Nocturne** is implemented (2026-12-07): a single JSON call
+plus standard fMP4 HLS, with no gate. Monitor the refreshed sources for a new
+candidate. Do not port
 the Nitro/4K-Hub worker paths, NiakVIO wrappers, or Play4u’s thin catalogue. The
 old P1 list remains stale: 1Shows is Cloudflare-blocked, Cinevibe is
 retired/embed-only, CinemaCity needs a Cloudflare proxy, PlayIMDb and MoonFlix

@@ -3,7 +3,7 @@
 This file tracks provider health and the workflow used to revive them. It is a
 snapshot, not a guarantee: these sites rotate domains and change markup often.
 
-**Last baseline:** 2026-12-04
+**Last baseline:** 2026-12-07
 
 **Environment:** macOS, Node 24, no VPN/proxy, provider caches bypassed.
 
@@ -68,6 +68,9 @@ extension-less segment URLs, which libmpv/ffmpeg rejects for HLS.
   `movy` preset supplies it along with `Referer`/`Origin`.
 - Nxsha's CastVid/AwsPly playlists require the `nxsha.space` Referer; the
   `nxsha` preset supplies it for child playlists and segments.
+- Nocturne's signed playlists are fetched server-side through the `nocturne`
+  preset, which forwards the `nocturne.rip` Referer to child playlists and fMP4
+  segments.
 - URLs are signed with HMAC; set `HLS_PROXY_SECRET` in `.env` to keep signatures
   valid across restarts, otherwise a random secret is generated at startup.
 
@@ -104,10 +107,12 @@ to keep proxy playback on loopback. Raw state/history stays in `canary/data/`;
 only the redacted report is published to `canary-reports`. See
 [CANARY.md](CANARY.md) for operation, state model, and the systemd timer.
 
-## Baseline (2026-12-04)
+## Baseline (2026-12-07)
 
 Tested with *The Shawshank Redemption* (TMDB 278). Vixsrc was additionally
-verified with *Breaking Bad* S01E01.
+verified with *Breaking Bad* S01E01. Nocturne was verified with *Inception*,
+*The Shawshank Redemption*, and *Breaking Bad* S01E01/E02 on 2026-12-07; the
+other rows reflect the 2026-12-04 baseline.
 
 | Provider | Status | Evidence / next step |
 |---|---|---|
@@ -124,6 +129,7 @@ verified with *Breaking Bad* S01E01.
 | **ShowBox** | ✅ Working | Fixed. Replaced the dead `febapi.nuvioapp.space` gateway with the official chain: `showbox.media` search → `/index/share_link` → FebBox file API. Discovery and public file listing are anonymous; quality links and playback require a valid FebBox `ui` cookie (`cookies.txt` or `FEBBOX_UI_COOKIE`). Verified Shawshank 4K/1080p and Breaking Bad S01E01 1080p/4K with ffprobe. |
 | **MovieBox** | ✅ Working | Fixed. Signed guest token + H5 playback. Verified Dune: Part Two (480p/360p) and Breaking Bad S01E01 (1080p/720p/480p/360p) with Stremio's ffprobe. Requires `MOVIEBOX_XFF` region header and `Referer: https://movieboxhd.net/` on CDN MP4s. Some movie resources on `bcdn` return 429 from this IP. |
 | **VidRock** | ✅ Working | Added 2026-12-03. General English movies/TV. The API returns AES-256-GCM-encrypted HLS URLs; the addon decrypts them locally and serves playback through the signed `/proxy/vidrock` preset with `Referer`/`Origin`. Verified *Inception* 1080p and *Breaking Bad* S01E01 720p with the canary. Atlas/Astra currently return 502/PNG placeholders and are skipped. The embedded AES key may rotate with the web bundle. |
+| **Nocturne** | ✅ Working | Added 2026-12-07. General English movies/TV from the FMHY stream-aggregator audit. Calls the public `/api/s/s1` server lookup, then parses the signed fMP4 HLS master playlist into 4K/1080p/720p/480p variants; falls back to `s4` (low quality) when `s1` has no playable playlist. Playback uses the signed `/proxy/nocturne` preset to keep the signed playlist fetches server-side and forward the `nocturne.rip` Referer. Verified *Inception*, *The Shawshank Redemption*, *Breaking Bad* S01E01/E02, and *Dune: Part Two* with ffprobe and ffmpeg decode. `s1` can transiently return 504/403; retry or use the `s4` fallback. |
 | **7Movies** | ✅ Working | Added 2026-12-04. General English movies/TV. Encrypts the TMDB ID through `enc-dec.app`, then uses VidLink’s non-webkit API to return direct `bcdn` MP4 qualities. The CDN rejects a desktop Chrome user agent, so streams carry the `okhttp/4.12.0` media agent through Stremio proxy headers; no proxy route is needed. Verified *Inception* 4K/1080p, *The Shawshank Redemption* 1080p/720p, and *Breaking Bad* S01E01 1080p/720p with ffprobe, ffmpeg decode, and a 5-second seek. The addon canary passes both movie and TV. |
 | **Movy** | ✅ Working | Added 2026-12-04. General English movies/TV. Fetches a short-lived seed, decrypts the `mvm1` sources payload locally, and queries Miami/Boise with the remaining servers as fallback. Playback uses the signed `/proxy/movy` HLS preset because playlist and segment hosts require `Referer`/`Origin` and the `okhttp/4.12.0` media agent. Verified *Inception* 4K/1080p, *The Shawshank Redemption* 4K/1080p, and *Breaking Bad* S01E01 4K/1080p with ffprobe, ffmpeg decode, and a 5-second seek. The addon canary passes both movie and TV. |
 | **Nxsha** | ✅ Working | Added 2026-12-04. General English/Hindi movies/TV. Fetches and locally decrypts Nxsha’s EVP/AES server and source payloads, then keeps the reliable CastVid and AwsPly HLS sources; Nitro and 4K-Hub worker paths are skipped. Playback uses the signed `/proxy/nxsha` preset. Verified *Inception*, *The Shawshank Redemption*, and *Breaking Bad* S01E01 with ffprobe, ffmpeg decode, and a 5-second seek; the addon canary passes both movie and TV (720p fallback if a CastVid 1080p variant is flaky). AwsPly labels understate the actual resolution. |
@@ -151,9 +157,11 @@ before assuming a domain is the problem.
 
 The original P1 queue is complete except 1Shows. The post-VidRock P1 list is stale: **Cinevibe** is retired/embed-only, **CinemaCity** is Cloudflare-blocked, **PlayIMDb** and **MoonFlix** are disabled upstream, and **Vidnest** has no backend. The 2026-12-04 manifest refresh surfaced two clean candidates, and both are now implemented: **7Movies** (direct MP4) and **Movy** (4K/1080p HLS).
 
-A same-day re-audit of Arabic-Nuvio, Plugins-TJ, and NiakVIO found one viable new candidate: **Nxsha** (also wrapped by Cinezo) passes *Inception*, *The Shawshank Redemption*, and *Breaking Bad* S01E01 through its AwsPly/CastVid HLS streams. It is now implemented with a signed `/proxy/nxsha` preset; **ZXCStream**'s Orion MP4s play but share the 7Movies/VidLink upstream and mislabel quality; **Play4u** needs a dedicated HLS proxy and has a thin catalogue; Arabic-Nuvio's top domains are dead or blocked; NiakVIO's general wrappers returned no movie streams and include telemetry. No next candidate is queued; monitor the refreshed sources for changes. See [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md) for the full results.
+A same-day re-audit of Arabic-Nuvio, Plugins-TJ, and NiakVIO found one viable new candidate: **Nxsha** (also wrapped by Cinezo) passes *Inception*, *The Shawshank Redemption*, and *Breaking Bad* S01E01 through its AwsPly/CastVid HLS streams. It is now implemented with a signed `/proxy/nxsha` preset; **ZXCStream**'s Orion MP4s play but share the 7Movies/VidLink upstream and mislabel quality; **Play4u** needs a dedicated HLS proxy and has a thin catalogue; Arabic-Nuvio's top domains are dead or blocked; NiakVIO's general wrappers returned no movie streams and include telemetry.
 
-Completed: **Nxsha** (2026-12-04), **Movy** (2026-12-04), **7Movies** (2026-12-04), **VidRock** (2026-12-03), **StreamFlix** (2026-12-02, movies), **VegaMovies** (2026-12-02), **Castle** (2026-12-02), **VidLink** (2026-12-02), **ArabSeed** (2026-12-02), **Akwam** (2026-12-01), **CimaCloud** (2026-12-01), **Vixsrc** (2026-11-30), **VidZee** (2026-11-30), **MovieBox** (2026-11-30), **HDHub4u** (2026-11-30), **MoviesDrive** (2026-11-30), **VidSrc** (2026-11-30), **ShowBox** (2026-11-30).
+The 2026-12-07 FMHY stream-aggregator audit added **Nocturne**, a direct fMP4 HLS source verified on movie and TV; **cineruv** and **4Movie** work but only wrap sources that are already implemented, and **frameXTV** is a P2 because its Balloon/Vidly path depends on its own proxy. No further P1 candidate is queued; monitor the refreshed sources for changes. See [PROVIDER_CANDIDATES.md](PROVIDER_CANDIDATES.md) for the full results.
+
+Completed: **Nocturne** (2026-12-07), **Nxsha** (2026-12-04), **Movy** (2026-12-04), **7Movies** (2026-12-04), **VidRock** (2026-12-03), **StreamFlix** (2026-12-02, movies), **VegaMovies** (2026-12-02), **Castle** (2026-12-02), **VidLink** (2026-12-02), **ArabSeed** (2026-12-02), **Akwam** (2026-12-01), **CimaCloud** (2026-12-01), **Vixsrc** (2026-11-30), **VidZee** (2026-11-30), **MovieBox** (2026-11-30), **HDHub4u** (2026-11-30), **MoviesDrive** (2026-11-30), **VidSrc** (2026-11-30), **ShowBox** (2026-11-30).
 
 Blocked / offline: **1Shows** (Cloudflare challenge), **Cinevibe** (retired/embed-only), **CinemaCity** (Cloudflare/proxy bypass), **PlayIMDb** and **MoonFlix** (upstream APIs disabled), **Vidnest** (backend gone), **SoaperTV** (service shut down), **TopMovies**, **MoviesMod**, **UHDMovies** (expired ad/SID download chain), and **MP4Hydra** (maintenance mode). All are disabled by default.
 
