@@ -1,13 +1,13 @@
 # Nuvio provider canary
 
-Generated: 2026-12-07T09:34:15.407Z
+Generated: 2026-12-08T09:29:06.896Z
 Addon: http://127.0.0.1:7777/
 
 ## Summary
 
 - Healthy: 13
-- Degraded: 2
-- Broken: 4
+- Degraded: 1
+- Broken: 5
 - Blocked: 0
 - Unknown: 0
 
@@ -15,25 +15,25 @@ Addon: http://127.0.0.1:7777/
 
 | Provider | State | Failure streak | Last success | Failing cases |
 |---|---|---:|---|---|
-| 4KHDHub (`4khdhub`) | **broken** | 3 | 2026-12-04T09:23:46.134Z | shawshank:fail, breaking-bad-s1e1:fail |
-| HDHub4u (`hdhub4u`) | **broken** | 4 | 2026-12-04T01:59:01.788Z | shawshank:fail, breaking-bad-s1e1:fail |
-| ShowBox (`showbox`) | **broken** | 7 | never | shawshank:no_streams, breaking-bad-s1e1:no_streams |
-| VidSrc (`vidsrc`) | **broken** | 2 | 2026-12-05T09:20:53.926Z | shawshank:fail, breaking-bad-s1e1:no_streams |
-| Akwam (`akwam`) | **degraded** | 0 | 2026-12-07T09:34:15.407Z | inception:fail |
-| MovieBox (`moviebox`) | **degraded** | 1 | 2026-12-06T09:16:27.667Z | dune-part-two:no_streams, breaking-bad-s1e1:no_streams |
-| 7Movies (`7movies`) | **healthy** | 0 | 2026-12-07T09:34:15.407Z | - |
-| ArabSeed (`arabseed`) | **healthy** | 0 | 2026-12-07T09:34:15.407Z | - |
-| Castle (`castle`) | **healthy** | 0 | 2026-12-07T09:34:15.407Z | - |
-| CimaCloud (`cimacloud`) | **healthy** | 0 | 2026-12-07T09:34:15.407Z | - |
-| MoviesDrive (`moviesdrive`) | **healthy** | 0 | 2026-12-07T09:34:15.407Z | - |
-| Movy (`movy`) | **healthy** | 0 | 2026-12-07T09:34:15.407Z | - |
-| Nxsha (`nxsha`) | **healthy** | 0 | 2026-12-07T09:34:15.407Z | - |
-| StreamFlix (`streamflix`) | **healthy** | 0 | 2026-12-07T09:34:15.407Z | - |
-| VegaMovies (`vegamovies`) | **healthy** | 0 | 2026-12-07T09:34:15.407Z | - |
-| VidLink (`vidlink`) | **healthy** | 0 | 2026-12-07T09:34:15.407Z | - |
-| VidRock (`vidrock`) | **healthy** | 0 | 2026-12-07T09:34:15.407Z | - |
-| VidZee (`vidzee`) | **healthy** | 0 | 2026-12-07T09:34:15.407Z | - |
-| Vixsrc (`vixsrc`) | **healthy** | 0 | 2026-12-07T09:34:15.407Z | - |
+| 4KHDHub (`4khdhub`) | **broken** | 4 | 2026-12-04T09:23:46.134Z | shawshank:fail, breaking-bad-s1e1:fail |
+| HDHub4u (`hdhub4u`) | **broken** | 5 | 2026-12-04T01:59:01.788Z | shawshank:fail, breaking-bad-s1e1:fail |
+| MovieBox (`moviebox`) | **broken** | 2 | 2026-12-06T09:16:27.667Z | dune-part-two:no_streams, breaking-bad-s1e1:no_streams |
+| ShowBox (`showbox`) | **broken** | 8 | never | shawshank:no_streams, breaking-bad-s1e1:no_streams |
+| VidSrc (`vidsrc`) | **broken** | 3 | 2026-12-05T09:20:53.926Z | shawshank:fail, breaking-bad-s1e1:fail |
+| Akwam (`akwam`) | **degraded** | 0 | 2026-12-08T09:29:06.896Z | inception:fail |
+| 7Movies (`7movies`) | **healthy** | 0 | 2026-12-08T09:29:06.896Z | - |
+| ArabSeed (`arabseed`) | **healthy** | 0 | 2026-12-08T09:29:06.896Z | - |
+| Castle (`castle`) | **healthy** | 0 | 2026-12-08T09:29:06.896Z | - |
+| CimaCloud (`cimacloud`) | **healthy** | 0 | 2026-12-08T09:29:06.896Z | - |
+| MoviesDrive (`moviesdrive`) | **healthy** | 0 | 2026-12-08T09:29:06.896Z | - |
+| Movy (`movy`) | **healthy** | 0 | 2026-12-08T09:29:06.896Z | - |
+| Nxsha (`nxsha`) | **healthy** | 0 | 2026-12-08T09:29:06.896Z | - |
+| StreamFlix (`streamflix`) | **healthy** | 0 | 2026-12-08T09:29:06.896Z | - |
+| VegaMovies (`vegamovies`) | **healthy** | 0 | 2026-12-08T09:29:06.896Z | - |
+| VidLink (`vidlink`) | **healthy** | 0 | 2026-12-08T09:29:06.896Z | - |
+| VidRock (`vidrock`) | **healthy** | 0 | 2026-12-08T09:29:06.896Z | - |
+| VidZee (`vidzee`) | **healthy** | 0 | 2026-12-08T09:29:06.896Z | - |
+| Vixsrc (`vixsrc`) | **healthy** | 0 | 2026-12-08T09:29:06.896Z | - |
 
 ## Needs attention
 
@@ -41,7 +41,7 @@ Addon: http://127.0.0.1:7777/
 
 State: **broken**
 Last success: 2026-12-04T09:23:46.134Z
-Last failure: 2026-12-07T09:34:15.407Z
+Last failure: 2026-12-08T09:29:06.896Z
 
 - shawshank: fail (probe) [4K] streams=6 host=index.azurecloud.workers.dev - https://cdn.faceboook.workers.dev/211f3ec4c0de685162062b4222703f54e35419c79438551a548c68bc2c811363f6ecec241e499c1bb35cfd74739b7528::2c97ee6fc8e5712def05d92a3a5b6074/1398023076/The Shawshank Redemption (1994) 2160p UHD BluRay DV HDR 10bit HEVC [Hindi DDP 2.0 + English DDP 5.1] x265 (Hallowed-4kHdHub.com).mkv: Server returned 403 Forbidden (access denied)
 - breaking-bad-s1e1: fail (probe) [4K] streams=3 host=purple-fire-deb1.maxifi91007948.workers.dev - https://solitary-meadow-dee4.tixexa39416724.workers.dev/7ba8cbfeab4e9c73fe24b5f670980d3a2da911337c2239854c8226e5e5ab515cc83e56b8abf5d5060f6dc24a307d81c2::04c87c789cf782a8792c8acfb51dfa2e/1398023076/Breaking Bad S01E01 1080p BluRay REMUX AVC [Hindi DD 2.0 + English DTS-HD.MA 5.1] x264 (FraMeSToR-4kHdHub.com).mkv: Server returned 403 Forbidden (access denied)
@@ -50,16 +50,25 @@ Last failure: 2026-12-07T09:34:15.407Z
 
 State: **broken**
 Last success: 2026-12-04T01:59:01.788Z
-Last failure: 2026-12-07T09:34:15.407Z
+Last failure: 2026-12-08T09:29:06.896Z
 
 - shawshank: fail (probe) streams=2 host=video-downloads.googleusercontent.com - https://video-downloads.googleusercontent.com/ADGPM2meKhU4K3iNBVpDbYEIC0r09lXiNdj9UZpxEFCUKVEIxEkY1eR20d5MT6xTXt3evgGBWEdTaB5gFSwVy6h-T8sfq8-5T8t6sPGaxFxISa16zxvuf8kTatM3KsJSCE5ewaf5Z7gH2UYZB0PKaeNnFyWl9soLPxvRRz93MOFE7chl31fh0he4xxxiI2muWaMY2frI2pGVwQ2rhJ6mu5bfErdNtA-QXQpx-5bA6bcS0OXhgPg2sZuTVW_E7ZR-RBQPJ77E9KqOfnP7YwSZzm7jO6A97DibHf79RECl3jCwgBhlZcDnoJvRTeYPqpKWGrRiU3Buae5nfdpf2-SVkNBCf71IZdog--cwGxZ7PEV-p5eCdy7EL93YyBgL7OmfMohMqZbMJZ9KKep8D0hu2kov-vihFUO5PhO-C59X6GuxeGdTHu2FWGRPetbj_fhMvw_OZp
 - breaking-bad-s1e1: fail (probe) streams=2 host=video-downloads.googleusercontent.com - https://video-downloads.googleusercontent.com/ADGPM2lBqEk2aqK183DQRVWHWTSHsk1R-5tw_tjoGYHQyveq28uuwXPN1ZQ9ZRwJrqTGOGNrVowhlihZEOmrzc6XdZ9zktAfRTw9ZLz7Ungs2qyREZQVfHcv4P2yWIv0jb7atkreKdTj6ZbjTO_CdsM9RnPa5oF6mRFpyn3x6SXf-2E-gzurwA8dxlNgHprp1ZY7C8WL9mh5wqpMetgjVtVisAEirECBuzkGIbJf7xSHsDoLhvSx-Cu2pzshPwpDj5TPtKTP4Le5anvBZplV94umLkHdVr3Htw: Server returned 400 Bad Request
+
+### MovieBox (`moviebox`)
+
+State: **broken**
+Last success: 2026-12-06T09:16:27.667Z
+Last failure: 2026-12-08T09:29:06.896Z
+
+- dune-part-two: no_streams (no_streams) streams=0 - provider returned no usable streams
+- breaking-bad-s1e1: no_streams (no_streams) streams=0 - provider returned no usable streams
 
 ### ShowBox (`showbox`)
 
 State: **broken**
 Last success: never
-Last failure: 2026-12-07T09:34:15.407Z
+Last failure: 2026-12-08T09:29:06.896Z
 
 - shawshank: no_streams (no_streams) streams=0 - provider returned no usable streams
 - breaking-bad-s1e1: no_streams (no_streams) streams=0 - provider returned no usable streams
@@ -68,31 +77,23 @@ Last failure: 2026-12-07T09:34:15.407Z
 
 State: **broken**
 Last success: 2026-12-05T09:20:53.926Z
-Last failure: 2026-12-07T09:34:15.407Z
+Last failure: 2026-12-08T09:29:06.896Z
 
-- shawshank: fail (decode_start) [1080p] streams=6 host=127.0.0.1:7777 - [out#0/null @ 0x76a611e47d80] Output file does not contain any stream Error opening output file -. Error opening output files: Invalid argument
-- breaking-bad-s1e1: no_streams (no_streams) streams=0 - provider returned no usable streams
+- shawshank: fail (decode_start) [1080p] streams=6 host=127.0.0.1:7777 - [out#0/null @ 0x7b73cc190d80] Output file does not contain any stream Error opening output file -. Error opening output files: Invalid argument
+- breaking-bad-s1e1: fail (decode_start) [720p] streams=4 host=127.0.0.1:7777 - [out#0/null @ 0x7ab0d74dd7c0] Output file does not contain any stream Error opening output file -. Error opening output files: Invalid argument
 
 ### Akwam (`akwam`)
 
 State: **degraded**
-Last success: 2026-12-07T09:34:15.407Z
-Last failure: 2026-12-07T09:34:15.407Z
+Last success: 2026-12-08T09:29:06.896Z
+Last failure: 2026-12-08T09:29:06.896Z
 
 - bab-al-hara-s1e1: pass [720p] streams=1 host=127.0.0.1:7777
 - inception: fail (probe) [1080p] streams=9 host=127.0.0.1:7777 - {
 
-### MovieBox (`moviebox`)
-
-State: **degraded**
-Last success: 2026-12-06T09:16:27.667Z
-Last failure: 2026-12-07T09:34:15.407Z
-
-- dune-part-two: no_streams (no_streams) streams=0 - provider returned no usable streams
-- breaking-bad-s1e1: no_streams (no_streams) streams=0 - provider returned no usable streams
-
 ## Recent incidents
 
+- 2026-12-08T09:29:06.896Z: moviebox degraded -> broken (dune-part-two:no_streams, breaking-bad-s1e1:no_streams)
 - 2026-12-07T09:34:15.407Z: vidsrc degraded -> broken (shawshank:fail, breaking-bad-s1e1:no_streams)
 - 2026-12-07T09:34:15.407Z: moviebox healthy -> degraded (dune-part-two:no_streams, breaking-bad-s1e1:no_streams)
 - 2026-12-06T09:16:27.667Z: vidsrc healthy -> degraded (shawshank:no_streams, breaking-bad-s1e1:no_streams)
@@ -102,7 +103,6 @@ Last failure: 2026-12-07T09:34:15.407Z
 - 2026-12-05T09:20:53.926Z: vidlink degraded -> healthy (healthy)
 - 2026-12-05T09:20:53.926Z: akwam healthy -> degraded (inception:fail)
 - 2026-12-04T09:23:46.134Z: 4khdhub broken -> healthy (healthy)
-- 2026-12-04T09:23:46.134Z: hdhub4u healthy -> degraded (shawshank:fail, breaking-bad-s1e1:fail)
 
 
 ## How to use this with an AI

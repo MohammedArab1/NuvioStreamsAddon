@@ -13,3 +13,4 @@
 {"at":"2026-12-06T09:16:27.667Z","runId":"74e2b939-8acd-42da-8e5d-40c6b6d52062","provider":"vidsrc","label":"VidSrc","from":"healthy","to":"degraded","reason":"shawshank:no_streams, breaking-bad-s1e1:no_streams"}
 {"at":"2026-12-07T09:34:15.407Z","runId":"c657faff-70e8-49eb-9bf0-590c71eb336b","provider":"moviebox","label":"MovieBox","from":"healthy","to":"degraded","reason":"dune-part-two:no_streams, breaking-bad-s1e1:no_streams"}
 {"at":"2026-12-07T09:34:15.407Z","runId":"c657faff-70e8-49eb-9bf0-590c71eb336b","provider":"vidsrc","label":"VidSrc","from":"degraded","to":"broken","reason":"shawshank:fail, breaking-bad-s1e1:no_streams"}
+{"at":"2026-12-08T09:29:06.896Z","runId":"b71c83ad-b973-4897-8cc5-7ba43b86fd55","provider":"moviebox","label":"MovieBox","from":"degraded","to":"broken","reason":"dune-part-two:no_streams, breaking-bad-s1e1:no_streams"}
