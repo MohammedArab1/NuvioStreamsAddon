@@ -17,3 +17,5 @@
 {"at":"2026-12-09T09:19:55.713Z","runId":"1a838bba-9652-412b-a096-e2466616bdc8","provider":"vixsrc","label":"Vixsrc","from":"healthy","to":"degraded","reason":"shawshank:fail"}
 {"at":"2026-12-09T09:19:55.713Z","runId":"1a838bba-9652-412b-a096-e2466616bdc8","provider":"7movies","label":"7Movies","from":"healthy","to":"degraded","reason":"inception:fail"}
 {"at":"2026-12-09T09:19:55.713Z","runId":"1a838bba-9652-412b-a096-e2466616bdc8","provider":"vidrock","label":"VidRock","from":"healthy","to":"degraded","reason":"inception:fail, breaking-bad-s1e1:fail"}
+{"at":"2026-12-10T09:32:30.317Z","runId":"f7a34894-ef5d-4908-a0a6-48498651506b","provider":"vixsrc","label":"Vixsrc","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-10T09:32:30.317Z","runId":"f7a34894-ef5d-4908-a0a6-48498651506b","provider":"vidrock","label":"VidRock","from":"degraded","to":"healthy","reason":"healthy"}
