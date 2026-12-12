@@ -19,3 +19,4 @@
 {"at":"2026-12-09T09:19:55.713Z","runId":"1a838bba-9652-412b-a096-e2466616bdc8","provider":"vidrock","label":"VidRock","from":"healthy","to":"degraded","reason":"inception:fail, breaking-bad-s1e1:fail"}
 {"at":"2026-12-10T09:32:30.317Z","runId":"f7a34894-ef5d-4908-a0a6-48498651506b","provider":"vixsrc","label":"Vixsrc","from":"degraded","to":"healthy","reason":"healthy"}
 {"at":"2026-12-10T09:32:30.317Z","runId":"f7a34894-ef5d-4908-a0a6-48498651506b","provider":"vidrock","label":"VidRock","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-12T09:26:10.340Z","runId":"8e0081b4-1376-4c4e-b0c2-131b13cc3fa9","provider":"vidzee","label":"VidZee","from":"healthy","to":"degraded","reason":"shawshank:fail"}
