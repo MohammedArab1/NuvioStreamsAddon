@@ -20,3 +20,25 @@
 {"at":"2026-12-10T09:32:30.317Z","runId":"f7a34894-ef5d-4908-a0a6-48498651506b","provider":"vixsrc","label":"Vixsrc","from":"degraded","to":"healthy","reason":"healthy"}
 {"at":"2026-12-10T09:32:30.317Z","runId":"f7a34894-ef5d-4908-a0a6-48498651506b","provider":"vidrock","label":"VidRock","from":"degraded","to":"healthy","reason":"healthy"}
 {"at":"2026-12-12T09:26:10.340Z","runId":"8e0081b4-1376-4c4e-b0c2-131b13cc3fa9","provider":"vidzee","label":"VidZee","from":"healthy","to":"degraded","reason":"shawshank:fail"}
+{"at":"2026-12-13T09:24:31.487Z","runId":"4165a3df-73a4-4192-81b5-d83279d92a73","provider":"arabseed","label":"ArabSeed","from":"healthy","to":"degraded","reason":"bab-al-hara-s13e1:fail"}
+{"at":"2026-12-13T09:24:31.487Z","runId":"4165a3df-73a4-4192-81b5-d83279d92a73","provider":"cimacloud","label":"CimaCloud","from":"healthy","to":"degraded","reason":"inception:no_streams, breaking-bad-s1e1:no_streams"}
+{"at":"2026-12-13T09:24:31.487Z","runId":"4165a3df-73a4-4192-81b5-d83279d92a73","provider":"castle","label":"Castle","from":"healthy","to":"degraded","reason":"inception:no_streams, breaking-bad-s1e1:no_streams"}
+{"at":"2026-12-13T09:24:31.487Z","runId":"4165a3df-73a4-4192-81b5-d83279d92a73","provider":"vegamovies","label":"VegaMovies","from":"healthy","to":"degraded","reason":"inception:no_streams, breaking-bad-s1e1:no_streams"}
+{"at":"2026-12-13T09:24:31.487Z","runId":"4165a3df-73a4-4192-81b5-d83279d92a73","provider":"streamflix","label":"StreamFlix","from":"healthy","to":"degraded","reason":"inception:no_streams"}
+{"at":"2026-12-13T09:24:31.487Z","runId":"4165a3df-73a4-4192-81b5-d83279d92a73","provider":"vidlink","label":"VidLink","from":"healthy","to":"degraded","reason":"inception:no_streams, breaking-bad-s1e1:no_streams"}
+{"at":"2026-12-13T09:24:31.487Z","runId":"4165a3df-73a4-4192-81b5-d83279d92a73","provider":"vixsrc","label":"Vixsrc","from":"healthy","to":"degraded","reason":"shawshank:no_streams, breaking-bad-s1e1:no_streams"}
+{"at":"2026-12-13T09:24:31.487Z","runId":"4165a3df-73a4-4192-81b5-d83279d92a73","provider":"movy","label":"Movy","from":"healthy","to":"degraded","reason":"inception:no_streams, breaking-bad-s1e1:no_streams"}
+{"at":"2026-12-13T09:24:31.487Z","runId":"4165a3df-73a4-4192-81b5-d83279d92a73","provider":"nxsha","label":"Nxsha","from":"healthy","to":"degraded","reason":"inception:no_streams, breaking-bad-s1e1:no_streams"}
+{"at":"2026-12-13T09:24:31.487Z","runId":"4165a3df-73a4-4192-81b5-d83279d92a73","provider":"vidrock","label":"VidRock","from":"healthy","to":"degraded","reason":"inception:no_streams, breaking-bad-s1e1:no_streams"}
+{"at":"2026-12-13T09:24:31.487Z","runId":"4165a3df-73a4-4192-81b5-d83279d92a73","provider":"moviesdrive","label":"MoviesDrive","from":"healthy","to":"degraded","reason":"dune-part-two:no_streams, breaking-bad-s5e1:no_streams"}
+{"at":"2026-12-14T09:21:29.136Z","runId":"53871048-a435-4485-b44a-0c47f41bd30f","provider":"arabseed","label":"ArabSeed","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-14T09:21:29.136Z","runId":"53871048-a435-4485-b44a-0c47f41bd30f","provider":"cimacloud","label":"CimaCloud","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-14T09:21:29.136Z","runId":"53871048-a435-4485-b44a-0c47f41bd30f","provider":"castle","label":"Castle","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-14T09:21:29.136Z","runId":"53871048-a435-4485-b44a-0c47f41bd30f","provider":"vegamovies","label":"VegaMovies","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-14T09:21:29.136Z","runId":"53871048-a435-4485-b44a-0c47f41bd30f","provider":"streamflix","label":"StreamFlix","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-14T09:21:29.136Z","runId":"53871048-a435-4485-b44a-0c47f41bd30f","provider":"vidlink","label":"VidLink","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-14T09:21:29.136Z","runId":"53871048-a435-4485-b44a-0c47f41bd30f","provider":"vixsrc","label":"Vixsrc","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-14T09:21:29.136Z","runId":"53871048-a435-4485-b44a-0c47f41bd30f","provider":"movy","label":"Movy","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-14T09:21:29.136Z","runId":"53871048-a435-4485-b44a-0c47f41bd30f","provider":"nxsha","label":"Nxsha","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-14T09:21:29.136Z","runId":"53871048-a435-4485-b44a-0c47f41bd30f","provider":"vidrock","label":"VidRock","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-14T09:21:29.136Z","runId":"53871048-a435-4485-b44a-0c47f41bd30f","provider":"moviesdrive","label":"MoviesDrive","from":"degraded","to":"healthy","reason":"healthy"}
