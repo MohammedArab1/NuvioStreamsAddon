@@ -44,3 +44,5 @@
 {"at":"2026-12-14T09:21:29.136Z","runId":"53871048-a435-4485-b44a-0c47f41bd30f","provider":"moviesdrive","label":"MoviesDrive","from":"degraded","to":"healthy","reason":"healthy"}
 {"at":"2026-12-15T09:20:52.487Z","runId":"4980c67e-0170-461f-ab8d-94ca08e9ca70","provider":"arabseed","label":"ArabSeed","from":"healthy","to":"degraded","reason":"inception:no_streams, bab-al-hara-s13e1:no_streams"}
 {"at":"2026-12-15T09:20:52.487Z","runId":"4980c67e-0170-461f-ab8d-94ca08e9ca70","provider":"vidlink","label":"VidLink","from":"healthy","to":"degraded","reason":"inception:no_streams"}
+{"at":"2026-12-16T09:17:00.366Z","runId":"86bfc51e-5480-45bb-8c5c-3670df5523b0","provider":"arabseed","label":"ArabSeed","from":"degraded","to":"broken","reason":"inception:no_streams, bab-al-hara-s13e1:no_streams"}
+{"at":"2026-12-16T09:17:00.366Z","runId":"86bfc51e-5480-45bb-8c5c-3670df5523b0","provider":"vidzee","label":"VidZee","from":"degraded","to":"broken","reason":"shawshank:fail, breaking-bad-s1e1:fail"}
