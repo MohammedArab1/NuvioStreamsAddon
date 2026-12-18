@@ -48,3 +48,5 @@
 {"at":"2026-12-16T09:17:00.366Z","runId":"86bfc51e-5480-45bb-8c5c-3670df5523b0","provider":"vidzee","label":"VidZee","from":"degraded","to":"broken","reason":"shawshank:fail, breaking-bad-s1e1:fail"}
 {"at":"2026-12-17T09:19:28.996Z","runId":"7f42bc66-d322-4e9a-8386-966bf8d9c1f3","provider":"vegamovies","label":"VegaMovies","from":"healthy","to":"degraded","reason":"inception:no_streams, breaking-bad-s1e1:no_streams"}
 {"at":"2026-12-17T09:19:28.996Z","runId":"7f42bc66-d322-4e9a-8386-966bf8d9c1f3","provider":"vidlink","label":"VidLink","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-18T09:24:46.650Z","runId":"21295104-f0c0-471b-a1c2-8ef729658d70","provider":"vegamovies","label":"VegaMovies","from":"degraded","to":"broken","reason":"inception:no_streams, breaking-bad-s1e1:no_streams"}
+{"at":"2026-12-18T09:24:46.650Z","runId":"21295104-f0c0-471b-a1c2-8ef729658d70","provider":"moviesdrive","label":"MoviesDrive","from":"healthy","to":"degraded","reason":"dune-part-two:no_streams"}
