@@ -56,3 +56,5 @@
 {"at":"2026-12-21T09:30:44.689Z","runId":"22d26463-26b6-4766-9e41-8684a9de76e4","provider":"vidlink","label":"VidLink","from":"degraded","to":"healthy","reason":"healthy"}
 {"at":"2026-12-21T09:30:44.689Z","runId":"22d26463-26b6-4766-9e41-8684a9de76e4","provider":"nxsha","label":"Nxsha","from":"degraded","to":"broken","reason":"inception:no_streams, breaking-bad-s1e1:no_streams"}
 {"at":"2026-12-21T09:30:44.689Z","runId":"22d26463-26b6-4766-9e41-8684a9de76e4","provider":"moviesdrive","label":"MoviesDrive","from":"healthy","to":"degraded","reason":"dune-part-two:no_streams"}
+{"at":"2026-12-22T09:19:32.141Z","runId":"63bcd865-219f-4665-bb97-557d2204e4f1","provider":"vidrock","label":"VidRock","from":"healthy","to":"degraded","reason":"inception:fail, breaking-bad-s1e1:fail"}
+{"at":"2026-12-22T09:19:32.141Z","runId":"63bcd865-219f-4665-bb97-557d2204e4f1","provider":"moviesdrive","label":"MoviesDrive","from":"degraded","to":"healthy","reason":"healthy"}
