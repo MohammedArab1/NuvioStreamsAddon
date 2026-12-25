@@ -60,3 +60,4 @@
 {"at":"2026-12-22T09:19:32.141Z","runId":"63bcd865-219f-4665-bb97-557d2204e4f1","provider":"moviesdrive","label":"MoviesDrive","from":"degraded","to":"healthy","reason":"healthy"}
 {"at":"2026-12-23T09:30:30.408Z","runId":"62c6ff7e-994a-4a87-a9f1-562dc3abb8ac","provider":"vidrock","label":"VidRock","from":"degraded","to":"broken","reason":"inception:fail, breaking-bad-s1e1:fail"}
 {"at":"2026-12-24T09:16:47.189Z","runId":"a3fc3e59-73c7-407d-8aa1-3ebd43b29646","provider":"vidrock","label":"VidRock","from":"broken","to":"healthy","reason":"healthy"}
+{"at":"2026-12-25T09:21:06.903Z","runId":"467f0e30-c70e-4780-969b-783be9a4850c","provider":"moviesdrive","label":"MoviesDrive","from":"healthy","to":"degraded","reason":"dune-part-two:fail"}
