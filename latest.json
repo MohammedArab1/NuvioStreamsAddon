@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-25T09:21:06.903Z",
-  "runId": "467f0e30-c70e-4780-969b-783be9a4850c",
+  "generatedAt": "2026-12-26T09:16:01.543Z",
+  "runId": "5e1ebd9f-87ff-45a6-a443-a5170dda20c5",
   "addon": "http://127.0.0.1:7777/",
   "summary": {
     "total": 19,
     "healthy": 7,
-    "degraded": 3,
-    "broken": 9,
+    "degraded": 2,
+    "broken": 10,
     "blocked": 0,
     "unknown": 0
   },
@@ -15,10 +15,10 @@
       "id": "4khdhub",
       "label": "4KHDHub",
       "state": "broken",
-      "failureStreak": 21,
+      "failureStreak": 22,
       "lastSuccessAt": "2026-12-04T09:23:46.134Z",
-      "lastFailureAt": "2026-12-25T09:21:06.903Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastFailureAt": "2026-12-26T09:16:01.543Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "shawshank",
@@ -29,7 +29,7 @@
           "quality": "4K",
           "host": "index.azurecloud.workers.dev",
           "streamCount": 6,
-          "latencyMs": 1061,
+          "latencyMs": 1039,
           "playback": null
         },
         {
@@ -41,7 +41,42 @@
           "quality": "4K",
           "host": "purple-fire-deb1.maxifi91007948.workers.dev",
           "streamCount": 3,
-          "latencyMs": 1263,
+          "latencyMs": 872,
+          "playback": null
+        }
+      ]
+    },
+    {
+      "id": "7movies",
+      "label": "7Movies",
+      "state": "broken",
+      "failureStreak": 2,
+      "lastSuccessAt": "2026-12-24T09:16:47.189Z",
+      "lastFailureAt": "2026-12-26T09:16:01.543Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
+      "cases": [
+        {
+          "id": "inception",
+          "title": "Inception",
+          "status": "fail",
+          "errorClass": "probe",
+          "message": "[tcp @ 0x7fc15de6eec0] Failed to resolve hostname www.fzmovies.cms: Name does not resolve https://www.fzmovies.cms/movie-Inception_1080P-.html/season-0/episode-0-r480P: I/O error",
+          "quality": "4K",
+          "host": "www.fzmovies.cms",
+          "streamCount": 1,
+          "latencyMs": 4849,
+          "playback": null
+        },
+        {
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "no_streams",
+          "errorClass": "no_streams",
+          "message": "provider returned no usable streams",
+          "quality": null,
+          "host": null,
+          "streamCount": 0,
+          "latencyMs": 15073,
           "playback": null
         }
       ]
@@ -50,10 +85,10 @@
       "id": "arabseed",
       "label": "ArabSeed",
       "state": "broken",
-      "failureStreak": 11,
+      "failureStreak": 12,
       "lastSuccessAt": "2026-12-14T09:21:29.136Z",
-      "lastFailureAt": "2026-12-25T09:21:06.903Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastFailureAt": "2026-12-26T09:16:01.543Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "inception",
@@ -64,7 +99,7 @@
           "quality": null,
           "host": null,
           "streamCount": 0,
-          "latencyMs": 8008,
+          "latencyMs": 6741,
           "playback": null
         },
         {
@@ -76,7 +111,7 @@
           "quality": null,
           "host": null,
           "streamCount": 0,
-          "latencyMs": 8697,
+          "latencyMs": 8260,
           "playback": null
         }
       ]
@@ -85,10 +120,10 @@
       "id": "hdhub4u",
       "label": "HDHub4u",
       "state": "broken",
-      "failureStreak": 22,
+      "failureStreak": 23,
       "lastSuccessAt": "2026-12-04T01:59:01.788Z",
-      "lastFailureAt": "2026-12-25T09:21:06.903Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastFailureAt": "2026-12-26T09:16:01.543Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "shawshank",
@@ -99,7 +134,7 @@
           "quality": "unknown",
           "host": "video-downloads.googleusercontent.com",
           "streamCount": 2,
-          "latencyMs": 1076,
+          "latencyMs": 866,
           "playback": null
         },
         {
@@ -111,7 +146,7 @@
           "quality": "unknown",
           "host": "video-downloads.googleusercontent.com",
           "streamCount": 2,
-          "latencyMs": 1013,
+          "latencyMs": 861,
           "playback": null
         }
       ]
@@ -120,10 +155,10 @@
       "id": "moviebox",
       "label": "MovieBox",
       "state": "broken",
-      "failureStreak": 19,
+      "failureStreak": 20,
       "lastSuccessAt": "2026-12-06T09:16:27.667Z",
-      "lastFailureAt": "2026-12-25T09:21:06.903Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastFailureAt": "2026-12-26T09:16:01.543Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "dune-part-two",
@@ -134,7 +169,7 @@
           "quality": null,
           "host": null,
           "streamCount": 0,
-          "latencyMs": 852,
+          "latencyMs": 749,
           "playback": null
         },
         {
@@ -146,7 +181,7 @@
           "quality": null,
           "host": null,
           "streamCount": 0,
-          "latencyMs": 233,
+          "latencyMs": 221,
           "playback": null
         }
       ]
@@ -155,10 +190,10 @@
       "id": "nxsha",
       "label": "Nxsha",
       "state": "broken",
-      "failureStreak": 6,
+      "failureStreak": 7,
       "lastSuccessAt": "2026-12-19T09:32:36.953Z",
-      "lastFailureAt": "2026-12-25T09:21:06.903Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastFailureAt": "2026-12-26T09:16:01.543Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "inception",
@@ -169,7 +204,7 @@
           "quality": null,
           "host": null,
           "streamCount": 0,
-          "latencyMs": 1625,
+          "latencyMs": 1295,
           "playback": null
         },
         {
@@ -181,7 +216,7 @@
           "quality": null,
           "host": null,
           "streamCount": 0,
-          "latencyMs": 235,
+          "latencyMs": 260,
           "playback": null
         }
       ]
@@ -190,10 +225,10 @@
       "id": "showbox",
       "label": "ShowBox",
       "state": "broken",
-      "failureStreak": 25,
+      "failureStreak": 26,
       "lastSuccessAt": null,
-      "lastFailureAt": "2026-12-25T09:21:06.903Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastFailureAt": "2026-12-26T09:16:01.543Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "shawshank",
@@ -204,7 +239,7 @@
           "quality": null,
           "host": null,
           "streamCount": 0,
-          "latencyMs": 3812,
+          "latencyMs": 9135,
           "playback": null
         },
         {
@@ -216,7 +251,7 @@
           "quality": null,
           "host": null,
           "streamCount": 0,
-          "latencyMs": 3493,
+          "latencyMs": 3531,
           "playback": null
         }
       ]
@@ -225,10 +260,10 @@
       "id": "vegamovies",
       "label": "VegaMovies",
       "state": "broken",
-      "failureStreak": 9,
+      "failureStreak": 10,
       "lastSuccessAt": "2026-12-16T09:17:00.366Z",
-      "lastFailureAt": "2026-12-25T09:21:06.903Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastFailureAt": "2026-12-26T09:16:01.543Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "inception",
@@ -239,7 +274,7 @@
           "quality": null,
           "host": null,
           "streamCount": 0,
-          "latencyMs": 3916,
+          "latencyMs": 3405,
           "playback": null
         },
         {
@@ -251,7 +286,7 @@
           "quality": null,
           "host": null,
           "streamCount": 0,
-          "latencyMs": 4495,
+          "latencyMs": 2116,
           "playback": null
         }
       ]
@@ -260,21 +295,21 @@
       "id": "vidsrc",
       "label": "VidSrc",
       "state": "broken",
-      "failureStreak": 20,
+      "failureStreak": 21,
       "lastSuccessAt": "2026-12-05T09:20:53.926Z",
-      "lastFailureAt": "2026-12-25T09:21:06.903Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastFailureAt": "2026-12-26T09:16:01.543Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "shawshank",
           "title": "The Shawshank Redemption",
           "status": "fail",
           "errorClass": "decode_start",
-          "message": "[out#0/null @ 0x73a613814ec0] Output file does not contain any stream Error opening output file -. Error opening output files: Invalid argument",
+          "message": "[out#0/null @ 0x5e4588a1c980] Output file does not contain any stream Error opening output file -. Error opening output files: Invalid argument",
           "quality": "1080p",
           "host": "127.0.0.1:7777",
           "streamCount": 6,
-          "latencyMs": 8176,
+          "latencyMs": 7314,
           "playback": null
         },
         {
@@ -282,11 +317,11 @@
           "title": "Breaking Bad S01E01",
           "status": "fail",
           "errorClass": "decode_start",
-          "message": "[out#0/null @ 0x7a4cff0079c0] Output file does not contain any stream Error opening output file -. Error opening output files: Invalid argument",
+          "message": "[out#0/null @ 0x73a21014bd00] Output file does not contain any stream Error opening output file -. Error opening output files: Invalid argument",
           "quality": "720p",
           "host": "127.0.0.1:7777",
           "streamCount": 4,
-          "latencyMs": 12844,
+          "latencyMs": 6669,
           "playback": null
         }
       ]
@@ -295,21 +330,21 @@
       "id": "vidzee",
       "label": "VidZee",
       "state": "broken",
-      "failureStreak": 11,
+      "failureStreak": 12,
       "lastSuccessAt": "2026-12-14T09:21:29.136Z",
-      "lastFailureAt": "2026-12-25T09:21:06.903Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastFailureAt": "2026-12-26T09:16:01.543Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "shawshank",
           "title": "The Shawshank Redemption",
           "status": "fail",
           "errorClass": "decode_start",
-          "message": "[out#0/null @ 0x712d26441500] Output file does not contain any stream Error opening output file -. Error opening output files: Invalid argument",
+          "message": "[out#0/null @ 0x7f534fa28300] Output file does not contain any stream Error opening output file -. Error opening output files: Invalid argument",
           "quality": "unknown",
           "host": "127.0.0.1:7777",
           "streamCount": 1,
-          "latencyMs": 3383,
+          "latencyMs": 3700,
           "playback": null
         },
         {
@@ -317,46 +352,11 @@
           "title": "Breaking Bad S01E01",
           "status": "fail",
           "errorClass": "decode_start",
-          "message": "[out#0/null @ 0x72ff0918d280] Output file does not contain any stream Error opening output file -. Error opening output files: Invalid argument",
+          "message": "[out#0/null @ 0x77a74e973780] Output file does not contain any stream Error opening output file -. Error opening output files: Invalid argument",
           "quality": "unknown",
           "host": "127.0.0.1:7777",
           "streamCount": 1,
-          "latencyMs": 2804,
-          "playback": null
-        }
-      ]
-    },
-    {
-      "id": "7movies",
-      "label": "7Movies",
-      "state": "degraded",
-      "failureStreak": 1,
-      "lastSuccessAt": "2026-12-24T09:16:47.189Z",
-      "lastFailureAt": "2026-12-25T09:21:06.903Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
-      "cases": [
-        {
-          "id": "inception",
-          "title": "Inception",
-          "status": "fail",
-          "errorClass": "probe",
-          "message": "[tcp @ 0x7e1a52314ec0] Failed to resolve hostname www.fzmovies.cms: Name does not resolve https://www.fzmovies.cms/movie-Inception_1080P-.html/season-0/episode-0-r480P: I/O error",
-          "quality": "4K",
-          "host": "www.fzmovies.cms",
-          "streamCount": 1,
-          "latencyMs": 2447,
-          "playback": null
-        },
-        {
-          "id": "breaking-bad-s1e1",
-          "title": "Breaking Bad S01E01",
-          "status": "no_streams",
-          "errorClass": "no_streams",
-          "message": "provider returned no usable streams",
-          "quality": null,
-          "host": null,
-          "streamCount": 0,
-          "latencyMs": 15133,
+          "latencyMs": 3967,
           "playback": null
         }
       ]
@@ -366,9 +366,9 @@
       "label": "Akwam",
       "state": "degraded",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-25T09:21:06.903Z",
-      "lastFailureAt": "2026-12-25T09:21:06.903Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastSuccessAt": "2026-12-26T09:16:01.543Z",
+      "lastFailureAt": "2026-12-26T09:16:01.543Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "bab-al-hara-s1e1",
@@ -379,7 +379,7 @@
           "quality": "720p",
           "host": "127.0.0.1:7777",
           "streamCount": 1,
-          "latencyMs": 48415,
+          "latencyMs": 54828,
           "playback": {
             "duration": 2604.24,
             "hasAudio": true,
@@ -391,53 +391,48 @@
           "id": "inception",
           "title": "Inception",
           "status": "fail",
-          "errorClass": "probe",
-          "message": "{",
-          "quality": "1080p",
-          "host": "127.0.0.1:7777",
-          "streamCount": 9,
-          "latencyMs": 76648,
+          "errorClass": "timeout",
+          "message": "The operation was aborted due to timeout",
+          "quality": null,
+          "host": null,
+          "streamCount": null,
+          "latencyMs": 45004,
           "playback": null
         }
       ]
     },
     {
-      "id": "moviesdrive",
-      "label": "MoviesDrive",
+      "id": "vidlink",
+      "label": "VidLink",
       "state": "degraded",
-      "failureStreak": 0,
+      "failureStreak": 1,
       "lastSuccessAt": "2026-12-25T09:21:06.903Z",
-      "lastFailureAt": "2026-12-25T09:21:06.903Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastFailureAt": "2026-12-26T09:16:01.543Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
-          "id": "dune-part-two",
-          "title": "Dune: Part Two",
-          "status": "fail",
-          "errorClass": "decode_seek",
-          "message": "[in#0 @ 0x7a3aa96d4940] Error opening input: Server returned 403 Forbidden (access denied) Error opening input file https://drive.googleusercontents.workers.dev/2caada1fee422f93ed9e6a6eb42dff967201afcd3df6e1cc695a20b568b8722a17cb74831767d9ef70c01f1fbba2a26d::e22fbd0a4f84cef65f42e771d926692d/1398024525/[Moviesdrives.com]-Dune.Part.Two.2024.WebRip.1080p.Hindi.English.DD.5.1.x264.MSubs.[moviesdrives.com].mkv. Error opening input files: Server returned 403 Forbidden (access denied)",
-          "quality": "1080p",
-          "host": "drive.googleusercontents.workers.dev",
-          "streamCount": 1,
-          "latencyMs": 10065,
+          "id": "inception",
+          "title": "Inception",
+          "status": "no_streams",
+          "errorClass": "no_streams",
+          "message": "provider returned no usable streams",
+          "quality": null,
+          "host": null,
+          "streamCount": 0,
+          "latencyMs": 15053,
           "playback": null
         },
         {
-          "id": "breaking-bad-s5e1",
-          "title": "Breaking Bad S05E01",
-          "status": "pass",
-          "errorClass": null,
-          "message": null,
-          "quality": "480p",
-          "host": "pixeldrain.dev",
-          "streamCount": 2,
-          "latencyMs": 27937,
-          "playback": {
-            "duration": 2578.751,
-            "hasAudio": true,
-            "hasVideo": true,
-            "format": "matroska,webm"
-          }
+          "id": "breaking-bad-s1e1",
+          "title": "Breaking Bad S01E01",
+          "status": "no_streams",
+          "errorClass": "no_streams",
+          "message": "provider returned no usable streams",
+          "quality": null,
+          "host": null,
+          "streamCount": 0,
+          "latencyMs": 15151,
+          "playback": null
         }
       ]
     },
@@ -446,9 +441,9 @@
       "label": "Castle",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-25T09:21:06.903Z",
+      "lastSuccessAt": "2026-12-26T09:16:01.543Z",
       "lastFailureAt": "2026-12-13T09:24:31.487Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "inception",
@@ -459,7 +454,7 @@
           "quality": "720p",
           "host": "127.0.0.1:7777",
           "streamCount": 3,
-          "latencyMs": 7886,
+          "latencyMs": 7979,
           "playback": {
             "duration": 8888.045848,
             "hasAudio": true,
@@ -476,7 +471,7 @@
           "quality": "720p",
           "host": "127.0.0.1:7777",
           "streamCount": 1,
-          "latencyMs": 3326,
+          "latencyMs": 3538,
           "playback": {
             "duration": 3486.52478,
             "hasAudio": true,
@@ -491,9 +486,9 @@
       "label": "CimaCloud",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-25T09:21:06.903Z",
+      "lastSuccessAt": "2026-12-26T09:16:01.543Z",
       "lastFailureAt": "2026-12-13T09:24:31.487Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "inception",
@@ -504,7 +499,7 @@
           "quality": "1080p",
           "host": "127.0.0.1:7777",
           "streamCount": 5,
-          "latencyMs": 12606,
+          "latencyMs": 10711,
           "playback": {
             "duration": 8887.924882,
             "hasAudio": true,
@@ -521,7 +516,7 @@
           "quality": "1080p",
           "host": "127.0.0.1:7777",
           "streamCount": 5,
-          "latencyMs": 11868,
+          "latencyMs": 12733,
           "playback": {
             "duration": 3486.536951,
             "hasAudio": true,
@@ -532,13 +527,58 @@
       ]
     },
     {
+      "id": "moviesdrive",
+      "label": "MoviesDrive",
+      "state": "healthy",
+      "failureStreak": 0,
+      "lastSuccessAt": "2026-12-26T09:16:01.543Z",
+      "lastFailureAt": "2026-12-25T09:21:06.903Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
+      "cases": [
+        {
+          "id": "dune-part-two",
+          "title": "Dune: Part Two",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "4K",
+          "host": "index.videocontentscdn.workers.dev",
+          "streamCount": 2,
+          "latencyMs": 17854,
+          "playback": {
+            "duration": 10016.224,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "matroska,webm"
+          }
+        },
+        {
+          "id": "breaking-bad-s5e1",
+          "title": "Breaking Bad S05E01",
+          "status": "pass",
+          "errorClass": null,
+          "message": null,
+          "quality": "480p",
+          "host": "pixeldrain.dev",
+          "streamCount": 1,
+          "latencyMs": 20798,
+          "playback": {
+            "duration": 2578.751,
+            "hasAudio": true,
+            "hasVideo": true,
+            "format": "matroska,webm"
+          }
+        }
+      ]
+    },
+    {
       "id": "movy",
       "label": "Movy",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-25T09:21:06.903Z",
+      "lastSuccessAt": "2026-12-26T09:16:01.543Z",
       "lastFailureAt": "2026-12-13T09:24:31.487Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "inception",
@@ -549,7 +589,7 @@
           "quality": "4K",
           "host": "127.0.0.1:7777",
           "streamCount": 10,
-          "latencyMs": 15185,
+          "latencyMs": 16497,
           "playback": {
             "duration": 8886.251996,
             "hasAudio": true,
@@ -566,7 +606,7 @@
           "quality": "4K",
           "host": "127.0.0.1:7777",
           "streamCount": 10,
-          "latencyMs": 18260,
+          "latencyMs": 16574,
           "playback": {
             "duration": 3501.622999,
             "hasAudio": true,
@@ -581,9 +621,9 @@
       "label": "StreamFlix",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-25T09:21:06.903Z",
+      "lastSuccessAt": "2026-12-26T09:16:01.543Z",
       "lastFailureAt": "2026-12-13T09:24:31.487Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "inception",
@@ -594,7 +634,7 @@
           "quality": "720p",
           "host": "s1.streamflixserver.site",
           "streamCount": 3,
-          "latencyMs": 5088,
+          "latencyMs": 5026,
           "playback": {
             "duration": 8887.977,
             "hasAudio": true,
@@ -605,58 +645,13 @@
       ]
     },
     {
-      "id": "vidlink",
-      "label": "VidLink",
-      "state": "healthy",
-      "failureStreak": 0,
-      "lastSuccessAt": "2026-12-25T09:21:06.903Z",
-      "lastFailureAt": "2026-12-20T09:19:02.215Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
-      "cases": [
-        {
-          "id": "inception",
-          "title": "Inception",
-          "status": "pass",
-          "errorClass": null,
-          "message": null,
-          "quality": "480p",
-          "host": "127.0.0.1:7777",
-          "streamCount": 1,
-          "latencyMs": 7938,
-          "playback": {
-            "duration": 8888,
-            "hasAudio": true,
-            "hasVideo": true,
-            "format": "dash"
-          }
-        },
-        {
-          "id": "breaking-bad-s1e1",
-          "title": "Breaking Bad S01E01",
-          "status": "pass",
-          "errorClass": null,
-          "message": null,
-          "quality": "480p",
-          "host": "127.0.0.1:7777",
-          "streamCount": 1,
-          "latencyMs": 6053,
-          "playback": {
-            "duration": 3500,
-            "hasAudio": true,
-            "hasVideo": true,
-            "format": "dash"
-          }
-        }
-      ]
-    },
-    {
       "id": "vidrock",
       "label": "VidRock",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-25T09:21:06.903Z",
+      "lastSuccessAt": "2026-12-26T09:16:01.543Z",
       "lastFailureAt": "2026-12-23T09:30:30.408Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "inception",
@@ -667,7 +662,7 @@
           "quality": "720p",
           "host": "127.0.0.1:7777",
           "streamCount": 4,
-          "latencyMs": 6638,
+          "latencyMs": 7004,
           "playback": {
             "duration": 8884.125135,
             "hasAudio": true,
@@ -684,7 +679,7 @@
           "quality": "720p",
           "host": "127.0.0.1:7777",
           "streamCount": 3,
-          "latencyMs": 8982,
+          "latencyMs": 7279,
           "playback": {
             "duration": 3486.52478,
             "hasAudio": true,
@@ -699,9 +694,9 @@
       "label": "Vixsrc",
       "state": "healthy",
       "failureStreak": 0,
-      "lastSuccessAt": "2026-12-25T09:21:06.903Z",
+      "lastSuccessAt": "2026-12-26T09:16:01.543Z",
       "lastFailureAt": "2026-12-13T09:24:31.487Z",
-      "lastRunAt": "2026-12-25T09:21:06.903Z",
+      "lastRunAt": "2026-12-26T09:16:01.543Z",
       "cases": [
         {
           "id": "shawshank",
@@ -712,7 +707,7 @@
           "quality": "unknown",
           "host": "vixsrc.to",
           "streamCount": 1,
-          "latencyMs": 25978,
+          "latencyMs": 28254,
           "playback": {
             "duration": 8549.54052,
             "hasAudio": true,
@@ -729,7 +724,7 @@
           "quality": "unknown",
           "host": "vixsrc.to",
           "streamCount": 1,
-          "latencyMs": 34341,
+          "latencyMs": 36463,
           "playback": {
             "duration": 3500.083334,
             "hasAudio": true,
