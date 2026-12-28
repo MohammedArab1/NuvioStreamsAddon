@@ -68,3 +68,7 @@
 {"at":"2026-12-27T09:29:23.704Z","runId":"b3b1c4c1-7a38-4fc1-9c86-d25b8980c6f9","provider":"vidzee","label":"VidZee","from":"broken","to":"degraded","reason":"breaking-bad-s1e1:fail"}
 {"at":"2026-12-27T09:29:23.704Z","runId":"b3b1c4c1-7a38-4fc1-9c86-d25b8980c6f9","provider":"7movies","label":"7Movies","from":"broken","to":"degraded","reason":"inception:fail"}
 {"at":"2026-12-27T09:29:23.704Z","runId":"b3b1c4c1-7a38-4fc1-9c86-d25b8980c6f9","provider":"vidrock","label":"VidRock","from":"healthy","to":"degraded","reason":"inception:no_streams, breaking-bad-s1e1:fail"}
+{"at":"2026-12-28T09:19:06.923Z","runId":"385ce557-c48f-4495-a9a2-3e29c0eff34f","provider":"vidlink","label":"VidLink","from":"healthy","to":"degraded","reason":"inception:no_streams"}
+{"at":"2026-12-28T09:19:06.923Z","runId":"385ce557-c48f-4495-a9a2-3e29c0eff34f","provider":"7movies","label":"7Movies","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-28T09:19:06.923Z","runId":"385ce557-c48f-4495-a9a2-3e29c0eff34f","provider":"vidrock","label":"VidRock","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-28T09:19:06.923Z","runId":"385ce557-c48f-4495-a9a2-3e29c0eff34f","provider":"moviesdrive","label":"MoviesDrive","from":"healthy","to":"degraded","reason":"dune-part-two:no_streams"}
