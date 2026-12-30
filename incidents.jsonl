@@ -74,3 +74,4 @@
 {"at":"2026-12-28T09:19:06.923Z","runId":"385ce557-c48f-4495-a9a2-3e29c0eff34f","provider":"moviesdrive","label":"MoviesDrive","from":"healthy","to":"degraded","reason":"dune-part-two:no_streams"}
 {"at":"2026-12-29T09:33:58.715Z","runId":"7bbec287-94d3-4fb4-ab28-88eb6daf3358","provider":"7movies","label":"7Movies","from":"healthy","to":"degraded","reason":"inception:fail, breaking-bad-s1e1:no_streams"}
 {"at":"2026-12-29T09:33:58.715Z","runId":"7bbec287-94d3-4fb4-ab28-88eb6daf3358","provider":"moviesdrive","label":"MoviesDrive","from":"degraded","to":"healthy","reason":"healthy"}
+{"at":"2026-12-30T09:22:36.192Z","runId":"1ac41a60-c22b-4b40-b418-3440d49f8f28","provider":"vidlink","label":"VidLink","from":"degraded","to":"healthy","reason":"healthy"}
