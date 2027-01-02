@@ -77,3 +77,5 @@
 {"at":"2026-12-30T09:22:36.192Z","runId":"1ac41a60-c22b-4b40-b418-3440d49f8f28","provider":"vidlink","label":"VidLink","from":"degraded","to":"healthy","reason":"healthy"}
 {"at":"2027-01-01T09:30:26.731Z","runId":"c3d111be-f9c4-4c10-b4e5-ae9111166dd3","provider":"castle","label":"Castle","from":"healthy","to":"degraded","reason":"inception:no_streams, breaking-bad-s1e1:no_streams"}
 {"at":"2027-01-01T09:30:26.731Z","runId":"c3d111be-f9c4-4c10-b4e5-ae9111166dd3","provider":"moviesdrive","label":"MoviesDrive","from":"healthy","to":"degraded","reason":"dune-part-two:fail"}
+{"at":"2027-01-02T09:22:28.943Z","runId":"20fea2ca-dab4-43aa-9bfb-6a35a86738eb","provider":"castle","label":"Castle","from":"degraded","to":"broken","reason":"inception:no_streams, breaking-bad-s1e1:no_streams"}
+{"at":"2027-01-02T09:22:28.943Z","runId":"20fea2ca-dab4-43aa-9bfb-6a35a86738eb","provider":"vidlink","label":"VidLink","from":"healthy","to":"degraded","reason":"breaking-bad-s1e1:no_streams"}
